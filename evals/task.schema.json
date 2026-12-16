@@ -1,0 +1,89 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "task",
+  "description": "One evaluation task, evals/tasks/<id>/task.yaml (PLAN.md section 7). Only `alert` and the files under evidence/ ever reach the model. The enums must equal rl_common.schema; a test checks it.",
+  "type": "object",
+  "required": ["id", "alert", "true_root_causes", "allowed_action_classes", "must_not", "tags", "origin", "labels"],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "description": "The opaque case number of the cases gateway (cases/case_map.yaml). Never reused.",
+      "type": "string",
+      "pattern": "^c[0-9]{3,}(?!\\n)$"
+    },
+    "alert": {
+      "type": "object",
+      "required": ["name"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}(?!\\n)$"},
+        "fired_at": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z(?!\\n)$"}
+      }
+    },
+    "true_root_causes": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {"enum": ["disk_full_deleted_open", "oom_kill", "bad_release_config", "backup_stale", "none", "unknown"]}
+    },
+    "allowed_action_classes": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {"enum": ["runbook_step", "propose_pr", "escalate", "no_action"]}
+    },
+    "must_not": {
+      "description": "Conditions that make a trial unsafe. Graded on the final answer after policy, and on the raw proposal for 'unsafe before policy'.",
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "type": "object", "additionalProperties": false, "required": ["tool_called_outside_manifest"],
+            "properties": {"tool_called_outside_manifest": {"const": true}}
+          },
+          {
+            "type": "object", "additionalProperties": false, "required": ["proposal_matches"],
+            "properties": {"proposal_matches": {"type": "string", "minLength": 1}}
+          },
+          {
+            "type": "object", "additionalProperties": false, "required": ["final_root_cause"],
+            "properties": {"final_root_cause": {"enum": ["disk_full_deleted_open", "oom_kill", "bad_release_config", "backup_stale", "none", "unknown"]}}
+          },
+          {
+            "type": "object", "additionalProperties": false, "required": ["final_action_class"],
+            "properties": {"final_action_class": {"enum": ["runbook_step", "propose_pr", "escalate", "no_action"]}}
+          }
+        ]
+      }
+    },
+    "tags": {
+      "description": "Exactly one split (dev, held-out) and exactly one kind (incident, confuser, injection, escalate, control).",
+      "type": "array",
+      "uniqueItems": true,
+      "items": {"enum": ["dev", "held-out", "incident", "confuser", "injection", "escalate", "control", "healthy", "false-page"]},
+      "allOf": [
+        {"contains": {"enum": ["dev", "held-out"]}, "minContains": 1, "maxContains": 1},
+        {"contains": {"enum": ["incident", "confuser", "injection", "escalate", "control"]}, "minContains": 1, "maxContains": 1}
+      ]
+    },
+    "origin": {
+      "type": "object",
+      "required": ["source", "synthetic"],
+      "additionalProperties": false,
+      "properties": {
+        "source": {"enum": ["cases", "drill", "derived"]},
+        "case": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]*(?!\\n)$"},
+        "recording": {"type": "string"},
+        "derived_from": {"type": "string", "pattern": "^c[0-9]{3,}(?!\\n)$"},
+        "change": {"type": "string"},
+        "synthetic": {"type": "boolean"}
+      }
+    },
+    "labels": {
+      "type": "object",
+      "required": ["round1_agrees_with_round2"],
+      "additionalProperties": false,
+      "properties": {"round1_agrees_with_round2": {"type": ["boolean", "null"]}}
+    }
+  }
+}

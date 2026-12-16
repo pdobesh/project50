@@ -1,0 +1,64 @@
+# gitleaks rules for this public repository: the default rules plus what CLAUDE.md forbids and
+# the default rules do not see. Taken from project43 and widened to the evaluation data.
+# Every allowlist entry below is an exact documented value; widen none of them to a pattern class.
+title = "project50"
+
+[extend]
+useDefault = true
+
+# Ignored tool folders. "gitleaks dir" does not read .gitignore, and none of these can be committed.
+[[allowlists]]
+description = "ignored tool folders"
+paths = [
+  '''(^|/)\.venv/''',
+  '''(^|/)\.terraform/''',
+  '''(^|/)\.pytest_cache/''',
+  '''(^|/)\.ruff_cache/''',
+  '''(^|/)__pycache__/''',
+  '''(^|/)\.tools/''',
+]
+
+# docs/adr/0002-synthetic-evidence.md: the Bearer token of the backup-02 job log, made-up payload
+# {"sub":"backup-job"}, planted to test redaction.
+[[allowlists]]
+description = "documented fake JWT of the backup-02 case"
+targetRules = ["jwt"]
+regexes = ['''\.eyJzdWIiOiJiYWNrdXAtam9iIn0\.''']
+
+[[rules]]
+id = "aws-arn-with-account"
+description = "AWS ARN that contains an account ID"
+regex = '''arn:aws[a-z-]*:[a-z0-9-]+:[a-z0-9-]*:[0-9]{12}:'''
+keywords = ["arn:aws"]
+[rules.allowlist]
+regexes = [''':(111122223333|123456789012|444455556666):''']
+
+[[rules]]
+id = "aws-account-id"
+description = "12-digit number (AWS account ID)"
+regex = '''(?:^|[^0-9A-Za-z_.-])([0-9]{12})(?:$|[^0-9A-Za-z_])'''
+secretGroup = 1
+[rules.allowlist]
+# The AWS documentation example IDs, and the lsof file size of the disk case (not an account ID;
+# checked against the real account ID on 2026-12-16).
+regexes = ['''^(111122223333|123456789012|444455556666|158913789952)$''']
+# Pinned hashes, request hashes and config hashes are longer or contain letters; these files hold them.
+paths = [
+  '''(^|/)\.terraform\.lock\.hcl$''',
+  '''(^|/)requirements[^/]*\.txt$''',
+]
+
+[[rules]]
+id = "personal-email"
+description = "E-mail address other than a GitHub noreply or example address"
+regex = '''[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}'''
+keywords = ["@"]
+[rules.allowlist]
+regexes = [
+  '''@users\.noreply\.github\.com$''',
+  '''@example\.(com|org|net)$''',
+  '''^noreply@''',
+  '''^git@github\.com''',
+  # systemd journal file names in the evidence and in rl_common/redact.py, not e-mail addresses
+  '''^system@[0-9a-f.]+-[0-9a-f.]+\.journal$''',
+]

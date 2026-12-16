@@ -1,0 +1,38 @@
+# Paths whose change makes the `evals` job replay and gate (PLAN.md W2). fnmatch patterns, one per
+# line; "*" also crosses "/". Anything else skips the replay; the recordings check still runs, and the
+# job still ends green or red with its one name. When unsure, add the path: a skipped gate is worse
+# than a slow one.
+
+# the six inputs of the config hash (evals/config_inputs.yaml) and the code that builds the request
+agent/*
+rl_common/*
+gateway/tools.schema.json
+gateway/functions/*
+gateway/runbooks/*
+gateway/alert_rules.sample.yaml
+gateway/policies/*
+policy/*
+
+# the evaluation itself: tasks, graders, recordings, results, reference, the scoreboard
+evals/*
+cases/*
+README.md
+
+# the tools of the gate, the release and the migration
+tools/replay.py
+tools/release_agent.py
+tools/label.py
+tools/migrate_brief5_cases.py
+tools/build_runbook_map.py
+
+# what a release moves
+infra-agent/agent.auto.tfvars
+
+# the job, its dependencies and its test settings
+.github/workflows/evals.yml
+requirements-ci.txt
+requirements-ci.in
+pytest.ini
+.python-version
+# line endings of the hash inputs (the hash normalises them, but a change must still replay)
+.gitattributes

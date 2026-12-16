@@ -1,0 +1,70 @@
+name: evals
+
+# The release gate of Brief 10 (PLAN.md Phase 5, section 7). The job `evals` is the required check of
+# `main`: never rename it, never give it a matrix, never add a path filter (a filtered workflow leaves
+# the required check pending on a pull request that touches nothing relevant). It always runs;
+# evals/changed.py decides inside the job whether the replay is needed.
+#
+# No AWS access of any kind (CLAUDE.md, docs/adr/0001-no-aws-access-from-ci.md): no OIDC, no secrets,
+# boto3 is not installed, and tools/replay.py blocks it anyway. The model answers come from the
+# recordings under evals/recordings/<config hash>/, made by the owner with python -m evals.suite --live.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: evals-${{ github.ref }}
+  # A newer push replaces a pull request run; a run on main always finishes, so a failure there stays visible.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  evals:
+    name: evals
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      # The base of the pull request, or the previous commit on main (all zeros for a new branch:
+      # then everything counts as changed).
+      BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # the gate diffs against the base and reads the reference at the base
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version-file: .python-version
+
+      - name: no AWS credentials in this job
+        run: |
+          if env | grep -q '^AWS_'; then echo "::error::AWS_* variables are set; the evals job must not reach AWS"; exit 1; fi
+
+      - name: install (pinned, hashed, no boto3)
+        run: |
+          python -m pip install --require-hashes --no-deps -r requirements-ci.txt
+          if python -c "import boto3" 2>/dev/null; then echo "::error::boto3 is installed; the evals job must not be able to call AWS"; exit 1; fi
+
+      - name: recordings exist for the current config hash
+        run: python -m evals.gate --recordings-exist --base "$BASE_SHA"
+
+      - name: does this change need the replay
+        id: scope
+        run: python -m evals.changed --base "$BASE_SHA" >> "$GITHUB_OUTPUT"
+
+      - name: evaluation tests
+        if: steps.scope.outputs.relevant == 'true'
+        run: python -m pytest -p no:cacheprovider evals/tests
+
+      - name: replay and gate
+        if: steps.scope.outputs.relevant == 'true'
+        run: python tools/replay.py --gate --base "$BASE_SHA" --summary "$GITHUB_STEP_SUMMARY"
+
+      - name: replay skipped
+        if: steps.scope.outputs.relevant != 'true'
+        run: echo "Replay skipped. No file in evals/relevant_paths.txt changed." >> "$GITHUB_STEP_SUMMARY"

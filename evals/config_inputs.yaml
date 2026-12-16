@@ -1,0 +1,35 @@
+# The six inputs of the config hash (PLAN.md H1). Recordings are stored by this hash: a change to
+# any input below needs new recordings, and nothing outside this list changes the hash.
+#
+# python: <module>:<name>   a value read from the code that builds the model request; a callable is
+#                           called without arguments. Strings have CRLF and CR turned into LF.
+# files:  <glob>            relative to the repository root, read as UTF-8 (a BOM is dropped), CRLF
+#                           and CR turned into LF. A pattern that matches nothing hashes as empty.
+prompt:
+  python:
+    - agent.local:SYSTEM_PROMPT
+    - agent.local:TOOL_MODE_TASK
+    - agent.local:SINGLE_SHOT_TASK
+model:
+  python:
+    - agent.bedrock:MODEL_ID
+    - agent.bedrock:REGION
+    - agent.local:INFERENCE
+    - agent.local:ADDITIONAL_FIELDS
+tool_manifest:
+  files:
+    - gateway/tools.schema.json
+  python:
+    - agent.tools:report_spec
+output_policy:
+  python:
+    - rl_common.policy:ALLOWED
+    - rl_common.policy:MIN_CONFIDENCE
+cedar:
+  files:
+    - policy/cedar/**/*.cedar
+    - gateway/policies/**/*.cedar
+limits:
+  python:
+    - agent.local:MAX_CALLS
+    - agent.local:MAX_TOKENS_PER_RUN

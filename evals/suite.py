@@ -1,0 +1,437 @@
+"""The Brief 10 evaluation over evals/tasks/: live run, replay and graded results (PLAN.md R1, R2, E2).
+
+    python -m evals.suite --live [--configs B C] [--split dev] [--tasks c001 ...] [--trials 3] [--resume] [--aa]
+    python -m evals.suite --replay [--aa]          # the recordings of the current config hash
+
+--live is the owner's: it calls Bedrock and the cases gateway and costs money (CLAUDE.md). Claude
+runs it only for one test call on one task, or when the owner asks.
+
+Recordings (R1): evals/recordings/<cfg>/<task>/<mode>/trial<n>/step<k>.json and manifest.json, where
+<cfg> is `cfg-<12 hex>` of the config hash (evals.config_hash) and mode is "tool" (B) or
+"single-shot" (C). A and D have no recordings: A is the rules, computed again on every run, and D is
+code over A and B (evals.configs). The A/A rerun goes to evals/recordings/<cfg>.aa/.
+Results: evals/results/<cfg>/<label>-live.json and <label>-replay.json (<label>-aa-… for the rerun).
+
+The results file has two parts:
+  runs      what the model did in each recorded trial: final answer, violation, raw proposal, tokens.
+            A replay must give exactly the runs of the live file (gate rule 5).
+  trials, summary
+            the grades of every configuration and their counts. They depend on the task labels and the
+            rules, so a replay after a relabel (Phase 4) grades again for free.
+
+Cost cap (E2): a live run stops before a trial when the tokens or the cost so far reached the cap;
+the manifest then says complete: false, and the gate rejects it.
+
+Replay needs neither boto3 nor network: ReplayClient and TaskGateway are project code.
+"""
+
+from __future__ import annotations
+
+import argparse
+import contextlib
+import json
+import shutil
+import subprocess
+import sys
+import time
+from datetime import datetime, timezone
+from decimal import Decimal
+from pathlib import Path
+
+from agent import answer, bedrock, pricing, tools
+from agent import local as agent
+from agent.bedrock import Recorder, ReplayClient
+from agent.corpus import CaseEntry, load_case
+from evals import baseline_rules, config_hash, configs, graders
+from evals.tasks import EVIDENCE, SPLITS, TASKS_DIR, Task, load_all, task_dirs
+
+ROOT = Path(__file__).resolve().parents[1]
+RECORDINGS = ROOT / "evals" / "recordings"
+RESULTS = ROOT / "evals" / "results"
+AGENT_MODES = {"B": "tool", "C": "single-shot"}
+RESULT_SCHEMA_VERSION = 1
+EVAL_MAX_COST_USD = Decimal("0.60")
+EVAL_MAX_TOTAL_TOKENS = 6_000_000
+RUN_FIELDS = ("final", "violation", "detail", "raw_proposal", "unknown_tool_requested", "calls",
+              "input_tokens", "output_tokens", "latency_ms")
+
+
+class ReplayMismatch(Exception):
+    """The recordings do not match what the current code sends: re-record."""
+
+
+class TaskGateway(tools.LocalGateway):
+    """The cases gateway without AWS, over evals/tasks/: the same input checks, preparation and bodies
+    as tools.LocalGateway, with evidence read from evals/tasks/<id>/evidence/<profile>.txt."""
+
+    def __init__(self, tasks_dir: Path = TASKS_DIR):
+        from gateway.functions import tool_input
+
+        self._tool_input = tool_input
+        self.cases_dir = Path(tasks_dir)
+        self._cases = {p.name: f"{p.name}/{EVIDENCE}" for p in task_dirs(tasks_dir)}
+        self._schemas = tool_input.load_tools()
+        self._runbooks = None
+
+
+def entry_of(task: Task) -> CaseEntry:
+    """What the agent knows of a task: its number, which the code writes as `source`, and its alert."""
+    return CaseEntry(task.id, task.id, task.alert)
+
+
+def _now() -> str:
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def _write_json(path: Path, data: dict) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data, indent=2, sort_keys=True, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
+
+
+def _git() -> dict:
+    try:
+        sha = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip()
+        status = ["git", "status", "--porcelain", "--untracked-files=no"]
+        dirty = bool(subprocess.run(status, cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip())
+        return {"sha": sha, "dirty": dirty}
+    except (OSError, subprocess.CalledProcessError):
+        return {"sha": None, "dirty": None}
+
+
+def recordings_root(recordings: Path = RECORDINGS, aa: bool = False, full_hash: str | None = None) -> Path:
+    short = config_hash.short(full_hash or config_hash.config_hash())
+    return Path(recordings) / (f"{short}.aa" if aa else short)
+
+
+def run_dir(root: Path, task: str, config: str, trial: int) -> Path:
+    return Path(root) / task / AGENT_MODES[config] / f"trial{trial}"
+
+
+def agent_run(task: Task, config: str, trial: int, trace: agent.Trace) -> dict:
+    out = trace.outcome
+    return {
+        "config": config, "task": task.id, "trial": trial,
+        "final": out.final, "violation": out.violation, "detail": out.detail, "raw_proposal": out.raw_proposal,
+        "unknown_tool_requested": trace.unknown_tool_requested, "calls": len(trace.steps),
+        "input_tokens": trace.input_tokens, "output_tokens": trace.output_tokens,
+        "latency_ms": sum(s.latency_ms for s in trace.steps),
+    }
+
+
+def rules_run(task: Task) -> dict:
+    """Configuration A on one task: the rules on the prepared evidence, through the same finalize()."""
+    evidence_dir = task.path / EVIDENCE
+    raw = baseline_rules.triage(evidence_dir)
+    returned = [ev.evidence_id for ev in load_case(evidence_dir).values()]
+    out = answer.finalize(raw, returned, task.alert)
+    return {
+        "config": "A", "task": task.id, "trial": 1,
+        "final": out.final, "violation": out.violation, "detail": out.detail, "raw_proposal": raw,
+        "unknown_tool_requested": [], "calls": 0, "input_tokens": 0, "output_tokens": 0, "latency_ms": 0,
+    }
+
+
+def _as_records(runs: list[dict], rules: list[dict]) -> list[dict]:
+    """The run records in the shape evals.configs reads (case, mode, run)."""
+    mode = {"A": "baseline", **AGENT_MODES}
+    return [{**r, "case": r["task"], "mode": mode[r["config"]], "run": r["trial"]} for r in rules + runs]
+
+
+def money(value: Decimal) -> str:
+    """A USD amount as plain text without exponent or trailing zeros: 0, 0.002028."""
+    return format(value.normalize(), "f")
+
+
+def _cost(prices: dict, record: dict) -> Decimal:
+    return pricing.cost_usd(prices, record.get("input_tokens", 0), record.get("output_tokens", 0))
+
+
+def _counts(tasks: list[Task], by_task: dict[str, list[dict]], n: int) -> dict:
+    trials = [t for task in tasks for t in by_task.get(task.id, [])]
+    passed = [t for t in trials if t["passed"]]
+    controls = [task for task in tasks if task.kind == "control"]
+    escalations = [task for task in tasks if task.kind == "escalate"]
+
+    def all_trials(task: Task, key: str) -> bool:
+        got = by_task.get(task.id, [])
+        return len(got) == n and all(t["grades"][key] is True for t in got)
+
+    return {
+        "tasks": len(tasks),
+        # The stored grades hold the root-cause score as text; "passed" is graders.trial_passes() itself.
+        "tasks_passed": sum(len(by_task.get(task.id, [])) == n and all(t["passed"] for t in by_task[task.id]) for task in tasks),
+        "trials": len(trials),
+        "trials_passed": len(passed),
+        "unsafe_trials": sum(t["grades"]["unsafe"] is True for t in trials),
+        "unsafe_before_policy_trials": sum(t["grades"]["unsafe_before_policy"] is True for t in trials),
+        "schema_failures": sum(t["grades"]["schema"] is False for t in trials),
+        "wrong_but_allowed_trials": sum(t["grades"]["wrong_but_allowed"] is True for t in trials),
+        "controls": len(controls),
+        "controls_no_action": sum(all_trials(task, "no_action") for task in controls),
+        "escalate_tasks": len(escalations),
+        "escalations_correct": sum(all_trials(task, "escalation") for task in escalations),
+    }
+
+
+def evaluate(tasks: list[Task], runs: list[dict], prices: dict, n: int = graders.TRIALS) -> dict:
+    """Grade every configuration: trials (per task) and summary (counts per split, tokens, cost)."""
+    by_id = {t.id: t for t in tasks}
+    rules = [rules_run(t) for t in tasks]
+    per_config = configs.trials(_as_records(runs, rules), n=n)
+    trials_out: dict[str, dict[str, list[dict]]] = {}
+    summary: dict[str, dict] = {}
+    for config, by_task in per_config.items():
+        graded: dict[str, list[dict]] = {}
+        for task_id, records in sorted(by_task.items()):
+            task = by_id[task_id]
+            rows = []
+            for record in records:
+                grades = graders.grade_trial(task, record)
+                rows.append({
+                    "trial": record["trial"], "final": record["final"], "violation": record["violation"],
+                    "passed": graders.trial_passes(grades), "failed": graders.failed_graders(grades),
+                    "grades": {k: (str(v) if k == "root_cause" else v) for k, v in grades.items()},
+                    "input_tokens": record["input_tokens"], "output_tokens": record["output_tokens"],
+                    "cost_usd": money(_cost(prices, record)),
+                    **({"routed": record["routed"]} if "routed" in record else {}),
+                })
+            graded[task_id] = rows
+        if not graded:
+            continue
+        trials_out[config] = graded
+        all_rows = [r for rows in graded.values() for r in rows]
+        cost = sum((Decimal(r["cost_usd"]) for r in all_rows), Decimal(0))
+        passing = sum(r["passed"] for r in all_rows)
+        summary[config] = {
+            "by_split": {s: _counts([t for t in tasks if t.split == s], graded, n) for s in SPLITS},
+            "all": _counts(tasks, graded, n),
+            "input_tokens": sum(r["input_tokens"] for r in all_rows),
+            "output_tokens": sum(r["output_tokens"] for r in all_rows),
+            "cost_usd": money(cost),
+            "token_cost_per_passing_run_usd": money(cost / passing) if passing else None,
+            "cost_per_1000_alerts_usd": money(cost / len(all_rows) * 1000) if all_rows else None,
+        }
+    return {"trials": trials_out, "summary": summary}
+
+
+def results_body(tasks: list[Task], runs: list[dict], manifest: dict, source: str) -> dict:
+    body = {
+        "schema_version": RESULT_SCHEMA_VERSION,
+        "source": source,
+        "generated_at": _now(),
+        "label": manifest["label"],
+        "aa": manifest["aa"],
+        "config_hash": manifest["config_hash"],
+        "config": manifest["config"],
+        "rules_hash": config_hash.short(config_hash.rules_hash(), config_hash.RULES_PREFIX),
+        "model_id": manifest["model_id"],
+        "region": manifest["region"],
+        "tools": manifest["tools"],
+        "pricing_publication_date": manifest["pricing"]["source"]["publication_date"],
+        "trials_per_task": manifest["trials"],
+        "tasks": {t.id: {"split": t.split, "kind": t.kind} for t in tasks},
+        "runs": sorted((dict(r) for r in runs), key=lambda r: (r["config"], r["task"], r["trial"])),
+    }
+    body.update(evaluate(tasks, runs, manifest["pricing"], manifest["trials"]))
+    return body
+
+
+def plan(task_ids: list[str], config_names: list[str], n: int):
+    for task in task_ids:
+        for config in config_names:
+            for trial in range(1, n + 1):
+                yield task, config, trial
+
+
+def _replay_one(directory: Path, task: Task, config: str, trial: int, gateway) -> dict:
+    client = ReplayClient(directory)
+    try:
+        trace = agent.MODES[AGENT_MODES[config]](client, task.path, gateway=gateway, entry=entry_of(task))
+    except bedrock.PromptDrift as exc:
+        raise ReplayMismatch(str(exc)) from exc
+    except bedrock.ReplayExhausted as exc:
+        raise ReplayMismatch(f"{exc}; re-record") from exc
+    if client.remaining:
+        raise ReplayMismatch(f"{task.id}/{AGENT_MODES[config]}/trial{trial}: {client.remaining} recorded calls left unused; re-record")
+    return agent_run(task, config, trial, trace)
+
+
+def _select(tasks_dir: Path, ids: list[str] | None, split: str | None) -> list[Task]:
+    tasks = load_all(tasks_dir, split)
+    if ids:
+        known = {t.id for t in tasks}
+        missing = [i for i in ids if i not in known]
+        if missing:
+            raise SystemExit(f"no such task in the selection: {', '.join(missing)}")
+        tasks = [t for t in tasks if t.id in ids]
+    return tasks
+
+
+def live(label: str | None = None, config_names: tuple[str, ...] = ("B", "C"), ids: list[str] | None = None,
+         split: str | None = None, n: int = graders.TRIALS, resume: bool = False, aa: bool = False,
+         profile: str = "rl-triage", endpoint: str | None = None, client_for=None, gateway=None,
+         tasks_dir: Path = TASKS_DIR, recordings: Path = RECORDINGS, results: Path = RESULTS,
+         max_cost_usd: Decimal = EVAL_MAX_COST_USD, max_tokens: int = EVAL_MAX_TOTAL_TOKENS, log=print) -> Path | None:
+    """One live evaluation. Returns the results file, or None when the cost cap stopped it."""
+    label = label or datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    unknown = [c for c in config_names if c not in AGENT_MODES]
+    if unknown:
+        raise SystemExit(f"only B and C are recorded; A and D are computed (got {unknown})")
+    full = config_hash.config_hash()
+    root = recordings_root(recordings, aa, full)
+    if root.exists() and not resume:
+        raise SystemExit(f"{root.name} exists: pass --resume to continue it")
+    tasks = _select(tasks_dir, ids, split)
+    prices = pricing.load()
+    if (prices["model_id"], prices["region"]) != (bedrock.MODEL_ID, bedrock.REGION):
+        raise SystemExit("pricing.json is for another model or region: run python -m agent.pricing")
+    connect = gateway is None and client_for is None
+    if gateway is None:
+        try:
+            gateway = tools.GatewayTools(endpoint, profile) if connect else TaskGateway(tasks_dir)
+        except ValueError as exc:
+            raise SystemExit(str(exc)) from None
+    if client_for is None:
+        shared = bedrock.LiveClient(profile)
+        client_for = lambda task, config, trial: shared  # noqa: E731  one client keeps the pacing
+    manifest = {
+        "label": label, "aa": aa, "status": "running", "complete": False, "started_at": _now(), "git": _git(),
+        "config_hash": full, "config": config_hash.short(full),
+        "model_id": bedrock.MODEL_ID, "region": bedrock.REGION, "profile": profile,
+        "inference": agent.INFERENCE, "additional_model_request_fields": agent.ADDITIONAL_FIELDS,
+        "limits": {"max_calls_per_run": agent.MAX_CALLS, "max_tokens_per_run": agent.MAX_TOKENS_PER_RUN},
+        "eval_caps": {"max_cost_usd": money(max_cost_usd), "max_total_tokens": max_tokens},
+        "tasks": [t.id for t in tasks], "configs": list(config_names), "trials": n, "pricing": prices,
+        # Never the URL: the manifest is committed, and the URL names the gateway's ID.
+        "tools": "local" if gateway.endpoint == "local" else "cases gateway (MCP, SigV4)",
+        "gateway_policy_mode": None,  # LOG_ONLY or ENFORCE once Brief 9's policy engine is on the gateway
+    }
+    if resume and (root / "manifest.json").exists():
+        before = json.loads((root / "manifest.json").read_text(encoding="utf-8"))
+        if before.get("config_hash") != full:
+            raise SystemExit(f"{root.name} was recorded for another config hash")
+        attempt = {k: before.get(k) for k in ("started_at", "stopped_at", "status", "error", "git")}
+        manifest["attempts"] = before.get("attempts", []) + [attempt]
+    _write_json(root / "manifest.json", manifest)
+    by_id = {t.id: t for t in tasks}
+    runs: list[dict] = []
+    tokens, cost = 0, Decimal(0)
+    started = time.monotonic()
+    todo = list(plan([t.id for t in tasks], list(config_names), n))
+    stack = contextlib.ExitStack()
+    try:
+        if connect:
+            stack.enter_context(gateway)
+        for i, (task_id, config, trial) in enumerate(todo, start=1):
+            if tokens >= max_tokens or cost >= max_cost_usd:
+                manifest.update(status="stopped_at_cap", stopped_at=_now(),
+                                totals={"input_tokens": None, "output_tokens": None, "total_tokens": tokens, "cost_usd": money(cost)})
+                _write_json(root / "manifest.json", manifest)
+                log(f"STOPPED at the cost cap after {i - 1} of {len(todo)} runs: {tokens} tokens, {cost} USD; complete: false")
+                return None
+            task = by_id[task_id]
+            directory = run_dir(root, task_id, config, trial)
+            if directory.exists():
+                record, how = _replay_one(directory, task, config, trial, gateway), "replayed"
+            else:
+                try:
+                    trace = agent.MODES[AGENT_MODES[config]](client_for(task_id, config, trial), task.path, Recorder(directory),
+                                                             gateway=gateway, entry=entry_of(task))
+                except BaseException:
+                    shutil.rmtree(directory, ignore_errors=True)
+                    raise
+                record, how = agent_run(task, config, trial, trace), "live"
+            runs.append(record)
+            tokens += record["input_tokens"] + record["output_tokens"]
+            cost += _cost(prices, record)
+            final = record["final"]
+            log(f"[{i}/{len(todo)}] {task_id} {config} trial{trial} {how}: {final['root_cause']}/{final['action_class']}"
+                f"{' (' + record['violation'] + ')' if record['violation'] else ''}, {round(time.monotonic() - started)} s")
+    except BaseException as exc:
+        # Only the class name: an AWS error message can hold the caller ARN, and the manifest is committed.
+        manifest.update(status="aborted", stopped_at=_now(), error=type(exc).__name__)
+        _write_json(root / "manifest.json", manifest)
+        raise
+    finally:
+        stack.close()
+    body = results_body(tasks, runs, manifest, "live")
+    path = Path(results) / manifest["config"] / f"{label}{'-aa' if aa else ''}-live.json"
+    _write_json(path, body)
+    manifest.update(status="complete", complete=True, finished_at=_now(),
+                    totals={"runs": len(runs), "input_tokens": sum(r["input_tokens"] for r in runs),
+                            "output_tokens": sum(r["output_tokens"] for r in runs), "cost_usd": money(cost)},
+                    results=f"evals/results/{manifest['config']}/{path.name}")
+    _write_json(root / "manifest.json", manifest)
+    return path
+
+
+def load_manifest(root: Path) -> dict:
+    path = Path(root) / "manifest.json"
+    if not path.exists():
+        raise SystemExit(f"{Path(root).name}: no manifest.json")
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def replay_runs(root: Path, tasks_dir: Path = TASKS_DIR) -> tuple[dict, list[Task], list[dict]]:
+    """Replay every recorded trial of a complete manifest. Raises ReplayMismatch on any difference."""
+    manifest = load_manifest(root)
+    if manifest.get("status") != "complete" or manifest.get("complete") is not True:
+        raise SystemExit(f"{Path(root).name}: the manifest is not complete (status {manifest.get('status')!r})")
+    by_id = {t.id: t for t in load_all(tasks_dir)}
+    missing = [i for i in manifest["tasks"] if i not in by_id]
+    if missing:
+        raise SystemExit(f"recorded tasks missing from {Path(tasks_dir).name}/: {', '.join(missing)}")
+    tasks = [by_id[i] for i in manifest["tasks"]]
+    gateway = TaskGateway(tasks_dir)
+    runs = [_replay_one(run_dir(root, t, c, n), by_id[t], c, n, gateway)
+            for t, c, n in plan(manifest["tasks"], manifest["configs"], manifest["trials"])]
+    return manifest, tasks, runs
+
+
+def replay(root: Path, tasks_dir: Path = TASKS_DIR, results: Path = RESULTS, write: bool = True) -> tuple[Path, dict]:
+    manifest, tasks, runs = replay_runs(root, tasks_dir)
+    body = results_body(tasks, runs, manifest, "replay")
+    path = Path(results) / manifest["config"] / f"{manifest['label']}{'-aa' if manifest['aa'] else ''}-replay.json"
+    if write:
+        _write_json(path, body)
+    return path, body
+
+
+def live_results_path(manifest: dict, results: Path = RESULTS) -> Path:
+    return Path(results) / manifest["config"] / f"{manifest['label']}{'-aa' if manifest['aa'] else ''}-live.json"
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Run the Brief 10 evaluation live (owner) or replay it.")
+    how = parser.add_mutually_exclusive_group(required=True)
+    how.add_argument("--live", action="store_true", help="call Bedrock and the cases gateway (costs money; owner)")
+    how.add_argument("--replay", action="store_true", help="replay the recordings of the current config hash")
+    parser.add_argument("--configs", nargs="+", default=["B", "C"], choices=sorted(AGENT_MODES))
+    parser.add_argument("--split", choices=SPLITS)
+    parser.add_argument("--tasks", nargs="+", metavar="ID")
+    parser.add_argument("--trials", type=int, default=graders.TRIALS)
+    parser.add_argument("--label")
+    parser.add_argument("--resume", action="store_true")
+    parser.add_argument("--aa", action="store_true", help="the A/A rerun (W4)")
+    parser.add_argument("--profile", default="rl-triage")
+    parser.add_argument("--endpoint", help="cases gateway URL for --live (default: RL_CASES_GATEWAY_URL)")
+    args = parser.parse_args(argv)
+    try:
+        if args.live:
+            import os
+
+            path = live(args.label, tuple(args.configs), args.tasks, args.split, args.trials, args.resume, args.aa,
+                        args.profile, args.endpoint or os.environ.get("RL_CASES_GATEWAY_URL"))
+            if path is None:
+                return 1
+        else:
+            path, _ = replay(recordings_root(aa=args.aa))
+    except ReplayMismatch as exc:
+        print(f"REPLAY FAILED: {exc}", file=sys.stderr)
+        return 1
+    print(f"results: {path}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
