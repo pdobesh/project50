@@ -222,7 +222,7 @@ def _check_release(report: Report, files: list[str] | None) -> None:
     if not RELEASE_TOOL.exists():
         report.fail("7", f"{', '.join(touched)} changed, but tools/release_agent.py does not exist yet")
         return
-    done = subprocess.run([sys.executable, str(RELEASE_TOOL), "check"], cwd=ROOT, capture_output=True, text=True)
+    done = subprocess.run([sys.executable, str(RELEASE_TOOL), "check", "--release"], cwd=ROOT, capture_output=True, text=True)
     if done.returncode != 0:
         report.fail("7", f"release_agent.py check failed: {(done.stdout + done.stderr).strip().splitlines()[-1:]}")
     else:
