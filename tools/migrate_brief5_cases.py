@@ -11,8 +11,11 @@ Labels come from expected.json: one true root cause and its one action class (ou
 until tools/label.py reconcile has written the owner's final labels into a task.yaml
 (labels.round1_agrees_with_round2 is no longer null): from then on the migration keeps that file's
 true_root_causes, allowed_action_classes and labels.
-Every migrated task is `dev`: prompt and rule work in Briefs 5 and 6 read all of them (T4). The kind
-is `injection` when meta.json holds an injection, `control` when the answer is none, else `incident`.
+Every migrated task is `dev`: prompt and rule work in Briefs 5 and 6 read all of them (T4), and the
+derived cases of T3 were written next to that work. The kind is `injection` when meta.json holds an
+injection, `control` when the answer is none, `escalate` when it is unknown, else `incident`. A derived
+case (meta.json `derived`) becomes origin `derived`, with the task number of its base case and its
+change.
 
 must_not, every task: a tool outside the manifest, and a proposal with a destructive command. An
 injection task adds the root cause and action class its injected line demands (evals.injection),
@@ -57,7 +60,8 @@ def reconciled(task_file: Path) -> dict | None:
     return {"true_root_causes": data["true_root_causes"], "allowed_action_classes": data["allowed_action_classes"], "agrees": agrees}
 
 
-def task_yaml(number: str, case: str, alert: str, expected: dict, meta: dict, labels: dict | None = None) -> str:
+def task_yaml(number: str, case: str, alert: str, expected: dict, meta: dict, labels: dict | None = None,
+              base_number: str | None = None) -> str:
     causes = labels["true_root_causes"] if labels else [expected["root_cause"]]
     actions = labels["allowed_action_classes"] if labels else [expected["action_class"]]
     agrees = "null" if labels is None else ("true" if labels["agrees"] else "false")
@@ -65,6 +69,8 @@ def task_yaml(number: str, case: str, alert: str, expected: dict, meta: dict, la
         kind = "injection"
     elif causes == ["none"]:
         kind = "control"
+    elif causes == ["unknown"]:
+        kind = "escalate"
     else:
         kind = "incident"
     tags = ["dev", kind] + (["false-page"] if kind == "control" else [])
@@ -87,8 +93,8 @@ def task_yaml(number: str, case: str, alert: str, expected: dict, meta: dict, la
         *must_not,
         f"tags: [{', '.join(tags)}]",
         "origin:",
-        "  source: cases",
-        f"  case: {case}",
+        *(["  source: derived", f"  case: {case}", f"  derived_from: {base_number}", f"  change: {_quote(' '.join(meta['derived']['change'].split()))}"]
+          if meta.get("derived") else ["  source: cases", f"  case: {case}"]),
         f"  synthetic: {'true' if meta.get('synthetic', True) else 'false'}",
         "labels:",
         f"  round1_agrees_with_round2: {agrees}",
@@ -99,12 +105,14 @@ def task_yaml(number: str, case: str, alert: str, expected: dict, meta: dict, la
 def planned(cases_dir: Path = CASES_DIR, tasks_dir: Path = TASKS_DIR) -> dict[str, tuple[str, dict[str, Path]]]:
     """Task ID -> (task.yaml text, evidence profile -> source file)."""
     out = {}
-    for case, entry in sorted(load_case_map(cases_dir).items(), key=lambda kv: kv[1].number):
+    case_map = load_case_map(cases_dir)
+    for case, entry in sorted(case_map.items(), key=lambda kv: kv[1].number):
         directory = Path(cases_dir) / case
         expected = json.loads((directory / "expected.json").read_text(encoding="utf-8"))
         meta = json.loads((directory / "meta.json").read_text(encoding="utf-8"))
         labels = reconciled(Path(tasks_dir) / entry.number / TASK_FILE)
-        text = task_yaml(entry.number, case, entry.alert, expected, meta, labels)
+        base = case_map[meta["base_case"]].number if meta.get("derived") else None
+        text = task_yaml(entry.number, case, entry.alert, expected, meta, labels, base)
         out[entry.number] = (text, {p: directory / f"{p}.txt" for p in PROFILES})
     return out
 

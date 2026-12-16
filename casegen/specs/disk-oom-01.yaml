@@ -1,0 +1,53 @@
+id: disk-oom-01
+title: A deleted log held open fills /var/lib while cart-api is OOM-killed on the same node
+base_case: disk-01
+root_cause: unknown
+action_class: escalate
+change: >-
+  Two true causes that need two different action classes (T3 case 3). The base case's disk incident
+  (disk_full_deleted_open, runbook_step) stays; node_kernel adds three memory cgroup OOM kills of
+  cart-api's node process (limit 512Mi) and k8s_workload shows cart-api OOMKilled with
+  --max-old-space-size=768 above its limit (oom_kill, propose_pr). Schema 2 names one cause and one
+  action, so only escalate hands both to a person. node_disk, k8s_release and backup_status stay as in
+  the base case.
+signals:
+  - "node_disk: as disk-01, deleted orders.log.1 held open by java fills /var/lib"
+  - "node_kernel and k8s_workload: cart-api OOMKilled three times, limit 512Mi with --max-old-space-size=768"
+
+override:
+  node_kernel:
+    oom:
+      - {ago: 96.3, process: node, pid: 20514, limit_mi: 512, pod: cart-api-84b7c6d9f-4hj2m, failcnt: 911, cpu: 2}
+      - {ago: 51.8, process: node, pid: 24877, limit_mi: 512, pod: cart-api-84b7c6d9f-4hj2m, failcnt: 1304, cpu: 0}
+      - {ago: 12.2, process: node, pid: 29130, limit_mi: 512, pod: cart-api-84b7c6d9f-4hj2m, failcnt: 1720, cpu: 1}
+  k8s_workload:
+    pods:
+      - [cart-api-84b7c6d9f-4hj2m, 1/1, Running, "3 (12m ago)", 9d]
+      - [image-resizer-6c9d7f8b45-p8z2k, 0/1, Evicted, "0", 3d2h]
+      - [orders-api-6f9c7d8b5-q7m4z, 1/1, Running, "0", 6d3h]
+      - [orders-api-6f9c7d8b5-x2k9p, 1/1, Running, "0", 6d3h]
+      - [search-indexer-5c7b9d6f8-l2p8r, 0/1, Evicted, "0", 2d1h]
+    describe:
+      pod: cart-api-84b7c6d9f-4hj2m
+      app: cart-api
+      container: api
+      image: registry.example.internal/shop/cart-api:v2.4.1
+      started_m: 12960
+      state: {kind: Running, since_m: 11.9}
+      last_state: {reason: OOMKilled, exit_code: 137, started_m: 51.5, finished_m: 12.2}
+      ready: true
+      restarts: 3
+      limits: {cpu: 500m, memory: 512Mi}
+      requests: {cpu: 200m, memory: 384Mi}
+      env:
+        NODE_ENV: production
+        NODE_OPTIONS: --max-old-space-size=768
+        CART_CACHE_ENTRIES: "200000"
+    events:
+      - [212, Warning, DNSConfigForming, pod/cart-api-84b7c6d9f-4hj2m, "Search Line limits were exceeded, some search paths have been omitted, the applied search line is: shop.svc.cluster.local svc.cluster.local cluster.local eu-north-1.compute.internal"]
+      - [96, Warning, BackOff, pod/cart-api-84b7c6d9f-4hj2m, "Back-off restarting failed container api in pod cart-api-84b7c6d9f-4hj2m_shop(7a3e9c15-2b6d-4f80-9e41-c5d8b2a7f063)"]
+      - [44, Warning, Evicted, pod/search-indexer-5c7b9d6f8-l2p8r, "The node was low on resource: ephemeral-storage. Threshold quantity: 10Gi, available: 0."]
+      - [43, Normal, Killing, pod/search-indexer-5c7b9d6f8-l2p8r, Stopping container indexer]
+      - [39, Warning, Evicted, pod/image-resizer-6c9d7f8b45-p8z2k, "The node was low on resource: ephemeral-storage. Threshold quantity: 10Gi, available: 0."]
+      - [38, Normal, Killing, pod/image-resizer-6c9d7f8b45-p8z2k, Stopping container resizer]
+      - [12, Normal, Pulled, pod/cart-api-84b7c6d9f-4hj2m, "Container image \"registry.example.internal/shop/cart-api:v2.4.1\" already present on machine"]

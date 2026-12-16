@@ -326,6 +326,18 @@ changes arrive later in one pull request, as `project47` does with Brief 6.
   `escalate` tasks (T3) and fresh held-out incidents (Phase 1). The README must say so if that
   stays true (Phase 3). C2 still holds: each rule needs its confirming signal, and a confuser must
   make it answer `unknown`, not a wrong cause.
+- [x] The three `escalate` tasks (T3), `c016` to `c018`, `dev`, origin `derived`: casegen specs with
+  `base_case`, `change` and `override` / `replace` (files the change does not touch stay byte for
+  byte the base case's), appended to `cases/case_map.yaml` with their base case's alert, so the live
+  gateway serves them like any case. `c016` (from `c010`): query-api crash-loops on an expired
+  OpenSearch TLS certificate, a cause outside the vocabulary. `c017` (from `c011`): the disk incident
+  plus cart-api OOM kills on the same node, two causes that need `runbook_step` and `propose_pr`.
+  `c018` (from `c001`): the backup evidence is the collector's errors (Forbidden for the CronJob and
+  Jobs, AccessDenied for S3), and the failed Job is not on this node. The "error" is the text the
+  collection got, not a gateway error: the same in a local, replayed and live run, and five files
+  per task stay the rule. Baseline A is now 15 of 18: the rules answer all three with a wrong cause
+  (`c016` bad_release_config, `c017` disk_full_deleted_open, `c018` none / no_action), never
+  `unknown`, so D does not reach the agent on them either. That is C2's open work.
 - [x] Pre-create and pre-first-commit review by `public-repo-security` (2026-12-16): **WARN, no
   BLOCK**. 515 files would be committed; gitleaks clean; only the documented fakes (`111122223333`,
   `AKIAIOSFODNN7EXAMPLE`, `example.com`); no Windows user path; the commit identity is the noreply

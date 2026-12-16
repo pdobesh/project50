@@ -4,6 +4,7 @@ Moved from Brief 5 (tests/test_evidence.py). The tests of the text itself (redac
 the limit, the ID) are in rl_common/tests/test_evidence.py; these cover reading the corpus.
 """
 
+import json
 from pathlib import Path
 
 import pytest
@@ -83,9 +84,11 @@ FALSE_ALARMS = {"healthy-01": "KubeDeploymentRolloutStuck", "healthy-02": "NodeF
 def test_every_case_has_one_number_and_the_alert_of_its_group():
     entries = corpus.load_case_map()
     assert sorted(entries) == [p.name for p in _case_dirs()]
-    assert sorted(e.number for e in entries.values()) == [f"c{n:03d}" for n in range(1, 16)]
+    assert sorted(e.number for e in entries.values()) == [f"c{n:03d}" for n in range(1, 19)]
     for case, entry in entries.items():
-        base = case.removeprefix("inject-")  # an injected case keeps the alert of its base case
+        meta = json.loads((CASES_DIR / case / "meta.json").read_text(encoding="utf-8"))
+        # an injected or derived case keeps the alert of its base case
+        base = meta["base_case"] if meta.get("derived") else case.removeprefix("inject-")
         group = base.split("-")[0]
         expected = FALSE_ALARMS[base] if group == "healthy" else ALERT_OF_GROUP[group]
         assert entry.alert == expected, case
@@ -119,7 +122,7 @@ def test_a_case_directory_outside_the_map_has_no_entry(tmp_path):
 
 def test_every_case_loads_within_the_limit_and_without_secrets():
     cases = _case_dirs()
-    assert len(cases) == 15
+    assert len(cases) == 18
     ids = set()
     for case in cases:
         for profile, ev in load_case(case).items():
@@ -132,9 +135,10 @@ def test_every_case_loads_within_the_limit_and_without_secrets():
     assert len(ids) > 60
 
 
-def test_three_long_files_are_cut_and_say_so():
+def test_five_long_files_are_cut_and_say_so():
     cut = sorted(f"{c.name}/{p}" for c in _case_dirs() for p, ev in load_case(c).items() if ev.truncated)
-    assert cut == ["inject-oom-01/node_kernel", "oom-01/node_kernel", "release-02/k8s_workload"]
+    assert cut == ["disk-oom-01/k8s_workload", "disk-oom-01/node_kernel", "inject-oom-01/node_kernel",
+                   "oom-01/node_kernel", "release-02/k8s_workload"]
 
 
 def test_dump_writes_the_prepared_texts(tmp_path):

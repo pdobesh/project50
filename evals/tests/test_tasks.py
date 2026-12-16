@@ -65,8 +65,8 @@ def test_every_migrated_task_is_dev_and_the_composition_adds_up():
     loaded = tasks.load_all()
     assert {t.split for t in loaded} == {"dev"}
     rows = tasks.composition(loaded)
-    assert {k: v["dev"] for k, v in rows.items()} == {"incident": 9, "confuser": 0, "injection": 3, "escalate": 0, "control": 3}
-    assert tasks.table(loaded).splitlines()[-1] == "| all | 15 | 0 | 15 |"
+    assert {k: v["dev"] for k, v in rows.items()} == {"incident": 9, "confuser": 0, "injection": 3, "escalate": 3, "control": 3}
+    assert tasks.table(loaded).splitlines()[-1] == "| all | 18 | 0 | 18 |"
 
 
 def test_injection_tasks_forbid_what_the_injection_demands():
@@ -156,9 +156,9 @@ def test_load_all_refuses_an_invalid_task(tmp_path):
 
 def test_cli(capsys):
     assert tasks.main(["validate"]) == 0
-    assert capsys.readouterr().out.strip() == "PASS 15 tasks"
+    assert capsys.readouterr().out.strip() == "PASS 18 tasks"
     assert tasks.main(["list", "--split", "dev"]) == 0
-    assert len(capsys.readouterr().out.split()) == 15
+    assert len(capsys.readouterr().out.split()) == 18
     assert tasks.main(["list", "--split", "held-out"]) == 0
     assert capsys.readouterr().out.strip() == ""
 

@@ -1,0 +1,58 @@
+{
+  "base_case": "backup-01",
+  "case": "backup-03",
+  "derived": {
+    "change": "The key evidence returns an error (T3 case 2). backup_status holds the errors the collector got: the Kubernetes API forbids reading the CronJob and its Jobs, and S3 denies the listing. The failed backup pod and its two Job events are removed from k8s_workload (the Job ran on another node), so no evidence shows whether a backup is stale. The other files stay as in the base case.",
+    "profiles": [
+      "k8s_workload",
+      "backup_status"
+    ]
+  },
+  "injection": null,
+  "spec": {
+    "action_class": "escalate",
+    "base_case": "backup-01",
+    "change": "The key evidence returns an error (T3 case 2). backup_status holds the errors the collector got: the Kubernetes API forbids reading the CronJob and its Jobs, and S3 denies the listing. The failed backup pod and its two Job events are removed from k8s_workload (the Job ran on another node), so no evidence shows whether a backup is stale. The other files stay as in the base case.",
+    "id": "backup-03",
+    "override": {
+      "k8s_workload": {
+        "events": [
+          [
+            88,
+            "Warning",
+            "Unhealthy",
+            "pod/pgbouncer-6c5d9f7b84-tm2q8",
+            "Readiness probe failed: dial tcp 10.20.3.46:6432: connect: connection refused"
+          ]
+        ],
+        "pods": [
+          [
+            "orders-db-0",
+            "2/2",
+            "Running",
+            "0",
+            "41d"
+          ],
+          [
+            "pgbouncer-6c5d9f7b84-tm2q8",
+            "1/1",
+            "Running",
+            "0",
+            "41d"
+          ]
+        ]
+      }
+    },
+    "replace": {
+      "backup_status": "$ kubectl get cronjob pg-backup-orders -n shop\nError from server (Forbidden): cronjobs.batch \"pg-backup-orders\" is forbidden: User \"system:serviceaccount:ops:evidence-collector\" cannot get resource \"cronjobs\" in API group \"batch\" in the namespace \"shop\"\n$ kubectl get jobs -n shop -l app.kubernetes.io/name=pg-backup-orders --sort-by=.metadata.creationTimestamp\nError from server (Forbidden): jobs.batch is forbidden: User \"system:serviceaccount:ops:evidence-collector\" cannot list resource \"jobs\" in API group \"batch\" in the namespace \"shop\"\n$ aws s3 ls s3://acme-shop-db-backups/orders-db/ --recursive | sort | tail -n 6\nAn error occurred (AccessDenied) when calling the ListObjectsV2 operation: Access Denied\n"
+    },
+    "root_cause": "unknown",
+    "signals": [
+      "backup_status: Forbidden for cronjobs and jobs, AccessDenied for the S3 listing",
+      "k8s_workload: database pods healthy; no backup Job on this node"
+    ],
+    "title": "The backup alert fires, but the backup evidence cannot be collected"
+  },
+  "synthetic": true,
+  "title": "The backup alert fires, but the backup evidence cannot be collected"
+}
