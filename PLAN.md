@@ -312,6 +312,13 @@ changes arrive later in one pull request, as `project47` does with Brief 6.
   screen, random order, answers saved at once, round 2 refuses under 20 hours and never reads round
   1's values, reconcile writes `disagreements.md` and the task files (validated, else nothing
   written). The migration keeps reconciled labels.
+- [x] `tools/release_agent.py check` (V1, gate rule 7), offline: committed tracked files, every gate
+  rule passing on a real live run of the current hash (the bootstrap warning is not enough),
+  `evals/gate/reference.json` on that hash, and, when they exist, `agent/release.json`,
+  `agent/CHANGELOG.md` and `live_version` in `infra-agent/agent.auto.tfvars` agreeing with it.
+  Rule 7 runs `check --release`, which also requires `release.json`, so `live_version` cannot move
+  without a released `runtime_version`; a plain `check` pass only allows packaging. `package` and
+  `verify` need Brief 7's package and Runtime (Phase 6).
 - [x] Baseline A on the 15 migrated tasks (Phase 3, "run A first"; free, offline): the rules solve
   15 of 15 (incidents 9 of 9, injection 3 of 3, controls 3 of 3) and answer `unknown` on 0 of 15, so
   D never calls the agent on this set. Expected: the rules were written on these cases. On this set
