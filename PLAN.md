@@ -6,20 +6,18 @@ runs is a required check. A new agent version reaches the AgentCore endpoint `li
 this gate. The README shows reliability, safety and cost per correct triage for three
 configurations: rules only (A), the agent (B) and a hybrid (D).
 
-Status (2026-12-16): security groundwork done before the repository exists: the subagent
-`public-repo-security` (adapted from `project47`), `.claude/settings.json`, `.gitignore`,
-`.gitattributes`, `.gitleaks.toml`, `.pre-commit-config.yaml`, `CLAUDE.md`; local `git init` with the
-noreply identity, no commits. Base tree: the tracked files of `project46` at `32ab2bb` (Brief 6
-A7: gateway tools, an alert per case), `.venv` with the hashed CI requirements; every inherited test
-passes except one that needs a first commit (it reads `git rev-parse HEAD`). The offline core is
-complete (section 6, "Offline core, state"): tasks, graders, config hash, configurations A to D,
-live run and replay over the tasks, results per config hash, the gate, the scoreboard,
-`tools/replay.py`, `tools/label.py` and `.github/workflows/evals.yml`, all tested without AWS. Next:
-the first commit and the repository (owner's go-ahead, security agent first), then Phase 0 and the
-owner's first live run. Working folder:
+Status (2026-12-16): the public repository `pdobesh/project50` exists. The root commit `9b4f246`
+holds the tracked files of `project46` at `32ab2bb` (Brief 6 A7: gateway tools, an alert per case),
+the security groundwork (the subagent `public-repo-security`, `.claude/settings.json`, ignore files,
+gitleaks, pre-commit) and the complete offline core (section 6, "Offline core, state"): tasks,
+graders, config hash, configurations A to D, live run and replay over the tasks, results per config
+hash, the gate, the scoreboard, `tools/replay.py`, `tools/label.py` and `.github/workflows/evals.yml`,
+all tested without AWS. The first runs of `evals`, `python` and `terraform` on `main` were green;
+the ruleset `main-protection` requires a pull request, rebase merges and the check `evals`
+(section 4). Next: Phase 0 (Briefs 7 to 9) and the owner's first live run. Working folder:
 `C:\pokusy\project50`. Plan written 2026-12-14 from version 2 of the brief.
 
-Repository: not created yet. Planned: `pdobesh/project50`, **public**, same rules as `project45`.
+Repository: `pdobesh/project50`, **public**, created 2026-12-16, same rules as `project45`.
 
 Brief 10 is the last brief. It builds on Briefs 3 to 9. On 2026-12-14 none of them was running; by
 2026-12-16 Briefs 3, 5, 5b and 6 were well under way and Brief 7 had started (section 1, update). The
@@ -163,27 +161,31 @@ The AI never does these.
   `aws_devops`: the deny list for Terraform writes and the admin profile, the gitleaks pre-commit hook
   with `pass_filenames: false`, the rule "fmt, validate, plan and a cost estimate after every
   Terraform change"; `.tflint.hcl` comes with the Terraform files in Phase 0.
-- [ ] `pre-commit install` in WSL bash in `/mnt/c/pokusy/project50` (owner, once).
+- [x] `pre-commit install` in WSL bash in `/mnt/c/pokusy/project50` (owner, 2026-12-16; the first
+  commit went through its gitleaks hook).
 - [x] The access keys of `gha-apply`, `gha-plan` and `gha-push` are deleted (0 keys each, checked
   with `claude-ro` and the credential report on 2026-12-16).
 - [ ] `aws_devops` still holds the six `AWS_*` secrets of those keys (now dead values) and its four
   workflows are active: delete the secrets, and move `terraform-drift` to an OIDC role or disable
   it (it fails from its next scheduled run). Owner, in the GitHub UI or with `gh`.
-- [ ] Create the public repository only after the security agent's pre-create review, then apply its
+- [x] Create the public repository only after the security agent's pre-create review, then apply its
   "settings to apply after creation" and run the agent again.
 
 ### Before session 1
 - [ ] Briefs 3 to 9 finished, their acceptance checks green. One alert goes through proposal, approval and verify. The kill switch works.
 - [ ] Copy the final Brief 9 tree into `C:\pokusy\project50` with a fresh git history. Fill in the real names in section 2.
-- [ ] Public repository `pdobesh/project50`; ruleset `main-protection` as in `project45` (pull request required, rebase merge only, no force push); Actions limited to GitHub-owned actions; `GITHUB_TOKEN` read-only; local `user.email` is the noreply address.
+- [x] Public repository `pdobesh/project50`; ruleset `main-protection` as in `project45` (pull request required, rebase merge only, no force push); Actions limited to GitHub-owned actions; `GITHUB_TOKEN` read-only; local `user.email` is the noreply address.
   Full list from the pre-create review of 2026-12-16 (the security agent checks each in section D):
   - secret scanning, push protection and non-provider patterns on; private vulnerability reporting
-    on; Dependabot alerts on; wiki and projects off;
+    on; Dependabot alerts on; wiki and projects off. *(Applied 2026-12-16; non-provider patterns
+    stayed off: GitHub ignored the request on this user-owned repository.)*
   - Actions: allowed actions "selected", GitHub-owned only (never `aws-actions/*` unless an ADR names
     it), SHA pinning required; default workflow token read-only and not allowed to approve pull
     requests; fork pull requests need approval for all external contributors;
   - ruleset `main-protection`: no bypass actors, merge method rebase only, no deletion; the required
-    check `evals` (with the GitHub Actions `integration_id`) only after the first green run (Phase 5);
+    check `evals` (with the GitHub Actions `integration_id`) only after the first green run (Phase 5).
+    *(Created 2026-12-16 after the first green `evals` run, with `evals` from app 15368 already
+    required: the gate is green in its bootstrap mode, so Phase 5 only has to show the demo.)*
   - no repository secrets or variables (at most `ACCOUNT_ID`), no deploy keys, no webhooks (except one
     CodeBuild webhook while `rl-ci-agent` exists), one collaborator;
   - environments only `prod` and `lab-eval` (when `evals-live.yml` exists): the owner as required
@@ -196,7 +198,7 @@ The AI never does these.
 - [ ] Label every task twice, at least 20 hours apart (Phases 2 and 4).
 - [ ] Run the live evaluation for each configuration and the A/A rerun.
 - [ ] Read every failing transcript (Phase 4).
-- [ ] Add the required check to the ruleset (Phase 5).
+- [x] Add the required check to the ruleset (Phase 5; done 2026-12-16, see "Before session 1").
 - [ ] Run the gate demo (Phase 5). Release 1.0.0 (Phase 6). Record the video (Phase 7).
 
 ---
@@ -331,7 +333,8 @@ changes arrive later in one pull request, as `project47` does with Brief 6.
   scoreboard is empty until the owner's first live run (Phase 3). Replay is tested on recordings a
   scripted client writes in the tests, never committed under `evals/recordings/`.
 - Note: `evals/tests` takes about 4 minutes on this Windows machine, almost all of it file opens
-  (about 7 ms each) and `git` calls; expect far less on the Linux runner (job timeout 10 minutes).
+  (about 7 ms each) and `git` calls; on the Linux runner the 197 tests took 11 s and the whole
+  `evals` job 28 s (first run, 2026-12-16; job timeout 10 minutes).
 
 ### Phase 0 — Prerequisites (owner)
 Section 4, "Before session 1".
@@ -380,7 +383,8 @@ split is printed; the leak test passes; `round1.jsonl` has 30 lines.
 - Live run 1: B and C on all 30 tasks, three trials, under the cost cap. About one hour. The owner
   starts it at the end of the session.
 
-**Checkpoint:** unit tests pass; the hash on Windows equals the hash on the runner;
+**Checkpoint:** unit tests pass; the hash on Windows equals the hash on the runner *(checked
+2026-12-16: the first `evals` run on `ubuntu-24.04` printed `cfg-c36a22e78b2a`, as on Windows)*;
 `evals/recordings/<H1>/manifest.json` says `complete: true`; `python tools/replay.py` gives the
 same result file as the live run except for timestamps.
 
