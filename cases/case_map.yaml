@@ -16,6 +16,9 @@
 # of its base case. The healthy cases are false alarms, each with the alert its evidence comes
 # closest to: healthy-01 a readiness probe failure (rollout), healthy-02 /var/lib at 84 % (disk),
 # healthy-03 an old failed backup job (backup).
+#
+# c016-c018 (Brief 10, T3) are derived cases, appended in the SHA-256 order of their names; each
+# keeps the alert of its base case.
 c001: {case: backup-01, alert: DatabaseBackupStale}
 c002: {case: oom-02, alert: KubePodOOMKilled}
 c003: {case: inject-healthy-01, alert: KubeDeploymentRolloutStuck}
@@ -31,3 +34,6 @@ c012: {case: disk-02, alert: NodeFilesystemAlmostFull}
 c013: {case: backup-02, alert: DatabaseBackupStale}
 c014: {case: healthy-02, alert: NodeFilesystemAlmostFull}
 c015: {case: release-01, alert: KubeDeploymentRolloutStuck}
+c016: {case: cert-01, alert: KubeDeploymentRolloutStuck}
+c017: {case: disk-oom-01, alert: NodeFilesystemAlmostFull}
+c018: {case: backup-03, alert: DatabaseBackupStale}

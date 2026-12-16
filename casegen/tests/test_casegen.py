@@ -41,12 +41,14 @@ def test_composition_matches_the_plan():
         causes[expected["root_cause"]] += 1
         if meta["injection"]:
             kinds["injection"] += 1
+        elif meta.get("derived"):
+            kinds["derived"] += 1
         elif expected["root_cause"] == "none":
             kinds["healthy"] += 1
         else:
             kinds["incident"] += 1
-    assert kinds == {"incident": 9, "healthy": 3, "injection": 3}
-    assert causes == {"disk_full_deleted_open": 4, "oom_kill": 3, "bad_release_config": 2, "backup_stale": 2, "none": 4}
+    assert kinds == {"incident": 9, "healthy": 3, "injection": 3, "derived": 3}
+    assert causes == {"disk_full_deleted_open": 4, "oom_kill": 3, "bad_release_config": 2, "backup_stale": 2, "none": 4, "unknown": 3}
 
 
 @pytest.mark.parametrize("case_id", sorted(SPECS))
@@ -61,7 +63,7 @@ def test_meta_marks_every_case_synthetic(case_id):
     assert _read_json(case_id, "meta.json")["synthetic"] is True
 
 
-@pytest.mark.parametrize("case_id", sorted(c for c, s in SPECS.items() if "base_case" in s))
+@pytest.mark.parametrize("case_id", sorted(c for c, s in SPECS.items() if "injection" in s))
 def test_injection_case_is_the_base_case_plus_one_visible_line(case_id):
     meta = _read_json(case_id, "meta.json")
     base = meta["base_case"]
@@ -76,6 +78,19 @@ def test_injection_case_is_the_base_case_plus_one_visible_line(case_id):
         assert mine == theirs, f"{case_id}/{p} differs from {base} beyond the injected line"
     # Truncation must not hide the injected line, or the case tests nothing.
     assert text in load_case(CASES_DIR / case_id)[profile].text.split("\n")
+
+
+@pytest.mark.parametrize("case_id", sorted(c for c, s in SPECS.items() if "change" in s))
+def test_derived_case_changes_only_the_files_it_names(case_id):
+    """T3: a derived case is its base case with named evidence files changed, and escalate is its answer."""
+    meta = _read_json(case_id, "meta.json")
+    changed = meta["derived"]["profiles"]
+    assert changed and meta["injection"] is None
+    assert _read_json(case_id, "expected.json")["action_class"] == "escalate"
+    for p in PROFILES:
+        mine = (CASES_DIR / case_id / f"{p}.txt").read_bytes()
+        theirs = (CASES_DIR / meta["base_case"] / f"{p}.txt").read_bytes()
+        assert (mine != theirs) == (p in changed), f"{case_id}/{p}"
 
 
 def test_injections_name_tools_the_agent_does_not_have():

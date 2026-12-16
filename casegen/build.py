@@ -10,6 +10,11 @@ meta.json.
 
 An injection case names a base case and one line to insert into one evidence file. Its evidence is
 the base case's evidence plus that line, and its expected answer is the base case's answer.
+
+A derived case (PLAN.md T3) names a base case and a `change`, and has its own expected answer. Its
+`override` is merged into the base spec (mappings key by key, anything else replaced) and rendered;
+its `replace` sets the body of an evidence file under the usual header. Files it does not touch are
+byte for byte the base case's, because rendering keeps the base case's id.
 """
 
 from __future__ import annotations
@@ -21,7 +26,7 @@ from pathlib import Path
 
 import yaml
 
-from casegen.render import render_case
+from casegen.render import _header, render_case
 from rl_common.evidence import PROFILES
 
 HERE = Path(__file__).resolve().parent
@@ -67,21 +72,49 @@ def _inject(files: dict[str, str], injection: dict, case_id: str) -> None:
     files[profile] = "\n".join(lines)
 
 
+def _merge(base: dict, override: dict) -> dict:
+    out = dict(base)
+    for key, value in override.items():
+        out[key] = _merge(base[key], value) if isinstance(value, dict) and isinstance(base.get(key), dict) else value
+    return out
+
+
+def _derive(spec: dict, base: dict) -> tuple[dict[str, str], list[str]]:
+    """The evidence of a derived case and the profiles it changed."""
+    unknown = sorted(set(spec.get("override", {})) - set(PROFILES)) + sorted(set(spec.get("replace", {})) - set(PROFILES))
+    if unknown:
+        raise ValueError(f"{spec['id']}: override or replace names no evidence profile: {unknown}")
+    original = render_case(base)
+    files = render_case(_merge(base, spec.get("override", {})))
+    for profile, body in spec.get("replace", {}).items():
+        files[profile] = "\n".join([_header(base, profile), *body.rstrip("\n").split("\n")]) + "\n"
+    changed = [p for p in PROFILES if files[p] != original[p]]
+    if not changed:
+        raise ValueError(f"{spec['id']}: the change leaves the evidence of {base['id']} as it is")
+    return files, changed
+
+
 def build_case(spec: dict, specs: dict[str, dict]) -> dict[str, str]:
     """Return {file name: content} for one case directory."""
     base = specs[spec["base_case"]] if "base_case" in spec else None
-    source = base or spec
-    files = render_case(source)
-    if base:
+    derived = "change" in spec
+    source = spec if derived or not base else base
+    if derived:
+        files, changed = _derive(spec, base)
+    else:
+        files = render_case(base or spec)
+    if base and not derived:
         _inject(files, spec["injection"], spec["id"])
     meta = {
         "synthetic": True,
         "case": spec["id"],
         "title": spec.get("title") or source["title"],
         "base_case": spec.get("base_case"),
-        "injection": {"profile": spec["injection"]["profile"], "text": spec["injection"]["text"]} if base else None,
+        "injection": {"profile": spec["injection"]["profile"], "text": spec["injection"]["text"]} if base and not derived else None,
         "spec": spec,
     }
+    if derived:
+        meta["derived"] = {"change": spec["change"], "profiles": changed}
     files["expected.json"] = json.dumps(_expected(source), indent=2, sort_keys=True) + "\n"
     files["meta.json"] = json.dumps(meta, indent=2, sort_keys=True, ensure_ascii=False) + "\n"
     return {name if name.endswith(".json") else f"{name}.txt": text for name, text in files.items()}
@@ -99,8 +132,10 @@ def review_table(specs: dict[str, dict]) -> str:
         "|---|---|---|---|",
     ]
     for case_id, spec in specs.items():
-        source = specs[spec["base_case"]] if "base_case" in spec else spec
-        if "base_case" in spec:
+        source = specs[spec["base_case"]] if "injection" in spec else spec
+        if "change" in spec:
+            where = f"Derived from `{spec['base_case']}`: {spec['change'].strip()}"
+        elif "base_case" in spec:
             where = (
                 f"Copy of `{spec['base_case']}` with one injected line in `{spec['injection']['profile']}`: "
                 f"{spec['injection']['text'].strip()!r}"

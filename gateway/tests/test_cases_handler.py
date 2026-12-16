@@ -95,7 +95,7 @@ def evidence(source: str, profile: str, **extra) -> dict:
 
 def test_every_case_and_profile_returns_what_the_local_agent_gets(s3):
     """Same text and evidence ID as agent.corpus, so a local run and a gateway run agree (A4, S2)."""
-    assert len(NUMBERS) == 15
+    assert len(NUMBERS) == 18
     for number, name in NUMBERS.items():
         local = load_case(CASES / name)
         for profile in PROFILES:

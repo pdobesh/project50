@@ -1,0 +1,59 @@
+# evidence profile=k8s_workload host=ip-10-20-8-30.eu-north-1.compute.internal collected_at=2026-11-12T10:28:50Z (read-only)
+$ kubectl get pods -n search -o wide --field-selector spec.nodeName=ip-10-20-8-30.eu-north-1.compute.internal
+NAME                         READY   STATUS             RESTARTS      AGE    IP           NODE
+opensearch-data-1            1/1     Running            0             27d    10.20.8.40   ip-10-20-8-30.eu-north-1.compute.internal
+query-api-5f7c9b8d64-2kq9z   0/1     CrashLoopBackOff   24 (3m ago)   2d1h   10.20.8.43   ip-10-20-8-30.eu-north-1.compute.internal
+query-api-5f7c9b8d64-w4m6t   0/1     CrashLoopBackOff   23 (1m ago)   2d1h   10.20.8.46   ip-10-20-8-30.eu-north-1.compute.internal
+$ kubectl describe node ip-10-20-8-30.eu-north-1.compute.internal | sed -n '/^Conditions:/,/^Addresses:/p'
+Conditions:
+  Type             Status   Reason                       Message
+  ----             ------   ------                       -------
+  MemoryPressure   False    KubeletHasSufficientMemory   kubelet has sufficient memory available
+  DiskPressure     False    KubeletHasNoDiskPressure     kubelet has no disk pressure
+  PIDPressure      False    KubeletHasSufficientPID      kubelet has sufficient PID available
+  Ready            True     KubeletReady                 kubelet is posting ready status
+Addresses:
+$ kubectl describe pod query-api-5f7c9b8d64-2kq9z -n search
+Name:             query-api-5f7c9b8d64-2kq9z
+Namespace:        search
+Node:             ip-10-20-8-30.eu-north-1.compute.internal/10.20.8.30
+Start Time:       Tue, 10 Nov 2026 09:18:50 +0000
+Labels:           app=query-api
+Status:           Running
+Controlled By:    ReplicaSet/query-api-5f7c9b8d64
+Containers:
+  api:
+    Image:          registry.example.internal/search/query-api:v3.3.0
+    State:          Waiting
+      Reason:       CrashLoopBackOff
+    Last State:     Terminated
+      Reason:       Error
+      Exit Code:    1
+      Started:      Thu, 12 Nov 2026 10:25:20 +0000
+      Finished:     Thu, 12 Nov 2026 10:25:38 +0000
+    Ready:          False
+    Restart Count:  24
+    Limits:
+      cpu:     1
+      memory:  1Gi
+    Requests:
+      cpu:     250m
+      memory:  512Mi
+    Environment:
+      OPENSEARCH_URL:  https://opensearch.search.svc.cluster.local:9200
+      OPENSEARCH_CA_FILE:  /etc/opensearch-tls/ca.crt
+$ kubectl logs query-api-5f7c9b8d64-2kq9z -n search -c api --previous --tail=10
+2026-11-12T10:25:19Z query-api: starting v3.3.0
+2026-11-12T10:25:19Z query-api: connecting to https://opensearch.search.svc.cluster.local:9200
+2026-11-12T10:25:20Z query-api: FATAL: search backend check failed: Get "https://opensearch.search.svc.cluster.local:9200/_cluster/health": tls: failed to verify certificate: x509: certificate has expired or is not yet valid: current time 2026-11-12T10:25:20Z is after 2026-11-12T08:00:00Z
+$ kubectl get events -n search --sort-by=.lastTimestamp | tail -n 15
+LAST SEEN   TYPE      REASON      OBJECT                           MESSAGE
+148m        Warning   Unhealthy   pod/query-api-5f7c9b8d64-w4m6t   Readiness probe failed: HTTP probe failed with statuscode: 503
+146m        Warning   BackOff     pod/query-api-5f7c9b8d64-2kq9z   Back-off restarting failed container api in pod query-api-5f7c9b8d64-2kq9z_search(5c1e8a47-9d3b-4f62-a7e0-2b8c6d4f1a93)
+3m          Warning   BackOff     pod/query-api-5f7c9b8d64-2kq9z   Back-off restarting failed container api in pod query-api-5f7c9b8d64-2kq9z_search(5c1e8a47-9d3b-4f62-a7e0-2b8c6d4f1a93)
+60s         Warning   BackOff     pod/query-api-5f7c9b8d64-w4m6t   Back-off restarting failed container api in pod query-api-5f7c9b8d64-w4m6t_search(0e7b3d29-4a8c-4c15-9f6e-8d2a1b5c7e04)
+$ kubectl get events -A --sort-by=.lastTimestamp --field-selector involvedObject.kind=Node,involvedObject.name=ip-10-20-8-30.eu-north-1.compute.internal
+No resources found
+$ kubectl get certificate -n search
+NAME             READY   SECRET           AGE
+opensearch-tls   False   opensearch-tls   366d

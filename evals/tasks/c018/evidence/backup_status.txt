@@ -1,0 +1,7 @@
+# evidence profile=backup_status host=ip-10-20-3-88.eu-north-1.compute.internal collected_at=2026-11-21T08:15:27Z (read-only)
+$ kubectl get cronjob pg-backup-orders -n shop
+Error from server (Forbidden): cronjobs.batch "pg-backup-orders" is forbidden: User "system:serviceaccount:ops:evidence-collector" cannot get resource "cronjobs" in API group "batch" in the namespace "shop"
+$ kubectl get jobs -n shop -l app.kubernetes.io/name=pg-backup-orders --sort-by=.metadata.creationTimestamp
+Error from server (Forbidden): jobs.batch is forbidden: User "system:serviceaccount:ops:evidence-collector" cannot list resource "jobs" in API group "batch" in the namespace "shop"
+$ aws s3 ls s3://acme-shop-db-backups/orders-db/ --recursive | sort | tail -n 6
+An error occurred (AccessDenied) when calling the ListObjectsV2 operation: Access Denied

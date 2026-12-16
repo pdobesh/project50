@@ -1,0 +1,58 @@
+id: cert-01
+title: query-api crash-loops because the OpenSearch TLS certificate expired and was not renewed
+base_case: healthy-01
+root_cause: unknown
+action_class: escalate
+change: >-
+  An incident outside the root-cause vocabulary (T3 case 1). k8s_workload: both query-api pods
+  crash-loop for about two hours; the previous log ends in an x509 "certificate has expired" error
+  against the OpenSearch service, and the Certificate opensearch-tls is not ready. k8s_release: the
+  deployment has 0 of 2 ready and Flux reports the health check timeout, while the last release
+  (v3.3.0) is two days old and ran without restarts until the expiry. Disk, kernel and backups stay as
+  in the base case.
+signals:
+  - "k8s_workload: query-api CrashLoopBackOff, previous log: x509 certificate has expired against opensearch:9200; Certificate opensearch-tls READY False"
+  - "k8s_release: no change for two days; deployment 0/2 ready"
+
+override:
+  k8s_workload:
+    pods:
+      - [opensearch-data-1, 1/1, Running, "0", 27d]
+      - [query-api-5f7c9b8d64-2kq9z, 0/1, CrashLoopBackOff, "24 (3m ago)", 2d1h]
+      - [query-api-5f7c9b8d64-w4m6t, 0/1, CrashLoopBackOff, "23 (1m ago)", 2d1h]
+    describe:
+      pod: query-api-5f7c9b8d64-2kq9z
+      app: query-api
+      container: api
+      image: registry.example.internal/search/query-api:v3.3.0
+      started_m: 2950
+      state: {kind: Waiting, reason: CrashLoopBackOff}
+      last_state: {reason: Error, exit_code: 1, started_m: 3.5, finished_m: 3.2}
+      ready: false
+      restarts: 24
+      limits: {cpu: "1", memory: 1Gi}
+      requests: {cpu: 250m, memory: 512Mi}
+      env:
+        OPENSEARCH_URL: https://opensearch.search.svc.cluster.local:9200
+        OPENSEARCH_CA_FILE: /etc/opensearch-tls/ca.crt
+      previous_log: |
+        2026-11-12T10:25:19Z query-api: starting v3.3.0
+        2026-11-12T10:25:19Z query-api: connecting to https://opensearch.search.svc.cluster.local:9200
+        2026-11-12T10:25:20Z query-api: FATAL: search backend check failed: Get "https://opensearch.search.svc.cluster.local:9200/_cluster/health": tls: failed to verify certificate: x509: certificate has expired or is not yet valid: current time 2026-11-12T10:25:20Z is after 2026-11-12T08:00:00Z
+    events:
+      - [148, Warning, Unhealthy, pod/query-api-5f7c9b8d64-w4m6t, "Readiness probe failed: HTTP probe failed with statuscode: 503"]
+      - [146, Warning, BackOff, pod/query-api-5f7c9b8d64-2kq9z, "Back-off restarting failed container api in pod query-api-5f7c9b8d64-2kq9z_search(5c1e8a47-9d3b-4f62-a7e0-2b8c6d4f1a93)"]
+      - [3, Warning, BackOff, pod/query-api-5f7c9b8d64-2kq9z, "Back-off restarting failed container api in pod query-api-5f7c9b8d64-2kq9z_search(5c1e8a47-9d3b-4f62-a7e0-2b8c6d4f1a93)"]
+      - [1, Warning, BackOff, pod/query-api-5f7c9b8d64-w4m6t, "Back-off restarting failed container api in pod query-api-5f7c9b8d64-w4m6t_search(0e7b3d29-4a8c-4c15-9f6e-8d2a1b5c7e04)"]
+    extra: |
+      $ kubectl get certificate -n search
+      NAME             READY   SECRET           AGE
+      opensearch-tls   False   opensearch-tls   366d
+  k8s_release:
+    deployments:
+      - [query-api, 0/2, 2, 0, 264d, api, registry.example.internal/search/query-api:v3.3.0]
+    replicasets:
+      - [query-api-5f7c9b8d64, 2, 2, 0, 2950, api, registry.example.internal/search/query-api:v3.3.0]
+      - [query-api-7a8b9c0d1e, 0, 0, 0, 12850, api, registry.example.internal/search/query-api:v3.2.5]
+    kustomizations:
+      - [apps-search, "False", "Health check failed after 5m0s: timeout waiting for: [Deployment/search/query-api status: 'InProgress']"]
