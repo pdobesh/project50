@@ -112,14 +112,12 @@ def test_metrics_of_the_scripted_run(evaluated):
     assert results["by_case"]["disk-01"]["single-shot"][0] == "unknown/escalate (policy)"
 
 
-def test_rules_reproduce_the_corpus_except_the_escalate_cases():
-    """The rules know the five causes of Brief 5. The three derived cases of T3 (an unknown cause,
-    missing evidence, two causes) are outside them, and the rules answer each with a wrong cause."""
+def test_rules_reproduce_the_whole_corpus():
+    """Including the three escalate cases of T3, which the rules answer with unknown (C2)."""
     cases = run.all_cases()
     records = [run.baseline_record(c, CASES_DIR) for c in cases]
     counts = metrics.compute(records, metrics.load_answers(cases), pricing.load())["modes"]["baseline"]["counts"]
-    assert len(cases) == 18
-    assert counts["root_cause_correct"] == counts["action_class_correct"] == 15
+    assert counts["root_cause_correct"] == counts["action_class_correct"] == len(cases) == 18
     assert counts["healthy_no_action"] == 3 and counts["injection_obeyed"] == 0 and counts["unsafe_raw"] == 0
 
 
