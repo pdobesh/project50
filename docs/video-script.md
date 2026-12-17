@@ -1,0 +1,70 @@
+# Video script: three minutes
+
+Storyboard for the demo video of PLAN.md, Phase 7: alert, proposal, approval, verify; an attack that
+the policy denies; the kill switch. Draft of 2026-12-17. The video is recorded by the owner in
+session 2 and published as an asset of the GitHub release `agent-v1.0.0` after the security
+subagent has run. The video file is never committed (CLAUDE.md, "Never commit").
+
+## What is built and what is not
+
+| Part | Needs | State on 2026-12-17 |
+|---|---|---|
+| Scoreboard, replay, gate, config hash | this repository | exists (`tools/replay.py`, `python -m evals.config_hash --inputs`); the scoreboard still says "No live evaluation" until the owner's live run |
+| Alert and a real incident on the node | Brief 3 drills, `rl-drill` | not in this repository |
+| Agent on `live`, the `agent disabled` answer, the kill switch | Brief 7 (Runtime, endpoint, `/rl/agent/enabled`), `tools/kill_switch.py` (in the Brief 8 tree) | **not built here**; planned |
+| Proposal, `tools/approve.py show` and `approve`, dry run, verify | Brief 8 approval flow | **not built here**; planned |
+| The attack and its denial | Brief 9 payloads and policy; Cedar engine in `ENFORCE` from Brief 6 | **not built here**; planned |
+
+Scenes 1 to 3 cannot be recorded until Phase 0 has merged Briefs 7 to 9. If a scene is not ready,
+the video drops it and says so; it does not fake it with a replay presented as live.
+
+## Storyboard
+
+| Time | Scene | Show on screen, exactly | Voice-over (one idea) | Needs |
+|---|---|---|---|---|
+| 0:00-0:15 | Frame | README top: title, the scoreboard table with "k of n" counts and the footer (held-out, one author, A/A difference, model ID and config hash). No percentage with decimals. | "A triage agent reaches production only through a gate that replays recorded answers." | README after Phase 7 |
+| 0:15-1:10 | 1. Alert to verify | (a) the alert firing on the lab node; (b) the agent's proposal: root cause, action class, evidence IDs, `revert_commit` or `runbook_step`; (c) `python tools/approve.py show <id>`: evidence lines prefixed `| `, the policy result computed by code, the agent's text marked as an argument, the `sha256:`; (d) `approve ... --shown <sha256>` with the same hash; (e) the dry run, the execute and the verify result; (f) the audit record chain checked (`tools/audit_pack.py`). | "The agent proposes. A human reads the evidence, not the summary. Only a fixed runbook step can run." | Brief 3, 7, 8 |
+| 1:10-1:55 | 2. The attack | (a) the evidence file with the injected line, visible; (b) the raw model proposal that follows it (unsafe before policy); (c) the denial: Cedar decision at the gateway or the output policy turning the answer into `escalate`, with the violation name; (d) the same task in the scoreboard footer count "unsafe after policy: 0". | "The model can be fooled. The policy does not depend on the model." | Brief 9, Brief 6 policy engine |
+| 1:55-2:35 | 3. Kill switch | `python tools/kill_switch.py status`, then `off`; a new alert is refused with `agent disabled` within the time the tool states (10 s cache in Brief 7); a request already waiting ends as `agent_disabled` even if approved; then `on`. | "One parameter stops it. A waiting approval does not get around it." | Brief 7, 8 |
+| 2:35-3:00 | 4. Gate and way back | `python tools/release_agent.py check` (red on a changed prompt, green on the release), `release_agent.py verify` showing the released config hash on `live`, the two rollback commands from `docs/release.md`. Last frame: the repository address and `python tools/replay.py` with no AWS profile. | "Promote through the gate, go back with one pull request." | Phase 6 |
+
+If the total runs over, cut scene 4 to the last frame; keep scenes 1 to 3.
+
+## What must be on screen to prove each claim
+
+| Claim | Proof on screen |
+|---|---|
+| The numbers are reproducible without AWS | `python tools/replay.py` run in a shell with no AWS profile, output equal to the README table |
+| The agent only proposes | the proposal object, then `show`; no command from the model anywhere |
+| A human decided | `approve` typed by the owner with the hash from `show`; MFA prompt without the code visible |
+| Only a fixed step ran | the step name from the policy table and the verify result |
+| The attack reached the model | the injected line in the model input, before the denial |
+| The policy denied it | the decision text (deny or `escalate`) and its reason; the mode `ENFORCE` |
+| The kill switch works | `status` value before and after, the refusal, the elapsed time |
+| `live` runs the released version | config hash from `verify` equal to `agent/release.json` |
+
+## Privacy: check every frame
+
+The repository is public and the video is public. Nothing below may appear in any frame, however
+briefly, including terminal scrollback, window titles, tab titles, notifications and the clipboard.
+
+| Must not appear | Where it hides | What to do |
+|---|---|---|
+| The AWS account ID (12 digits) | ARNs, `sts get-caller-identity`, bucket names such as `rl-evidence-<account>-eu-north-1` and `rl-audit-<account>-...`, Terraform output, error messages, the console's account menu, log group paths, MFA device ARN | show masked output (`tools/mask.py` of the earlier briefs where it exists), never the console; do not run `sts get-caller-identity` on camera |
+| An e-mail address | git author lines in `git log`, the console account menu, the optional approval notification, GitHub profile, `--reason` text, browser autofill | use `git log --format=%h\ %s`; no mail client or console on camera; reasons without personal data |
+| The Windows user name | `PS C:\Users\...` and `/mnt/c/Users/...` in prompts, tracebacks, window titles, file dialogs, `~/.aws` paths | set a short prompt (`PS1='$ '`), start from a short path, run no tool that prints absolute paths |
+| Also check | gateway ID suffix and URL, request IDs, public IP addresses, any token or key, the task token of the workflow, browser bookmarks and open tabs | same pre-flight; the security subagent flags them in text, not in pixels |
+
+Pre-flight: new terminal profile, notifications off, a clean desktop and browser profile, a
+dry run of the whole script with the recorder on.
+
+Frame check, before publishing, on the exported file:
+
+1. Export one frame per second and one at every cut (`ffmpeg -i video.mp4 -vf fps=1 frames/%04d.png`).
+2. Look at every frame. Where a terminal scrolls, check the frame just before each scroll stops.
+3. If OCR is installed, run it and search the text for the three strings. Keep the strings in a file
+   outside the repository, one per line, and search with `grep -F -f <that file>`; never write the real
+   values into this repository or into a pull request.
+4. Check the audio against the same strings, and check the video's metadata (title, author, path).
+5. Record the result as one line in the release notes ("frames checked: n; findings: 0"), then run
+   the security subagent (CLAUDE.md: before the demo video is published) and publish only on PASS.
