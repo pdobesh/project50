@@ -337,6 +337,10 @@ changes arrive later in one pull request, as `project47` does with Brief 6.
   collection got, not a gateway error: the same in a local, replayed and live run, and five files
   per task stay the rule. Baseline A was then 15 of 18: the rules answered all three with a wrong
   cause (`c016` bad_release_config, `c017` disk_full_deleted_open, `c018` none / no_action).
+- [x] `docs/agentcore-coverage.md`, first version (2026-12-17): the eleven rows, each checked with a
+  read-only list call in `eu-north-1`. Used today: Gateway, Identity (IAM only), Observability in
+  part; Runtime and Policy planned (Briefs 7 and 9); Memory, Browser, Code Interpreter and the
+  built-in evaluators left out on purpose; Registry not available in the Region. Phase 7 checks again.
 - [x] C2, stricter rules (`evals/baseline_rules.py`): a bad release also needs a new ReplicaSet,
   under a day old, with no ready pod; rules of two causes that both hit give `unknown`; a
   collection error in `backup_status` (`Error from server`, `An error occurred` at the start of a
