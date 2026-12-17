@@ -335,9 +335,13 @@ changes arrive later in one pull request, as `project47` does with Brief 6.
   `c018` (from `c001`): the backup evidence is the collector's errors (Forbidden for the CronJob and
   Jobs, AccessDenied for S3), and the failed Job is not on this node. The "error" is the text the
   collection got, not a gateway error: the same in a local, replayed and live run, and five files
-  per task stay the rule. Baseline A is now 15 of 18: the rules answer all three with a wrong cause
-  (`c016` bad_release_config, `c017` disk_full_deleted_open, `c018` none / no_action), never
-  `unknown`, so D does not reach the agent on them either. That is C2's open work.
+  per task stay the rule. Baseline A was then 15 of 18: the rules answered all three with a wrong
+  cause (`c016` bad_release_config, `c017` disk_full_deleted_open, `c018` none / no_action).
+- [x] C2, stricter rules (`evals/baseline_rules.py`): a bad release also needs a new ReplicaSet,
+  under a day old, with no ready pod; rules of two causes that both hit give `unknown`; a
+  collection error in `backup_status` (`Error from server`, `An error occurred` at the start of a
+  line) is trouble. Baseline A is 18 of 18, and the three `escalate` tasks are now the ones where A
+  answers `unknown`, so D sends exactly them to the agent (B's trial decides D there).
 - [x] Pre-create and pre-first-commit review by `public-repo-security` (2026-12-16): **WARN, no
   BLOCK**. 515 files would be committed; gitleaks clean; only the documented fakes (`111122223333`,
   `AKIAIOSFODNN7EXAMPLE`, `example.com`); no Windows user path; the commit identity is the noreply

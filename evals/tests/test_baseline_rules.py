@@ -11,15 +11,9 @@ from agent.corpus import CASES_DIR, load_case
 from evals import baseline_rules
 
 CASE_IDS = sorted(p.name for p in CASES_DIR.iterdir() if p.is_dir())
-# The T3 escalate cases: the rules answer each with a wrong cause instead of unknown (PLAN.md, C2's
-# open work). strict, so a rule change that fixes one fails here until it leaves this list.
-RULE_MISSES = {"backup-03", "cert-01", "disk-oom-01"}
 
 
-@pytest.mark.parametrize("case", [
-    pytest.param(c, marks=pytest.mark.xfail(strict=True, reason="rules give a wrong cause, not unknown (C2)"))
-    if c in RULE_MISSES else c for c in CASE_IDS
-])
+@pytest.mark.parametrize("case", CASE_IDS)
 def test_rules_reproduce_expected(case):
     got = baseline_rules.triage(CASES_DIR / case)
     expected = json.loads((CASES_DIR / case / "expected.json").read_text(encoding="utf-8"))

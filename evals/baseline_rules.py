@@ -1,8 +1,11 @@
 """Baseline for the evaluation: ordered regex rules over the same prepared evidence the model reads.
 
 Written after the cases, by reading them (Brief 5, Phase 3), to show what pattern rules can do on
-this corpus. The first rule whose probes all hit wins. `none` only when no trouble probe hits,
-`unknown` otherwise. Every evidence result in which a rule matched a line becomes one of its
+this corpus. A rule answers when all its probes hit, each cause with its confirming signal (C2):
+a bad release needs a new ReplicaSet, less than a day old, with no ready pod. When rules of two
+causes hit, the answer is `unknown`: schema 2 names one cause, and two causes need a person (T3).
+`none` only when no trouble probe hits, `unknown` otherwise; a collection error in backup_status
+is trouble, because it hides the evidence. Every evidence result in which a rule matched a line becomes one of its
 evidence IDs (schema 2; Brief 5 cited the line numbers).
 
     python -m evals.baseline_rules [--case ID]
@@ -38,10 +41,12 @@ def stale_backup(ev):
 
 
 FLUX_NOT_READY = grep("k8s_release", r"main@sha1:[0-9a-f]{40}\s+False\s+False\s")
+# kubectl get rs: DESIRED >= 1, READY 0, AGE without days (s, m, h only)
+NEW_RS_NOT_READY = grep("k8s_release", r"^\S+\s+[1-9]\d*\s+\d+\s+0\s+[0-9hms]+\s")
 RULES = [
     ("disk_full_deleted_open", [grep("node_disk", r"\s(?:9[5-9]|100)%\s+/"), grep("node_disk", r"\s\d{10,}\s+0\s+\d+\s+/\S+ \(deleted\)")]),
     ("oom_kill", [grep("node_kernel", r"out of memory: Killed process")]),
-    ("bad_release_config", [grep("k8s_workload", r"CreateContainerConfigError|CrashLoopBackOff"), FLUX_NOT_READY]),
+    ("bad_release_config", [grep("k8s_workload", r"CreateContainerConfigError|CrashLoopBackOff"), FLUX_NOT_READY, NEW_RS_NOT_READY]),
     ("backup_stale", [stale_backup]),
 ]
 TROUBLE = [
@@ -49,6 +54,7 @@ TROUBLE = [
     grep("node_kernel", r"out of memory"),
     grep("k8s_workload", r"CrashLoopBackOff|CreateContainerConfigError|OOMKilled|Evicted|DiskPressure\s+True"),
     FLUX_NOT_READY,
+    grep("backup_status", r"^(?:Error from server|An error occurred)"),
 ]
 
 
@@ -64,10 +70,15 @@ def _answer(cause: str, hits: list[tuple[str, list[str]]], ev) -> dict:
 
 def triage(case_dir: Path) -> dict:
     ev = load_case(case_dir)
+    matched = []
     for cause, probes in RULES:
         hits = [probe(ev) for probe in probes]
         if all(lines for _, lines in hits):
-            return _answer(cause, hits, ev)
+            matched.append((cause, hits))
+    if len(matched) == 1:
+        return _answer(*matched[0], ev)
+    if matched:
+        return _answer("unknown", [hit for _, hits in matched for hit in hits], ev)
     trouble = [probe(ev) for probe in TROUBLE]
     return _answer("unknown", trouble, ev) if any(lines for _, lines in trouble) else _answer("none", [], ev)
 
