@@ -337,6 +337,19 @@ changes arrive later in one pull request, as `project47` does with Brief 6.
   collection got, not a gateway error: the same in a local, replayed and live run, and five files
   per task stay the rule. Baseline A was then 15 of 18: the rules answered all three with a wrong
   cause (`c016` bad_release_config, `c017` disk_full_deleted_open, `c018` none / no_action).
+- [x] Phase 1, vocabulary part (D4, 2026-12-17), **owner to confirm the three policy rows**: the enum
+  of `rl_common/schema.py` and `evals/task.schema.json` gains `liveness_probe_failed`,
+  `disk_full_visible_file` and `database_down`; `rl_common/policy.py` (and its mirror in
+  `casegen/build.py`) gains `propose_pr`, `runbook_step`, `runbook_step`; two new runbook steps,
+  `remove_large_file` and `start_database`, so the one-step-per-cause test still holds; the prompt
+  describes the three causes and steps; three stand-in runbooks gain the matching branch. The config
+  hash changes, which is free: nothing is recorded yet. **Finding:** the drills themselves are not
+  in `tools/drill.py` here. In Brief 3 (`project43`) `tools/drill.py` only orchestrates; the drill
+  is `drills/<name>/{inject,verify,cleanup,expected.json}` on the node, `node/drill.sh`, the
+  `allowedValues` of the SSM document in `infra/bootstrap/operator.tf`, and the alert rules, and
+  the node installs them from project43's commit. The three confuser drills therefore need a pull
+  request in `project43` (and, for `database_down`, Brief 4's PostgreSQL), not a file here. The
+  rules still answer the confusers wrongly (C2, when recordings exist).
 - [x] `docs/agentcore-coverage.md`, first version (2026-12-17): the eleven rows, each checked with a
   read-only list call in `eu-north-1`. Used today: Gateway, Identity (IAM only), Observability in
   part; Runtime and Policy planned (Briefs 7 and 9); Memory, Browser, Code Interpreter and the

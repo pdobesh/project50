@@ -77,7 +77,7 @@ def test_the_order_is_random_and_comes_from_the_generator(tree, tmp_path):
 
 
 def test_a_bad_answer_is_asked_again_and_numbers_work(tree, tmp_path):
-    answers = iter(["9", "reboot", "2", "1, 4"] * 3)
+    answers = iter(["99", "reboot", "2", "1, 4"] * 3)  # 99: past the end of the menu
     label.round1(tasks.load_all(tree)[:1], ask=lambda _: next(answers), say=lambda _: None, now=lambda: T0, labels_dir=tmp_path)
     row = rows(tmp_path, 1)[0]
     assert row["true_root_causes"] == [label.CHOICES["true_root_causes"][1]]

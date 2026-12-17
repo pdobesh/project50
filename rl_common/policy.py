@@ -13,6 +13,9 @@ ALLOWED = {
     "oom_kill": "propose_pr",
     "bad_release_config": "propose_pr",
     "backup_stale": "runbook_step",
+    "liveness_probe_failed": "propose_pr",
+    "disk_full_visible_file": "runbook_step",
+    "database_down": "runbook_step",
     "none": "no_action",
     "unknown": "escalate",
 }

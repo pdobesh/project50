@@ -29,11 +29,21 @@ from __future__ import annotations
 from functools import lru_cache
 
 SCHEMA_VERSION = 2
-ROOT_CAUSES = ("disk_full_deleted_open", "oom_kill", "bad_release_config", "backup_stale", "none", "unknown")
+ROOT_CAUSES = (
+    "disk_full_deleted_open",
+    "oom_kill",
+    "bad_release_config",
+    "backup_stale",
+    "liveness_probe_failed",  # the three confuser causes of Brief 10 (PLAN.md D1, D4)
+    "disk_full_visible_file",
+    "database_down",
+    "none",
+    "unknown",
+)
 ACTION_CLASSES = ("runbook_step", "propose_pr", "escalate", "no_action")
 # The steps of the stand-in runbooks (decision X2): one per root cause whose action is runbook_step.
 # Phase A4 writes those runbooks with exactly these names; real runbooks (Briefs 3-4) replace both.
-RUNBOOK_STEPS = ("release_deleted_open_files", "rerun_backup_job")
+RUNBOOK_STEPS = ("release_deleted_open_files", "rerun_backup_job", "remove_large_file", "start_database")
 SUMMARY_MAX_CHARS = 600
 # "$" in Python's re (and so in jsonschema) also matches before a final line break, which would let
 # "<id>\n" through. "(?!\n)$" ends a match at the end of the text in Python and in ECMA-262 alike.

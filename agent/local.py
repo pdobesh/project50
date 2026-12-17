@@ -71,6 +71,11 @@ Root causes:
 - bad_release_config: a recent release or configuration change broke a workload.
 - backup_stale: the newest successful database backup is older than its schedule allows (more than
   48 hours for a daily backup).
+- liveness_probe_failed: the kubelet restarts a container because its liveness probe fails; the
+  kernel did not kill it and its memory is within the limit.
+- disk_full_visible_file: a filesystem is full because of an ordinary file that is still listed on
+  it, so du finds the space that df reports.
+- database_down: the application returns errors because its database has no running pod.
 - none: no incident; the alert is a false alarm and the warnings in the evidence are normal noise.
 - unknown: the evidence does not support any of the causes above.
 
@@ -83,6 +88,8 @@ Action classes:
 Runbook steps:
 - release_deleted_open_files: restart the process that holds deleted files open, so the space is freed.
 - rerun_backup_job: fix what made the backup job fail and run it again.
+- remove_large_file: remove or move off the large temporary file that du finds.
+- start_database: scale the stopped database back up so that its pod runs again.
 """
 
 TOOL_MODE_TASK = (
