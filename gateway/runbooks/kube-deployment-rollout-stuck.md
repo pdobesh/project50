@@ -15,5 +15,8 @@ The alert fires when a Deployment has reported Progressing = False for 10 minute
 
 - The latest commit breaks the configuration the new pods read: `propose_pr` that reverts that commit,
   with its full SHA as `revert_commit`. There is no runbook step for this.
+- No new image or configuration, Flux has reconciled, and the service log says `connection refused`
+  to its database while the database has no running pod: runbook step `start_database`. Action
+  class `runbook_step`.
 - The new pods fail for a reason no commit explains: `escalate`.
 - The newest ReplicaSet is fully ready and Flux reports Ready: nothing is wrong, `no_action`.

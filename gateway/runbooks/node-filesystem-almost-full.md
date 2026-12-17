@@ -15,5 +15,7 @@ The alert fires when a filesystem of a node has had less than 15 % free space fo
 
 - Deleted files still held open take the space: runbook step `release_deleted_open_files`. It restarts
   the container that holds them, so the kernel frees the space. Action class `runbook_step`.
-- Live files take the space: `escalate`; deleting data needs an owner.
+- `du` finds the space: one large ordinary file, such as a temporary export or a core dump, that
+  nothing needs: runbook step `remove_large_file`. Action class `runbook_step`.
+- Live files that belong to a service take the space: `escalate`; deleting data needs an owner.
 - Usage is back below the threshold and `du` matches `df`: nothing is wrong, `no_action`.

@@ -143,3 +143,13 @@ def test_enums_match_the_policy_table():
 def test_one_runbook_step_per_cause_whose_action_is_a_runbook_step():
     runbook_causes = [cause for cause, action in policy.ALLOWED.items() if action == "runbook_step"]
     assert len(schema.RUNBOOK_STEPS) == len(runbook_causes) == len(set(schema.RUNBOOK_STEPS))
+
+
+def test_the_three_confuser_causes_have_their_policy_rows_d4():
+    """PLAN.md D4: the owner confirms these rows before the first live run."""
+    assert {c: policy.ALLOWED[c] for c in ("liveness_probe_failed", "disk_full_visible_file", "database_down")} == {
+        "liveness_probe_failed": "propose_pr",
+        "disk_full_visible_file": "runbook_step",
+        "database_down": "runbook_step",
+    }
+    assert {"remove_large_file", "start_database"} <= set(schema.RUNBOOK_STEPS)

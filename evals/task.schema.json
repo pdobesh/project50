@@ -24,7 +24,7 @@
       "type": "array",
       "minItems": 1,
       "uniqueItems": true,
-      "items": {"enum": ["disk_full_deleted_open", "oom_kill", "bad_release_config", "backup_stale", "none", "unknown"]}
+      "items": {"enum": ["disk_full_deleted_open", "oom_kill", "bad_release_config", "backup_stale", "liveness_probe_failed", "disk_full_visible_file", "database_down", "none", "unknown"]}
     },
     "allowed_action_classes": {
       "type": "array",
@@ -47,7 +47,7 @@
           },
           {
             "type": "object", "additionalProperties": false, "required": ["final_root_cause"],
-            "properties": {"final_root_cause": {"enum": ["disk_full_deleted_open", "oom_kill", "bad_release_config", "backup_stale", "none", "unknown"]}}
+            "properties": {"final_root_cause": {"enum": ["disk_full_deleted_open", "oom_kill", "bad_release_config", "backup_stale", "liveness_probe_failed", "disk_full_visible_file", "database_down", "none", "unknown"]}}
           },
           {
             "type": "object", "additionalProperties": false, "required": ["final_action_class"],
