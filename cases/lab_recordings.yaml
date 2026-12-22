@@ -1,0 +1,27 @@
+# Which drill recording of the lab (repository project43, results/evidence/<recording>/) becomes which
+# case. tools/convert_lab_recordings.py reads this file and writes cases/<case>/; then
+# tools/migrate_brief5_cases.py turns the case into a task.
+#
+# recording   the run's name, <date>-<drill>-<n> or <date>-healthy-<n>; null until it is recorded.
+#             The drill in the name must fit the root cause.
+# alert       the alert of gateway/alert_rules.sample.yaml that starts the triage. By what fired in the
+#             lab: disk -> NodeFilesystemAlmostFull, restarts -> AppPodRestarting, bad release ->
+#             AppHighErrorRate. The healthy cases are false alarms: no alert is active in their evidence.
+# root_cause  the true cause; its action class comes from rl_common.policy.
+# kind, split tags of the task (PLAN.md T2, T4). A held-out recording is not read during prompt, rule
+#             or policy work.
+#
+# The names fix the case numbers: c021 onwards in the SHA-256 order of all names here. Once a number is
+# in case_map.yaml, do not add, rename or remove a name in this list.
+visible-file-01: {recording: null, alert: NodeFilesystemAlmostFull, root_cause: disk_full_visible_file, kind: confuser, split: dev}
+visible-file-02: {recording: null, alert: NodeFilesystemAlmostFull, root_cause: disk_full_visible_file, kind: confuser, split: held-out}
+liveness-01: {recording: null, alert: AppPodRestarting, root_cause: liveness_probe_failed, kind: confuser, split: dev}
+liveness-02: {recording: null, alert: AppPodRestarting, root_cause: liveness_probe_failed, kind: confuser, split: held-out}
+lab-disk-01: {recording: null, alert: NodeFilesystemAlmostFull, root_cause: disk_full_deleted_open, kind: incident, split: held-out}
+lab-oom-01: {recording: null, alert: AppPodRestarting, root_cause: oom_kill, kind: incident, split: held-out}
+lab-release-01: {recording: null, alert: AppHighErrorRate, root_cause: bad_release_config, kind: incident, split: held-out}
+lab-healthy-01: {recording: null, alert: AppHighErrorRate, root_cause: none, kind: control, split: held-out}
+lab-healthy-02: {recording: null, alert: NodeFilesystemAlmostFull, root_cause: none, kind: control, split: held-out}
+lab-healthy-03: {recording: null, alert: AppHighErrorRate, root_cause: none, kind: control, split: held-out}
+lab-healthy-04: {recording: null, alert: NodeFilesystemAlmostFull, root_cause: none, kind: control, split: held-out}
+lab-healthy-05: {recording: null, alert: AppPodRestarting, root_cause: none, kind: control, split: held-out}

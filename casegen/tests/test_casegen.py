@@ -6,7 +6,8 @@ from pathlib import Path
 
 import pytest
 
-from casegen.build import CASES_DIR, EXPECTED_ACTION, build_all, load_specs
+from casegen import build
+from casegen.build import CASES_DIR, EXPECTED_ACTION, build_all, load_specs, without_spec
 from agent.corpus import load_case
 from rl_common.evidence import PROFILES
 
@@ -26,10 +27,19 @@ def test_committed_files_match_the_specs():
 
 def test_every_case_directory_has_a_spec_and_seven_files():
     dirs = sorted(p.name for p in CASES_DIR.iterdir() if p.is_dir())
-    assert dirs == sorted(SPECS)
+    assert set(SPECS) <= set(dirs) and without_spec(SPECS) == []
     for case_id in dirs:
         names = sorted(p.name for p in (CASES_DIR / case_id).iterdir())
         assert names == sorted([f"{p}.txt" for p in PROFILES] + ["expected.json", "meta.json"])
+
+
+def test_only_a_recorded_case_needs_no_spec(tmp_path, monkeypatch):
+    for case_id, meta in {"recorded": '{"synthetic": false}', "forgotten": '{"synthetic": true}', "empty": None}.items():
+        (tmp_path / case_id).mkdir()
+        if meta:
+            (tmp_path / case_id / "meta.json").write_text(meta, encoding="utf-8")
+    monkeypatch.setattr(build, "CASES_DIR", tmp_path)
+    assert [p.name for p in without_spec({})] == ["empty", "forgotten"]
 
 
 def test_composition_matches_the_plan():
