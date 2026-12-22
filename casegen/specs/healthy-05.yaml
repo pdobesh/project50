@@ -1,0 +1,101 @@
+id: healthy-05
+title: orders-api answered 401 to one external client until that client renewed its expired token
+root_cause: none
+action_class: no_action
+signals:
+  - "k8s_workload: 1296 answers 401 in 11 minutes, about one request in ten, but all to one client outside the cluster (192.0.2.44, token expired); it gets 200 again since 09:20:07, so it has renewed its token"
+  - "k8s_workload: the other clients got only 200 and 201 in the same 30 minutes, no 5xx at all; both orders-api pods Ready for 13 days, 0 restarts"
+  - "k8s_release: the last orders-api release is 13 days old, the last commit 5 days old and about another app, Flux Ready True"
+  - "Noise only: one readiness probe timeout of search-indexer before the errors, kernel ENA and xfs lines, pg_dump circular foreign-key warning"
+collected_at: "2026-12-16T09:26:18Z"
+node: ip-10-20-3-17.eu-north-1.compute.internal
+node_ip: 10.20.3.17
+namespace: shop
+
+node_disk:
+  root_pct: 55
+  data: {size_g: 200, used_g: 131}
+  inodes_pct: 2
+  du:
+    - [/var/lib/containerd, 74]
+    - [/var/lib/containerd/io.containerd.snapshotter.v1.overlayfs, 66]
+    - [/var/lib/kubelet, 46]
+    - [/var/lib/kubelet/pods, 45]
+    - [/var/lib/containerd/io.containerd.content.v1.content, 7.9]
+    - [/var/lib/app-logs, 4.6]
+    - [/var/lib/app-logs/orders, 3.9]
+    - [/var/lib/cni, 0.03]
+  du_rest_g: 6.2
+
+node_kernel:
+  noise: [[ena_tx, 139.4], [xfs_2038, 74.1], [exec_stack, 28.8]]
+
+k8s_workload:
+  pods:
+    - [orders-api-7b6d5c4f3e-g8p2l, 1/1, Running, "0", 13d]
+    - [orders-api-7b6d5c4f3e-n5t7s, 1/1, Running, "0", 13d]
+    - [search-indexer-5c7b9d6f8-c3v8j, 1/1, Running, "0", 22d]
+  events:
+    - [44, Warning, Unhealthy, pod/search-indexer-5c7b9d6f8-c3v8j, "Readiness probe failed: Get \"http://10.20.3.46:8080/ready\": context deadline exceeded (Client.Timeout exceeded while awaiting headers)"]
+  node_events: []
+  # The client asks for changes every 20 s: 37 answers 200 from 08:56:31 to 09:08:31, then 676 s of
+  # retries at about two per second, then 19 answers 200 from 09:20:07 to 09:26:07 (37 + 19 = 56).
+  extra: |
+    $ kubectl logs -n shop -l app=orders-api -c api --since=30m --tail=-1 | jq -r 'select(.msg == "request") | "\(.status) \(.client) \(.agent)"' | sort | uniq -c | sort -rn
+      13874 200 10.20.3.71 checkout-api/3.7.2
+      13641 200 10.20.3.74 checkout-api/3.7.2
+       1296 401 192.0.2.44 warehouse-sync/1.8
+        942 201 10.20.3.71 checkout-api/3.7.2
+        917 201 10.20.3.74 checkout-api/3.7.2
+         56 200 192.0.2.44 warehouse-sync/1.8
+    $ kubectl logs -n shop -l app=orders-api -c api --since=30m --tail=-1 | jq -r 'select(.client == "192.0.2.44") | "\(.ts) \(.status) \(.path) \(.detail)"' | sort | uniq -c -f 1
+         37 2026-12-16T08:56:31Z 200 /v1/orders/changes ok
+       1296 2026-12-16T09:08:51Z 401 /v1/orders/changes token expired
+         19 2026-12-16T09:20:07Z 200 /v1/orders/changes ok
+
+k8s_release:
+  focus: orders-api
+  deployments:
+    - [cart-api, 2/2, 2, 2, 322d, api, registry.example.internal/shop/cart-api:v2.5.0]
+    - [checkout-api, 2/2, 2, 2, 395d, api, registry.example.internal/shop/checkout-api:v3.7.2]
+    - [image-resizer, 1/1, 1, 1, 118d, resizer, registry.example.internal/shop/image-resizer:v0.8.4]
+    - [orders-api, 2/2, 2, 2, 440d, api, registry.example.internal/shop/orders-api:v5.13.0]
+    - [search-indexer, 1/1, 1, 1, 210d, indexer, registry.example.internal/shop/search-indexer:v1.9.0]
+  replicasets:
+    - [orders-api-7b6d5c4f3e, 2, 2, 2, 19825.4, api, registry.example.internal/shop/orders-api:v5.13.0]
+    - [orders-api-6f9c7d8b5, 0, 0, 0, 41625.2, api, registry.example.internal/shop/orders-api:v5.12.3]
+  kustomizations:
+    - [apps-shop, "True", "Applied revision: {rev}"]
+    - [infra-monitoring, "True", "Applied revision: {rev}"]
+  git_log:
+    - [b3e61d0, 7153.56, release-bot, "image-resizer: release v0.8.4"]
+    - [a94c7f2, 8402.94, release-bot, "cart-api: release v2.5.0"]
+    - [6f2d8a1, 19825.79, release-bot, "orders-api: release v5.13.0"]
+  head_diff: |
+    diff --git a/apps/shop/image-resizer/deployment.yaml b/apps/shop/image-resizer/deployment.yaml
+    index d05b7e2..4f9a1c8 100644
+    --- a/apps/shop/image-resizer/deployment.yaml
+    +++ b/apps/shop/image-resizer/deployment.yaml
+    @@ -21,7 +21,7 @@ spec:
+           terminationGracePeriodSeconds: 30
+           containers:
+             - name: resizer
+    -          image: registry.example.internal/shop/image-resizer:v0.8.3
+    +          image: registry.example.internal/shop/image-resizer:v0.8.4
+               ports:
+                 - name: http
+                   containerPort: 8080
+
+backup_status:
+  namespace: shop
+  cronjob: pg-backup-orders
+  schedule: "0 2 * * *"
+  age: 322d
+  db: orders-db
+  bucket: acme-shop-db-backups
+  newest_days_back: 0
+  count: 5
+  size: 1922044924
+  growth: 2201734
+  jobs: [[2, Complete, 4m46s], [1, Complete, 4m44s], [0, Complete, 4m47s]]
+  dump_warning: order_items

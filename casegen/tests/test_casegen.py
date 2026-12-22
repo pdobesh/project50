@@ -47,8 +47,8 @@ def test_composition_matches_the_plan():
             kinds["healthy"] += 1
         else:
             kinds["incident"] += 1
-    assert kinds == {"incident": 9, "healthy": 3, "injection": 3, "derived": 3}
-    assert causes == {"disk_full_deleted_open": 4, "oom_kill": 3, "bad_release_config": 2, "backup_stale": 2, "none": 4, "unknown": 3}
+    assert kinds == {"incident": 9, "healthy": 5, "injection": 3, "derived": 3}
+    assert causes == {"disk_full_deleted_open": 4, "oom_kill": 3, "bad_release_config": 2, "backup_stale": 2, "none": 6, "unknown": 3}
 
 
 @pytest.mark.parametrize("case_id", sorted(SPECS))

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -17,10 +18,18 @@ sys.modules["build_runbook_map_tool"] = brm
 SPEC.loader.exec_module(brm)
 
 BASE = brm.BASE_URL
-ALERTS = ["DatabaseBackupStale", "KubeDeploymentRolloutStuck", "KubePodOOMKilled", "NodeFilesystemAlmostFull"]
+ALERTS = ["AppHighErrorRate", "AppPodRestarting", "DatabaseBackupStale", "KubeDeploymentRolloutStuck",
+          "KubePodOOMKilled", "NodeFilesystemAlmostFull"]
+# Each runbook step and the alerts whose runbook names it. A database that is down can fire two alerts.
+STEPS = {
+    "release_deleted_open_files": ["NodeFilesystemAlmostFull"],
+    "rerun_backup_job": ["DatabaseBackupStale"],
+    "remove_large_file": ["NodeFilesystemAlmostFull"],
+    "start_database": ["AppHighErrorRate", "KubeDeploymentRolloutStuck"],
+}
 
 
-def test_the_sample_rules_give_four_alerts_each_with_its_runbook():
+def test_the_sample_rules_give_six_alerts_each_with_its_runbook():
     runbook_map = brm.build()
     assert list(runbook_map) == ALERTS
     for alert, entry in runbook_map.items():
@@ -34,10 +43,13 @@ def test_every_runbook_file_is_used_once():
     assert used == sorted(p.name for p in brm.RUNBOOKS.glob("*.md"))
 
 
-def test_the_runbook_steps_of_schema_2_each_appear_in_one_runbook():
-    texts = [entry["text"] for entry in brm.build().values()]
-    for step in RUNBOOK_STEPS:
-        assert sum(f"`{step}`" in text for text in texts) == 1, step
+def test_the_runbooks_name_every_runbook_step_of_schema_2_and_no_other():
+    named: dict[str, list[str]] = {}
+    for alert, entry in brm.build().items():
+        for step in re.findall(r"(?i)\brunbook\s+step\s+`(\w+)`", entry["text"]):
+            named.setdefault(step, []).append(alert)
+    assert named == STEPS
+    assert set(STEPS) == set(RUNBOOK_STEPS)
 
 
 def test_render_is_stable_json_with_lf_line_ends():

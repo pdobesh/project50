@@ -23,7 +23,7 @@ and tested on synthetic and lab-drill evidence only, not on customer data.
 |---|---|---|
 | The alert (name, time) | `cases/case_map.yaml` (alert per case number); the code puts it into the task | exists |
 | Five evidence profiles: `node_disk`, `node_kernel`, `k8s_workload`, `k8s_release`, `backup_status` | tool `get_evidence`; frozen cases `c001`... on the cases gateway `rl-tools-cases` (replayed locally without AWS) | exists |
-| The runbook of the alert, looked up by exact name | tool `get_runbook`; four stand-in runbooks in `gateway/runbooks/` | exists |
+| The runbook of the alert, looked up by exact name | tool `get_runbook`; six stand-in runbooks in `gateway/runbooks/` | exists |
 | Live evidence from the node | `live` gateway and the evidence SSM document | planned (Brief 6 Session B, Brief 3) |
 
 Every tool result is redacted, cut to 4 000 characters and given a SHA-256 evidence ID before the

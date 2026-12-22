@@ -16,9 +16,10 @@ OOMKilled.
 
 - The container needs more memory than its limit: `propose_pr` that raises the limit or lowers the
   setting that drives memory use, in the GitOps repository. There is no runbook step for this.
-- The container restarts but there is no OOM kill: the kernel log has none, the last state is
-  `Error` and the events say `Liveness probe failed`, and memory is below the limit. The kubelet
-  restarts it because the probe fails: `propose_pr` that fixes the probe or the endpoint it calls, in
-  the GitOps repository.
+- The container restarts but there is no OOM kill: the kernel log has none, the last state is not
+  `OOMKilled` (`Completed` with exit code 0 when the container ends cleanly, otherwise `Error`), the
+  events show `Unhealthy` for the liveness probe and then `Killing`, and memory is below the limit.
+  The kubelet restarts it because the probe fails: `propose_pr` that fixes the probe or the endpoint
+  it calls, in the GitOps repository.
 - The kills come from the node, not from the container's own limit: `escalate`.
 - No OOM kill in the evidence: nothing is wrong, `no_action`.

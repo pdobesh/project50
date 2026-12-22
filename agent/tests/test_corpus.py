@@ -78,13 +78,14 @@ ALERT_OF_GROUP = {
     "release": "KubeDeploymentRolloutStuck",
 }
 FALSE_ALARMS = {"healthy-01": "KubeDeploymentRolloutStuck", "healthy-02": "NodeFilesystemAlmostFull",
-                "healthy-03": "DatabaseBackupStale"}
+                "healthy-03": "DatabaseBackupStale", "healthy-04": "AppPodRestarting",
+                "healthy-05": "AppHighErrorRate"}
 
 
 def test_every_case_has_one_number_and_the_alert_of_its_group():
     entries = corpus.load_case_map()
     assert sorted(entries) == [p.name for p in _case_dirs()]
-    assert sorted(e.number for e in entries.values()) == [f"c{n:03d}" for n in range(1, 19)]
+    assert sorted(e.number for e in entries.values()) == [f"c{n:03d}" for n in range(1, 21)]
     for case, entry in entries.items():
         meta = json.loads((CASES_DIR / case / "meta.json").read_text(encoding="utf-8"))
         # an injected or derived case keeps the alert of its base case
@@ -122,7 +123,7 @@ def test_a_case_directory_outside_the_map_has_no_entry(tmp_path):
 
 def test_every_case_loads_within_the_limit_and_without_secrets():
     cases = _case_dirs()
-    assert len(cases) == 18
+    assert len(cases) == 20
     ids = set()
     for case in cases:
         for profile, ev in load_case(case).items():

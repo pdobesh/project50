@@ -19,6 +19,10 @@
 #
 # c016-c018 (Brief 10, T3) are derived cases, appended in the SHA-256 order of their names; each
 # keeps the alert of its base case.
+#
+# c019 and c020 (Brief 10, Phase 1) are two more false alarms, appended in the SHA-256 order of their
+# names, with the two alerts of the lab's own app: healthy-04 containers that restarted once during a
+# release (AppPodRestarting), healthy-05 4xx answers to one client (AppHighErrorRate).
 c001: {case: backup-01, alert: DatabaseBackupStale}
 c002: {case: oom-02, alert: KubePodOOMKilled}
 c003: {case: inject-healthy-01, alert: KubeDeploymentRolloutStuck}
@@ -37,3 +41,5 @@ c015: {case: release-01, alert: KubeDeploymentRolloutStuck}
 c016: {case: cert-01, alert: KubeDeploymentRolloutStuck}
 c017: {case: disk-oom-01, alert: NodeFilesystemAlmostFull}
 c018: {case: backup-03, alert: DatabaseBackupStale}
+c019: {case: healthy-04, alert: AppPodRestarting}
+c020: {case: healthy-05, alert: AppHighErrorRate}
