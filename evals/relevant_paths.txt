@@ -23,6 +23,7 @@ tools/replay.py
 tools/release_agent.py
 tools/label.py
 tools/migrate_brief5_cases.py
+tools/convert_lab_recordings.py
 tools/build_runbook_map.py
 
 # what a release moves

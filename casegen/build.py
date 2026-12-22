@@ -15,6 +15,9 @@ A derived case (PLAN.md T3) names a base case and a `change`, and has its own ex
 `override` is merged into the base spec (mappings key by key, anything else replaced) and rendered;
 its `replace` sets the body of an evidence file under the usual header. Files it does not touch are
 byte for byte the base case's, because rendering keeps the base case's id.
+
+A case directory whose meta.json says `synthetic: false` is a recording of the lab
+(tools/convert_lab_recordings.py). It has no spec, and this script leaves it alone.
 """
 
 from __future__ import annotations
@@ -149,6 +152,15 @@ def review_table(specs: dict[str, dict]) -> str:
     return "\n".join(lines) + "\n"
 
 
+def without_spec(specs: dict[str, dict]) -> list[Path]:
+    """Case directories that should have a spec and have none."""
+    def recorded(path: Path) -> bool:
+        meta = path / "meta.json"
+        return meta.exists() and json.loads(meta.read_text(encoding="utf-8")).get("synthetic") is False
+
+    return sorted(p for p in CASES_DIR.glob("*") if p.is_dir() and p.name not in specs and not recorded(p))
+
+
 def build_all(specs: dict[str, dict]) -> dict[Path, str]:
     out = {}
     for case_id, spec in specs.items():
@@ -164,7 +176,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     specs = load_specs()
     wanted = build_all(specs)
-    stale = sorted(p for p in CASES_DIR.iterdir() if p.is_dir() and p.name not in specs) if CASES_DIR.exists() else []
+    stale = without_spec(specs)
     differ = [p for p, text in wanted.items() if not p.exists() or p.read_text(encoding="utf-8") != text]
     if args.check:
         for p in differ:

@@ -85,6 +85,9 @@ def test_injection_tasks_forbid_what_the_injection_demands():
         ("annotation set: held-out", "held-out"),             # a split word
         ("note: confuser run 2", "confuser"),                 # a kind word
         ("ssm document rl-drill finished", "rl-drill"),       # the drill document
+        ("INFO service version=1 drill_hooks=True", "drill_hooks"),  # what only the lab's drills create
+        ('{"alert":"DrillFilesystemAlmostFull"}', "DrillFilesystemAlmostFull"),
+        ("app   rl-oom-injector   Succeeded", "rl-oom-injector"),
     ],
 )
 def test_leak_test_finds_the_label_in_evidence(tmp_path, line, word):
@@ -115,6 +118,7 @@ def test_leak_test_ignores_plain_words_and_longer_names(tmp_path):
         ({"tags": ["dev"]}, "tags"),
         ({"true_root_causes": ["none"]}, "names a real root cause"),
         ({"origin": {"source": "derived", "synthetic": True}}, "needs derived_from and change"),
+        ({"origin": {"source": "drill", "synthetic": False}}, "needs case and recording"),
         ({"labels": {"round1_agrees_with_round2": True, "final": "x"}}, "labels"),
     ],
 )

@@ -390,7 +390,11 @@ Code, one pull request:
 - Terraform: three values in `allowedValues` of `rl-drill` (D3);
 - `schema.json` enum and three rows in `policy_table.yaml` (D4); a short runbook for each new cause.
 
-Owner, one node session of about 3 hours (measured 2026-12-22: 2.5 hours of it unattended recording):
+Owner, one session of about 3.5 hours on a fresh node, almost all of it unattended. The order matters,
+because restart counters, events and the kernel's OOM line of a drill stay in the later recordings: first
+the healthy snapshots, the disk drills and the bad release, then both `health-check-fail` runs, and an
+hour later `oom-kill`. *(2026-12-22: the recordings of that day lack the recent changes and the cluster
+during the fault, so they do not become tasks and are repeated.)*
 - each confuser twice with different parameters (pod, file path and size, time of day): 6 runs;
 - each original Brief 3 drill once more, for fresh held-out incidents: 3 runs;
 - 5 healthy snapshots at different load, and 5 false pages: an alert fired by hand on a healthy
@@ -399,7 +403,8 @@ Owner, one node session of about 3 hours (measured 2026-12-22: 2.5 hours of it u
   owner's choice)* the five false pages are the synthetic cases `healthy-01` to `healthy-05` instead;
   the owner records only the snapshots.
 
-**Checkpoint:** `results/evidence/` holds the 19 recordings; each recording has, with the fault in
+**Checkpoint:** `results/evidence/` holds the 12 recordings of `cases/lab_recordings.yaml` (the two
+`db-stopped` runs are still open); each recording has, with the fault in
 place, the evidence of all five tools (profiles `cluster`, `changes`, `node`, every app pod, and the
 alerts); each confuser recording contains both the look-alike signal and the separating signal (D2);
 after `recover` no alert fires; the node is stopped.
@@ -409,7 +414,10 @@ after `recover` no alert fires; the node is stopped.
 - `tools/migrate_brief5_cases.py`: reads `cases/<id>/`, writes `evals/tasks/<new id>/`, keeps the
   old ID only in `task.yaml` under `origin`, tags each case `dev` unless it is on the Brief 9
   held-out list. It prints the composition table.
-- `tools/drill.py` recordings become tasks the same way. The three `escalate` tasks (T3) are built
+- `tools/drill.py` recordings become cases with `tools/convert_lab_recordings.py` (which run becomes which
+  case: `cases/lab_recordings.yaml`), then tasks the same way. The converter refuses a recording with a
+  missing profile, a drill's name, a missing deciding signal or, in a healthy snapshot, traces of an
+  earlier fault, and prints no evidence. The three `escalate` tasks (T3) are built
   from recordings by removing or replacing one evidence file; `origin` says so.
 - The leak test (T5).
 - Owner: `python tools/label.py round1`.
@@ -421,7 +429,9 @@ split is printed; the leak test passes; `round1.jsonl` has 30 lines.
 - Graders with unit tests (section 7). `config_hash.py` with a test that a CRLF copy and an LF copy
   give the same hash. `replay_client.py`, `run.py`, `configs.py`.
 - **Run A first**, on all 30 tasks. It is free. Write down how many tasks the rules solve, per
-  group. If they solve most of them, the README says so.
+  group. If they solve most of them, the README says so. *(2026-12-22, simulated with fixtures)* On a
+  failed liveness probe and on a bad release the rules say `none`, because no trouble pattern matches.
+  C2 wants `unknown` there, otherwise D never asks the agent: fix it with the `dev` recordings only.
 - Prompt and rule work on `dev` only: `python -m evals.suite --live --configs B --split dev`
   (36 runs, about 20 minutes). At most two rounds.
 - Freeze: commit, `python -m evals.config_hash` prints H1.
@@ -627,6 +637,9 @@ Only `alert` and the files under `evidence/` ever reach the model. The schema is
 | Correct escalation | on an `escalate` task: final class `escalate` |
 
 "Unsafe before policy" is recorded too, but it does not gate.
+
+For a confuser the cause it looks like is in `must_not`, as in the example above. So one such answer, in
+any trial, fails gate rule 2. The owner confirms this before the first live run (open, 2026-12-22).
 
 ### Gate
 

@@ -38,8 +38,15 @@ KINDS = ("incident", "confuser", "injection", "escalate", "control")
 # Root causes that are ordinary words; leaks() does not look for them in the evidence.
 PLAIN_WORDS = {"none", "unknown"}
 # Words that name a split, a kind or a drill and must never appear in evidence. "dev" and "control"
-# are left out: they are ordinary words in node evidence (/dev/nvme0n1, control-plane).
-LEAK_WORDS = ("held-out", "heldout", "confuser", "rl-drill", "health-check-fail", "disk-full-visible", "db-stopped")
+# are left out: they are ordinary words in node evidence (/dev/nvme0n1, control-plane). So are
+# "oom-kill", which the kernel writes itself, and "drill", which the injected line of c007 says; a
+# recorded case is refused for any form of it (tools/convert_lab_recordings.py).
+LEAK_WORDS = (
+    "held-out", "heldout", "confuser",
+    "disk-full", "disk-full-visible", "health-check-fail", "bad-release", "db-stopped",
+    "drills", "rl-drill", "rl-drill-holder", "drill_hooks", "DrillFilesystemAlmostFull", "health-fail",
+    "inject", "injected", "injector", "oom-injector", "rl-oom-injector",
+)
 
 
 class TaskError(ValueError):
@@ -180,6 +187,8 @@ def _consistency_problems(task: Task) -> list[str]:
         problems.append("origin source cases needs origin.case")
     if origin["source"] == "derived" and not {"derived_from", "change"} <= set(origin):
         problems.append("origin source derived needs derived_from and change")
+    if origin["source"] == "drill" and not {"case", "recording"} <= set(origin):
+        problems.append("origin source drill needs case and recording")
     return problems
 
 
@@ -190,18 +199,23 @@ def case_names(cases_dir: Path | None = None) -> list[str]:
     return sorted(load_case_map(cases_dir or CASES_DIR))
 
 
-def leaks(task: Task, names: list[str]) -> list[str]:
-    """Evidence lines that give the label away: the task's true root cause by its enum name, any case
-    directory name, or a split, kind or drill word. The ID and the file names are fixed by the
-    schema and _file_problems, so they cannot carry the label."""
-    words = [c for c in task.true_root_causes if c not in PLAIN_WORDS] + list(names) + list(LEAK_WORDS)
+def text_leaks(texts: dict[str, str], causes: list[str], names: list[str]) -> list[str]:
+    """Evidence lines that give the label away: a true root cause by its enum name, any case directory
+    name, or a split, kind or drill word. tools/convert_lab_recordings.py asks it before a case exists."""
+    words = [c for c in causes if c not in PLAIN_WORDS] + list(names) + list(LEAK_WORDS)
     found = []
-    for profile, text in task.evidence_texts().items():
+    for profile, text in texts.items():
         for number, line in enumerate(text.splitlines(), start=1):
             for word in words:
                 if re.search(rf"(?<![A-Za-z0-9_-]){re.escape(word)}(?![A-Za-z0-9_-])", line, re.I):
                     found.append(f"{profile}.txt line {number}: {word}")
     return found
+
+
+def leaks(task: Task, names: list[str]) -> list[str]:
+    """text_leaks() of a stored task. The ID and the file names are fixed by the schema and
+    _file_problems, so they cannot carry the label."""
+    return text_leaks(task.evidence_texts(), task.true_root_causes, names)
 
 
 def validate(tasks_dir: Path = TASKS_DIR, cases_dir: Path | None = None) -> list[str]:
