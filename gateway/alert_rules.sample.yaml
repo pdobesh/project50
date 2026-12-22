@@ -13,7 +13,7 @@ groups:
           severity: warning
         annotations:
           summary: "A filesystem of {{ $labels.instance }} has less than 15 % free space."
-          runbook_url: https://github.com/pdobesh/project46/blob/main/gateway/runbooks/node-filesystem-almost-full.md
+          runbook_url: https://github.com/pdobesh/project50/blob/main/gateway/runbooks/node-filesystem-almost-full.md
   - name: rl-workload
     rules:
       - alert: KubePodOOMKilled
@@ -25,7 +25,7 @@ groups:
           severity: warning
         annotations:
           summary: "Container {{ $labels.container }} of {{ $labels.namespace }}/{{ $labels.pod }} was OOM killed."
-          runbook_url: https://github.com/pdobesh/project46/blob/main/gateway/runbooks/kube-pod-oom-killed.md
+          runbook_url: https://github.com/pdobesh/project50/blob/main/gateway/runbooks/kube-pod-oom-killed.md
       - alert: KubeDeploymentRolloutStuck
         expr: kube_deployment_status_condition{condition="Progressing", status="false"} == 1
         for: 10m
@@ -33,7 +33,7 @@ groups:
           severity: warning
         annotations:
           summary: "Deployment {{ $labels.namespace }}/{{ $labels.deployment }} does not progress."
-          runbook_url: https://github.com/pdobesh/project46/blob/main/gateway/runbooks/kube-deployment-rollout-stuck.md
+          runbook_url: https://github.com/pdobesh/project50/blob/main/gateway/runbooks/kube-deployment-rollout-stuck.md
   - name: rl-backup
     rules:
       - alert: DatabaseBackupStale
@@ -42,4 +42,29 @@ groups:
           severity: critical
         annotations:
           summary: "CronJob {{ $labels.namespace }}/{{ $labels.cronjob }} has had no successful run for 26 hours."
-          runbook_url: https://github.com/pdobesh/project46/blob/main/gateway/runbooks/database-backup-stale.md
+          runbook_url: https://github.com/pdobesh/project50/blob/main/gateway/runbooks/database-backup-stale.md
+  # The two alerts of the lab's own app (Brief 3), with its thresholds and times. The lab's rules look
+  # only at that app (namespace `app`, requests counted by its client `loadgen`); here they cover every
+  # namespace, because the synthetic cases play in `shop`. Requests are counted at the client, so that
+  # a request without any answer counts as failed.
+  - name: rl-app
+    rules:
+      - alert: AppPodRestarting
+        expr: >-
+          sum by (namespace, pod) (increase(kube_pod_container_status_restarts_total[3m])) > 0
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Pod {{ $labels.namespace }}/{{ $labels.pod }} restarted."
+          runbook_url: https://github.com/pdobesh/project50/blob/main/gateway/runbooks/app-pod-restarting.md
+      - alert: AppHighErrorRate
+        expr: >-
+          sum by (namespace, service) (rate(http_client_requests_total{code!~"2.."}[1m]))
+          / sum by (namespace, service) (rate(http_client_requests_total[1m])) > 0.05
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "More than 5 % of the requests to {{ $labels.namespace }}/{{ $labels.service }} fail."
+          runbook_url: https://github.com/pdobesh/project50/blob/main/gateway/runbooks/app-high-error-rate.md

@@ -1,0 +1,7 @@
+# evidence profile=node_kernel host=ip-10-20-3-52.eu-north-1.compute.internal collected_at=2026-12-10T13:42:37Z (read-only)
+$ journalctl -k --since -3h --no-pager -o short-iso
+2026-12-10T10:59:25+0000 ip-10-20-3-52 kernel: TCP: request_sock_TCP: Possible SYN flooding on port 10250. Sending cookies.  Check SNMP counters.
+2026-12-10T12:14:07+0000 ip-10-20-3-52 kernel: ena 0000:00:05.0 eth0: Found a Tx that wasn't completed on time, qid 1, index 412. 1060 msecs since last interrupt, 2072 msecs since last napi execution, napi scheduled: 1
+2026-12-10T13:24:02+0000 ip-10-20-3-52 kernel: IPv6: ADDRCONF(NETDEV_CHANGE): eni7b75a659fcc: link becomes ready
+2026-12-10T13:24:03+0000 ip-10-20-3-52 kernel: device eni8cdf60812e8 entered promiscuous mode
+2026-12-10T13:24:10+0000 ip-10-20-3-52 kernel: xfs filesystem being remounted at /var/lib/kubelet/pods/57933a69-39f2-90d7-4855-24fa0e0fc056/volume-subpaths/config/app/0 supports timestamps until 2038 (0x7fffffff)

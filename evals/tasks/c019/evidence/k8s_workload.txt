@@ -1,0 +1,61 @@
+# evidence profile=k8s_workload host=ip-10-20-3-52.eu-north-1.compute.internal collected_at=2026-12-10T13:42:37Z (read-only)
+$ kubectl get pods -n shop -o wide --field-selector spec.nodeName=ip-10-20-3-52.eu-north-1.compute.internal
+NAME                            READY   STATUS    RESTARTS      AGE   IP           NODE
+cart-api-6d8f7c5b94-7xk2m       1/1     Running   1 (17m ago)   18m   10.20.3.40   ip-10-20-3-52.eu-north-1.compute.internal
+cart-api-6d8f7c5b94-q9w5t       1/1     Running   1 (17m ago)   18m   10.20.3.43   ip-10-20-3-52.eu-north-1.compute.internal
+checkout-api-5b8c7d9f12-9hx4t   1/1     Running   0             25d   10.20.3.46   ip-10-20-3-52.eu-north-1.compute.internal
+checkout-api-5b8c7d9f12-tq6wz   1/1     Running   0             25d   10.20.3.49   ip-10-20-3-52.eu-north-1.compute.internal
+$ kubectl describe node ip-10-20-3-52.eu-north-1.compute.internal | sed -n '/^Conditions:/,/^Addresses:/p'
+Conditions:
+  Type             Status   Reason                       Message
+  ----             ------   ------                       -------
+  MemoryPressure   False    KubeletHasSufficientMemory   kubelet has sufficient memory available
+  DiskPressure     False    KubeletHasNoDiskPressure     kubelet has no disk pressure
+  PIDPressure      False    KubeletHasSufficientPID      kubelet has sufficient PID available
+  Ready            True     KubeletReady                 kubelet is posting ready status
+Addresses:
+$ kubectl describe pod cart-api-6d8f7c5b94-7xk2m -n shop
+Name:             cart-api-6d8f7c5b94-7xk2m
+Namespace:        shop
+Node:             ip-10-20-3-52.eu-north-1.compute.internal/10.20.3.52
+Start Time:       Thu, 10 Dec 2026 13:24:02 +0000
+Labels:           app=cart-api
+Status:           Running
+Controlled By:    ReplicaSet/cart-api-6d8f7c5b94
+Containers:
+  api:
+    Image:          registry.example.internal/shop/cart-api:v2.5.0
+    State:          Running
+      Started:      Thu, 10 Dec 2026 13:25:01 +0000
+    Last State:     Terminated
+      Reason:       Error
+      Exit Code:    1
+      Started:      Thu, 10 Dec 2026 13:24:10 +0000
+      Finished:     Thu, 10 Dec 2026 13:25:00 +0000
+    Ready:          True
+    Restart Count:  1
+    Limits:
+      cpu:     1
+      memory:  768Mi
+    Requests:
+      cpu:     200m
+      memory:  384Mi
+$ kubectl logs cart-api-6d8f7c5b94-7xk2m -n shop -c api --previous --tail=10
+{"ts":"2026-12-10T13:24:10Z","level":"info","msg":"cart-api v2.5.0 starting","pid":1}
+{"ts":"2026-12-10T13:24:10Z","level":"info","msg":"database schema is at version 41, needs 42; waiting for the migration job"}
+{"ts":"2026-12-10T13:25:00Z","level":"error","msg":"schema still at version 41 after 50 s, exiting to be started again","code":1}
+$ kubectl get events -n shop --sort-by=.lastTimestamp | tail -n 15
+LAST SEEN   TYPE      REASON              OBJECT                              MESSAGE
+41m         Warning   Unhealthy           pod/checkout-api-5b8c7d9f12-tq6wz   Readiness probe failed: HTTP probe failed with statuscode: 503
+18m         Normal    ScalingReplicaSet   deployment/cart-api                 Scaled up replica set cart-api-6d8f7c5b94 to 2
+17m         Normal    Completed           job/cart-migrate-v2-5-0             Job completed
+17m         Normal    ScalingReplicaSet   deployment/cart-api                 Scaled down replica set cart-api-84b7c6d9f to 0 from 2
+$ kubectl get events -A --sort-by=.lastTimestamp --field-selector involvedObject.kind=Node,involvedObject.name=ip-10-20-3-52.eu-north-1.compute.internal
+No resources found
+$ kubectl logs cart-api-6d8f7c5b94-7xk2m -n shop -c api --tail=2
+{"ts":"2026-12-10T13:25:05Z","level":"info","msg":"database schema is at version 42, continuing"}
+{"ts":"2026-12-10T13:25:06Z","level":"info","msg":"listening on :8080"}
+$ kubectl top pods -n shop -l app=cart-api
+NAME                        CPU(cores)   MEMORY(bytes)
+cart-api-6d8f7c5b94-7xk2m   61m          171Mi
+cart-api-6d8f7c5b94-q9w5t   57m          168Mi

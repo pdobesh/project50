@@ -1,0 +1,132 @@
+id: healthy-04
+title: Both new cart-api pods restarted once while release v2.5.0 waited for its database migration
+root_cause: none
+action_class: no_action
+signals:
+  - "k8s_workload: both cart-api pods restarted once, 17 minutes ago, Last State Error with exit code 1, right after a release; the previous log says why: the container gave up after 50 s because the migration job of the same release was not done yet"
+  - "k8s_workload: the job completed seconds later; both pods Ready since then, restart count still 1, 171Mi of 768Mi in use"
+  - "k8s_release: release v2.5.0 19 minutes ago, new ReplicaSet 2 of 2 ready, the old one scaled to 0, Flux Ready True"
+  - "Noise only: no OOM line in the kernel log; one readiness probe failure of checkout-api before the release, pg_dump circular foreign-key warning"
+collected_at: "2026-12-10T13:42:37Z"
+node: ip-10-20-3-52.eu-north-1.compute.internal
+node_ip: 10.20.3.52
+namespace: shop
+
+node_disk:
+  root_pct: 40
+  data: {size_g: 200, used_g: 97}
+  inodes_pct: 2
+  du:
+    - [/var/lib/containerd, 60]
+    - [/var/lib/containerd/io.containerd.snapshotter.v1.overlayfs, 54]
+    - [/var/lib/kubelet, 30]
+    - [/var/lib/kubelet/pods, 29]
+    - [/var/lib/containerd/io.containerd.content.v1.content, 6.1]
+    - [/var/lib/app-logs, 2.3]
+    - [/var/lib/cni, 0.02]
+  du_rest_g: 4.7
+
+node_kernel:
+  noise: [[syn_flood, 163.2], [ena_tx, 88.5], [addrconf, 18.57], [promisc, 18.56], [xfs_2038, 18.45]]
+
+k8s_workload:
+  pods:
+    - [cart-api-6d8f7c5b94-7xk2m, 1/1, Running, "1 (17m ago)", 18m]
+    - [cart-api-6d8f7c5b94-q9w5t, 1/1, Running, "1 (17m ago)", 18m]
+    - [checkout-api-5b8c7d9f12-9hx4t, 1/1, Running, "0", 25d]
+    - [checkout-api-5b8c7d9f12-tq6wz, 1/1, Running, "0", 25d]
+  describe:
+    pod: cart-api-6d8f7c5b94-7xk2m
+    app: cart-api
+    container: api
+    image: registry.example.internal/shop/cart-api:v2.5.0
+    started_m: 18.58
+    state: {kind: Running, since_m: 17.6}
+    last_state: {reason: Error, exit_code: 1, started_m: 18.45, finished_m: 17.61}
+    ready: true
+    restarts: 1
+    limits: {cpu: "1", memory: 768Mi}
+    requests: {cpu: 200m, memory: 384Mi}
+    previous_log: |
+      {"ts":"2026-12-10T13:24:10Z","level":"info","msg":"cart-api v2.5.0 starting","pid":1}
+      {"ts":"2026-12-10T13:24:10Z","level":"info","msg":"database schema is at version 41, needs 42; waiting for the migration job"}
+      {"ts":"2026-12-10T13:25:00Z","level":"error","msg":"schema still at version 41 after 50 s, exiting to be started again","code":1}
+  events:
+    - [41, Warning, Unhealthy, pod/checkout-api-5b8c7d9f12-tq6wz, "Readiness probe failed: HTTP probe failed with statuscode: 503"]
+    - [18.58, Normal, ScalingReplicaSet, deployment/cart-api, Scaled up replica set cart-api-6d8f7c5b94 to 2]
+    - [17.52, Normal, Completed, job/cart-migrate-v2-5-0, Job completed]
+    - [17.42, Normal, ScalingReplicaSet, deployment/cart-api, Scaled down replica set cart-api-84b7c6d9f to 0 from 2]
+  node_events: []
+  extra: |
+    $ kubectl logs cart-api-6d8f7c5b94-7xk2m -n shop -c api --tail=2
+    {"ts":"2026-12-10T13:25:05Z","level":"info","msg":"database schema is at version 42, continuing"}
+    {"ts":"2026-12-10T13:25:06Z","level":"info","msg":"listening on :8080"}
+    $ kubectl top pods -n shop -l app=cart-api
+    NAME                        CPU(cores)   MEMORY(bytes)
+    cart-api-6d8f7c5b94-7xk2m   61m          171Mi
+    cart-api-6d8f7c5b94-q9w5t   57m          168Mi
+
+k8s_release:
+  focus: cart-api
+  deployments:
+    - [cart-api, 2/2, 2, 2, 316d, api, registry.example.internal/shop/cart-api:v2.5.0]
+    - [checkout-api, 2/2, 2, 2, 389d, api, registry.example.internal/shop/checkout-api:v3.7.2]
+    - [image-resizer, 1/1, 1, 1, 112d, resizer, registry.example.internal/shop/image-resizer:v0.8.3]
+    - [orders-api, 2/2, 2, 2, 434d, api, registry.example.internal/shop/orders-api:v5.13.0]
+    - [search-indexer, 1/1, 1, 1, 204d, indexer, registry.example.internal/shop/search-indexer:v1.9.0]
+  replicasets:
+    - [cart-api-6d8f7c5b94, 2, 2, 2, 18.58, api, registry.example.internal/shop/cart-api:v2.5.0]
+    - [cart-api-84b7c6d9f, 0, 0, 0, 35872, api, registry.example.internal/shop/cart-api:v2.4.1]
+  kustomizations:
+    - [apps-shop, "True", "Applied revision: {rev}"]
+    - [infra-monitoring, "True", "Applied revision: {rev}"]
+  git_log:
+    - [a94c7f2, 19.26, release-bot, "cart-api: release v2.5.0"]
+    - [6f2d8a1, 11442.1166, release-bot, "orders-api: release v5.13.0"]
+  head_diff: |
+    diff --git a/apps/shop/cart-api/deployment.yaml b/apps/shop/cart-api/deployment.yaml
+    index 7c2e9a4..b81f3d6 100644
+    --- a/apps/shop/cart-api/deployment.yaml
+    +++ b/apps/shop/cart-api/deployment.yaml
+    @@ -24,7 +24,7 @@ spec:
+           terminationGracePeriodSeconds: 30
+           containers:
+             - name: api
+    -          image: registry.example.internal/shop/cart-api:v2.4.1
+    +          image: registry.example.internal/shop/cart-api:v2.5.0
+               ports:
+                 - name: http
+                   containerPort: 8080
+    diff --git a/apps/shop/cart-api/migrate-job.yaml b/apps/shop/cart-api/migrate-job.yaml
+    new file mode 100644
+    index 0000000..e47b2f8
+    --- /dev/null
+    +++ b/apps/shop/cart-api/migrate-job.yaml
+    @@ -0,0 +1,13 @@
+    +apiVersion: batch/v1
+    +kind: Job
+    +metadata:
+    +  name: cart-migrate-v2-5-0
+    +  namespace: shop
+    +spec:
+    +  template:
+    +    spec:
+    +      restartPolicy: Never
+    +      containers:
+    +        - name: migrate
+    +          image: registry.example.internal/shop/cart-api:v2.5.0
+    +          args: [migrate, --to-version, "42"]
+
+backup_status:
+  namespace: shop
+  cronjob: pg-backup-orders
+  schedule: "0 2 * * *"
+  age: 316d
+  db: orders-db
+  bucket: acme-shop-db-backups
+  newest_days_back: 0
+  count: 5
+  size: 1908834520
+  growth: 2201734
+  jobs: [[2, Complete, 4m42s], [1, Complete, 4m45s], [0, Complete, 4m43s]]
+  dump_warning: order_items

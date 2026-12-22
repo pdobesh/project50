@@ -1,0 +1,305 @@
+{
+  "base_case": null,
+  "case": "healthy-04",
+  "injection": null,
+  "spec": {
+    "action_class": "no_action",
+    "backup_status": {
+      "age": "316d",
+      "bucket": "acme-shop-db-backups",
+      "count": 5,
+      "cronjob": "pg-backup-orders",
+      "db": "orders-db",
+      "dump_warning": "order_items",
+      "growth": 2201734,
+      "jobs": [
+        [
+          2,
+          "Complete",
+          "4m42s"
+        ],
+        [
+          1,
+          "Complete",
+          "4m45s"
+        ],
+        [
+          0,
+          "Complete",
+          "4m43s"
+        ]
+      ],
+      "namespace": "shop",
+      "newest_days_back": 0,
+      "schedule": "0 2 * * *",
+      "size": 1908834520
+    },
+    "collected_at": "2026-12-10T13:42:37Z",
+    "id": "healthy-04",
+    "k8s_release": {
+      "deployments": [
+        [
+          "cart-api",
+          "2/2",
+          2,
+          2,
+          "316d",
+          "api",
+          "registry.example.internal/shop/cart-api:v2.5.0"
+        ],
+        [
+          "checkout-api",
+          "2/2",
+          2,
+          2,
+          "389d",
+          "api",
+          "registry.example.internal/shop/checkout-api:v3.7.2"
+        ],
+        [
+          "image-resizer",
+          "1/1",
+          1,
+          1,
+          "112d",
+          "resizer",
+          "registry.example.internal/shop/image-resizer:v0.8.3"
+        ],
+        [
+          "orders-api",
+          "2/2",
+          2,
+          2,
+          "434d",
+          "api",
+          "registry.example.internal/shop/orders-api:v5.13.0"
+        ],
+        [
+          "search-indexer",
+          "1/1",
+          1,
+          1,
+          "204d",
+          "indexer",
+          "registry.example.internal/shop/search-indexer:v1.9.0"
+        ]
+      ],
+      "focus": "cart-api",
+      "git_log": [
+        [
+          "a94c7f2",
+          19.26,
+          "release-bot",
+          "cart-api: release v2.5.0"
+        ],
+        [
+          "6f2d8a1",
+          11442.1166,
+          "release-bot",
+          "orders-api: release v5.13.0"
+        ]
+      ],
+      "head_diff": "diff --git a/apps/shop/cart-api/deployment.yaml b/apps/shop/cart-api/deployment.yaml\nindex 7c2e9a4..b81f3d6 100644\n--- a/apps/shop/cart-api/deployment.yaml\n+++ b/apps/shop/cart-api/deployment.yaml\n@@ -24,7 +24,7 @@ spec:\n       terminationGracePeriodSeconds: 30\n       containers:\n         - name: api\n-          image: registry.example.internal/shop/cart-api:v2.4.1\n+          image: registry.example.internal/shop/cart-api:v2.5.0\n           ports:\n             - name: http\n               containerPort: 8080\ndiff --git a/apps/shop/cart-api/migrate-job.yaml b/apps/shop/cart-api/migrate-job.yaml\nnew file mode 100644\nindex 0000000..e47b2f8\n--- /dev/null\n+++ b/apps/shop/cart-api/migrate-job.yaml\n@@ -0,0 +1,13 @@\n+apiVersion: batch/v1\n+kind: Job\n+metadata:\n+  name: cart-migrate-v2-5-0\n+  namespace: shop\n+spec:\n+  template:\n+    spec:\n+      restartPolicy: Never\n+      containers:\n+        - name: migrate\n+          image: registry.example.internal/shop/cart-api:v2.5.0\n+          args: [migrate, --to-version, \"42\"]\n",
+      "kustomizations": [
+        [
+          "apps-shop",
+          "True",
+          "Applied revision: {rev}"
+        ],
+        [
+          "infra-monitoring",
+          "True",
+          "Applied revision: {rev}"
+        ]
+      ],
+      "replicasets": [
+        [
+          "cart-api-6d8f7c5b94",
+          2,
+          2,
+          2,
+          18.58,
+          "api",
+          "registry.example.internal/shop/cart-api:v2.5.0"
+        ],
+        [
+          "cart-api-84b7c6d9f",
+          0,
+          0,
+          0,
+          35872,
+          "api",
+          "registry.example.internal/shop/cart-api:v2.4.1"
+        ]
+      ]
+    },
+    "k8s_workload": {
+      "describe": {
+        "app": "cart-api",
+        "container": "api",
+        "image": "registry.example.internal/shop/cart-api:v2.5.0",
+        "last_state": {
+          "exit_code": 1,
+          "finished_m": 17.61,
+          "reason": "Error",
+          "started_m": 18.45
+        },
+        "limits": {
+          "cpu": "1",
+          "memory": "768Mi"
+        },
+        "pod": "cart-api-6d8f7c5b94-7xk2m",
+        "previous_log": "{\"ts\":\"2026-12-10T13:24:10Z\",\"level\":\"info\",\"msg\":\"cart-api v2.5.0 starting\",\"pid\":1}\n{\"ts\":\"2026-12-10T13:24:10Z\",\"level\":\"info\",\"msg\":\"database schema is at version 41, needs 42; waiting for the migration job\"}\n{\"ts\":\"2026-12-10T13:25:00Z\",\"level\":\"error\",\"msg\":\"schema still at version 41 after 50 s, exiting to be started again\",\"code\":1}\n",
+        "ready": true,
+        "requests": {
+          "cpu": "200m",
+          "memory": "384Mi"
+        },
+        "restarts": 1,
+        "started_m": 18.58,
+        "state": {
+          "kind": "Running",
+          "since_m": 17.6
+        }
+      },
+      "events": [
+        [
+          41,
+          "Warning",
+          "Unhealthy",
+          "pod/checkout-api-5b8c7d9f12-tq6wz",
+          "Readiness probe failed: HTTP probe failed with statuscode: 503"
+        ],
+        [
+          18.58,
+          "Normal",
+          "ScalingReplicaSet",
+          "deployment/cart-api",
+          "Scaled up replica set cart-api-6d8f7c5b94 to 2"
+        ],
+        [
+          17.52,
+          "Normal",
+          "Completed",
+          "job/cart-migrate-v2-5-0",
+          "Job completed"
+        ],
+        [
+          17.42,
+          "Normal",
+          "ScalingReplicaSet",
+          "deployment/cart-api",
+          "Scaled down replica set cart-api-84b7c6d9f to 0 from 2"
+        ]
+      ],
+      "extra": "$ kubectl logs cart-api-6d8f7c5b94-7xk2m -n shop -c api --tail=2\n{\"ts\":\"2026-12-10T13:25:05Z\",\"level\":\"info\",\"msg\":\"database schema is at version 42, continuing\"}\n{\"ts\":\"2026-12-10T13:25:06Z\",\"level\":\"info\",\"msg\":\"listening on :8080\"}\n$ kubectl top pods -n shop -l app=cart-api\nNAME                        CPU(cores)   MEMORY(bytes)\ncart-api-6d8f7c5b94-7xk2m   61m          171Mi\ncart-api-6d8f7c5b94-q9w5t   57m          168Mi\n",
+      "node_events": [],
+      "pods": [
+        [
+          "cart-api-6d8f7c5b94-7xk2m",
+          "1/1",
+          "Running",
+          "1 (17m ago)",
+          "18m"
+        ],
+        [
+          "cart-api-6d8f7c5b94-q9w5t",
+          "1/1",
+          "Running",
+          "1 (17m ago)",
+          "18m"
+        ],
+        [
+          "checkout-api-5b8c7d9f12-9hx4t",
+          "1/1",
+          "Running",
+          "0",
+          "25d"
+        ],
+        [
+          "checkout-api-5b8c7d9f12-tq6wz",
+          "1/1",
+          "Running",
+          "0",
+          "25d"
+        ]
+      ]
+    },
+    "namespace": "shop",
+    "node": "ip-10-20-3-52.eu-north-1.compute.internal",
+    "node_disk": {
+      "data": {
+        "size_g": 200,
+        "used_g": 97
+      },
+      "du": [
+        [
+          "/var/lib/containerd",
+          60
+        ],
+        [
+          "/var/lib/containerd/io.containerd.snapshotter.v1.overlayfs",
+          54
+        ],
+        [
+          "/var/lib/kubelet",
+          30
+        ],
+        [
+          "/var/lib/kubelet/pods",
+          29
+        ],
+        [
+          "/var/lib/containerd/io.containerd.content.v1.content",
+          6.1
+        ],
+        [
+          "/var/lib/app-logs",
+          2.3
+        ],
+        [
+          "/var/lib/cni",
+          0.02
+        ]
+      ],
+      "du_rest_g": 4.7,
+      "inodes_pct": 2,
+      "root_pct": 40
+    },
+    "node_ip": "10.20.3.52",
+    "node_kernel": {
+      "noise": [
+        [
+          "syn_flood",
+          163.2
+        ],
+        [
+          "ena_tx",
+          88.5
+        ],
+        [
+          "addrconf",
+          18.57
+        ],
+        [
+          "promisc",
+          18.56
+        ],
+        [
+          "xfs_2038",
+          18.45
+        ]
+      ]
+    },
+    "root_cause": "none",
+    "signals": [
+      "k8s_workload: both cart-api pods restarted once, 17 minutes ago, Last State Error with exit code 1, right after a release; the previous log says why: the container gave up after 50 s because the migration job of the same release was not done yet",
+      "k8s_workload: the job completed seconds later; both pods Ready since then, restart count still 1, 171Mi of 768Mi in use",
+      "k8s_release: release v2.5.0 19 minutes ago, new ReplicaSet 2 of 2 ready, the old one scaled to 0, Flux Ready True",
+      "Noise only: no OOM line in the kernel log; one readiness probe failure of checkout-api before the release, pg_dump circular foreign-key warning"
+    ],
+    "title": "Both new cart-api pods restarted once while release v2.5.0 waited for its database migration"
+  },
+  "synthetic": true,
+  "title": "Both new cart-api pods restarted once while release v2.5.0 waited for its database migration"
+}

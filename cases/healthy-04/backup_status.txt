@@ -1,0 +1,23 @@
+# evidence profile=backup_status host=ip-10-20-3-52.eu-north-1.compute.internal collected_at=2026-12-10T13:42:37Z (read-only)
+$ kubectl get cronjob pg-backup-orders -n shop
+NAME               SCHEDULE    TIMEZONE   SUSPEND   ACTIVE   LAST SCHEDULE   AGE
+pg-backup-orders   0 2 * * *   <none>     False     0        11h             316d
+$ kubectl get jobs -n shop -l app.kubernetes.io/name=pg-backup-orders --sort-by=.metadata.creationTimestamp
+NAME                        STATUS     COMPLETIONS   DURATION   AGE
+pg-backup-orders-29944920   Complete   1/1           4m42s      2d11h
+pg-backup-orders-29946360   Complete   1/1           4m45s      35h
+pg-backup-orders-29947800   Complete   1/1           4m43s      11h
+$ aws s3 ls s3://acme-shop-db-backups/orders-db/ --recursive | sort | tail -n 5
+2026-12-06 02:04:57  1900027584 orders-db/2026/12/06/orders-db-20261206T020012Z.dump
+2026-12-07 02:04:55  1902229318 orders-db/2026/12/07/orders-db-20261207T020012Z.dump
+2026-12-08 02:04:55  1904431052 orders-db/2026/12/08/orders-db-20261208T020012Z.dump
+2026-12-09 02:04:58  1906632786 orders-db/2026/12/09/orders-db-20261209T020012Z.dump
+2026-12-10 02:04:39  1908834520 orders-db/2026/12/10/orders-db-20261210T020012Z.dump
+$ kubectl logs job/pg-backup-orders-29947800 -n shop --tail=25
+2026-12-10T02:00:12Z pg-backup: starting pg_dump of orders-db (format=custom, compress=6)
+pg_dump: warning: there are circular foreign-key constraints on this table:
+pg_dump: detail: order_items
+pg_dump: hint: You might not be able to restore the dump without using --disable-triggers or temporarily dropping the constraints.
+2026-12-10T02:03:58Z pg-backup: dump finished (1.78 GiB)
+2026-12-10T02:04:39Z pg-backup: upload complete s3://acme-shop-db-backups/orders-db/2026/12/10/orders-db-20261210T020012Z.dump
+2026-12-10T02:04:39Z pg-backup: done

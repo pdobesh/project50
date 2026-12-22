@@ -35,7 +35,7 @@ from rl_common.schema import ALERT_PATTERN  # noqa: E402
 
 RULES = REPO / "gateway" / "alert_rules.sample.yaml"
 RUNBOOKS = REPO / "gateway" / "runbooks"
-BASE_URL = "https://github.com/pdobesh/project46/blob/main/gateway/runbooks/"
+BASE_URL = "https://github.com/pdobesh/project50/blob/main/gateway/runbooks/"
 RUNBOOK_FILE = re.compile(r"[a-z0-9][a-z0-9-]{0,99}\.md")
 
 

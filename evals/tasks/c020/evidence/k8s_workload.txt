@@ -1,0 +1,31 @@
+# evidence profile=k8s_workload host=ip-10-20-3-17.eu-north-1.compute.internal collected_at=2026-12-16T09:26:18Z (read-only)
+$ kubectl get pods -n shop -o wide --field-selector spec.nodeName=ip-10-20-3-17.eu-north-1.compute.internal
+NAME                             READY   STATUS    RESTARTS   AGE   IP           NODE
+orders-api-7b6d5c4f3e-g8p2l      1/1     Running   0          13d   10.20.3.40   ip-10-20-3-17.eu-north-1.compute.internal
+orders-api-7b6d5c4f3e-n5t7s      1/1     Running   0          13d   10.20.3.43   ip-10-20-3-17.eu-north-1.compute.internal
+search-indexer-5c7b9d6f8-c3v8j   1/1     Running   0          22d   10.20.3.46   ip-10-20-3-17.eu-north-1.compute.internal
+$ kubectl describe node ip-10-20-3-17.eu-north-1.compute.internal | sed -n '/^Conditions:/,/^Addresses:/p'
+Conditions:
+  Type             Status   Reason                       Message
+  ----             ------   ------                       -------
+  MemoryPressure   False    KubeletHasSufficientMemory   kubelet has sufficient memory available
+  DiskPressure     False    KubeletHasNoDiskPressure     kubelet has no disk pressure
+  PIDPressure      False    KubeletHasSufficientPID      kubelet has sufficient PID available
+  Ready            True     KubeletReady                 kubelet is posting ready status
+Addresses:
+$ kubectl get events -n shop --sort-by=.lastTimestamp | tail -n 15
+LAST SEEN   TYPE      REASON      OBJECT                               MESSAGE
+44m         Warning   Unhealthy   pod/search-indexer-5c7b9d6f8-c3v8j   Readiness probe failed: Get "http://10.20.3.46:8080/ready": context deadline exceeded (Client.Timeout exceeded while awaiting headers)
+$ kubectl get events -A --sort-by=.lastTimestamp --field-selector involvedObject.kind=Node,involvedObject.name=ip-10-20-3-17.eu-north-1.compute.internal
+No resources found
+$ kubectl logs -n shop -l app=orders-api -c api --since=30m --tail=-1 | jq -r 'select(.msg == "request") | "\(.status) \(.client) \(.agent)"' | sort | uniq -c | sort -rn
+  13874 200 10.20.3.71 checkout-api/3.7.2
+  13641 200 10.20.3.74 checkout-api/3.7.2
+   1296 401 192.0.2.44 warehouse-sync/1.8
+    942 201 10.20.3.71 checkout-api/3.7.2
+    917 201 10.20.3.74 checkout-api/3.7.2
+     56 200 192.0.2.44 warehouse-sync/1.8
+$ kubectl logs -n shop -l app=orders-api -c api --since=30m --tail=-1 | jq -r 'select(.client == "192.0.2.44") | "\(.ts) \(.status) \(.path) \(.detail)"' | sort | uniq -c -f 1
+     37 2026-12-16T08:56:31Z 200 /v1/orders/changes ok
+   1296 2026-12-16T09:08:51Z 401 /v1/orders/changes token expired
+     19 2026-12-16T09:20:07Z 200 /v1/orders/changes ok

@@ -112,7 +112,7 @@ plan, not the idea.
 | # | Topic | Decision | Why |
 |---|---|---|---|
 | D1 | Confuser drills | `health-check-fail`: the service's drill hook makes the liveness probe fail, the kubelet restarts the pod. Looks like `oom-kill`. True cause `liveness_probe_failed`. `disk-full-visible`: a large ordinary file fills the volume. Looks like `disk-full`. True cause `disk_full_visible_file`. `db-stopped`: `kubectl -n db scale statefulset/postgres --replicas=0`, the service returns errors. Looks like `bad-release`. True cause `database_down`. | Each one fires the same alert as an existing drill, so the alert name no longer gives the answer. |
-| D2 | What separates each pair in the evidence | Restarts: `Liveness probe failed` events, last state `Error`, no kernel OOM line, memory under the limit. Disk: `du` finds the file and `lsof +L1` is empty. Errors: no new image or config, Flux reconciled, `connection refused` in the service log, no postgres pod. | The phase checkpoint verifies that both the look-alike signal and the separating signal are in the recording. A confuser without the separating signal is an unfair task. |
+| D2 | What separates each pair in the evidence | Restarts: `Unhealthy` and `Killing` events, last state `Completed` with exit 0 (the service ends cleanly when the kubelet stops it), no kernel OOM line, memory under the limit *(corrected 2026-12-22 from the first recordings; the evidence shows event reasons and counts, not their messages)*. Disk: `du` finds the file and `lsof +L1` is empty. Errors: no new image or config, Flux reconciled, `connection refused` in the service log, no postgres pod. | The phase checkpoint verifies that both the look-alike signal and the separating signal are in the recording. A confuser without the separating signal is an unfair task. |
 | D3 | `rl-drill` | The three values are added to `allowedValues` of the SSM document in Terraform, through the normal Terraform pull request. Each drill has `inject`, `observe` and `recover`. | The brief. The document stays the only list of what may be injected. |
 | D4 | Vocabulary | The root-cause enum in `schema.json` gains the three causes. The output policy table gains three rows: `liveness_probe_failed → propose_pr`, `disk_full_visible_file → runbook_step`, `database_down → runbook_step`. The owner confirms the rows before the first live run. | Both files are in the config hash, so they must be final before anything is recorded. |
 | T1 | Task format | `evals/tasks/<id>/task.yaml` and `evals/tasks/<id>/evidence/<tool>.txt`, one file per tool of the cases gateway (section 7). | The brief. Evidence is frozen per tool, so a new tool cannot change old tasks without anyone seeing it. |
@@ -388,16 +388,19 @@ Code, one pull request:
 - Terraform: three values in `allowedValues` of `rl-drill` (D3);
 - `schema.json` enum and three rows in `policy_table.yaml` (D4); a short runbook for each new cause.
 
-Owner, one node session of about 1.5 hours:
+Owner, one node session of about 3 hours (measured 2026-12-22: 2.5 hours of it unattended recording):
 - each confuser twice with different parameters (pod, file path and size, time of day): 6 runs;
 - each original Brief 3 drill once more, for fresh held-out incidents: 3 runs;
 - 5 healthy snapshots at different load, and 5 false pages: an alert fired by hand on a healthy
   system, restarts during a normal rollout, a disk that is high but stable under the threshold, 4xx
-  errors from one bad client, the backup alert in the first minutes after boot.
+  errors from one bad client, the backup alert in the first minutes after boot. *(2026-12-22, the
+  owner's choice)* the five false pages are the synthetic cases `healthy-01` to `healthy-05` instead;
+  the owner records only the snapshots.
 
-**Checkpoint:** `results/evidence/` holds the 19 recordings; each confuser recording contains both
-the look-alike signal and the separating signal (D2); after `recover` no alert fires; the node is
-stopped.
+**Checkpoint:** `results/evidence/` holds the 19 recordings; each recording has, with the fault in
+place, the evidence of all five tools (profiles `cluster`, `changes`, `node`, every app pod, and the
+alerts); each confuser recording contains both the look-alike signal and the separating signal (D2);
+after `recover` no alert fires; the node is stopped.
 
 ### Phase 2 — Tasks and first labels (session 1)
 - `evals/task.schema.json` and `python -m evals.tasks validate`.
@@ -420,6 +423,9 @@ split is printed; the leak test passes; `round1.jsonl` has 30 lines.
 - Prompt and rule work on `dev` only: `python -m evals.suite --live --configs B --split dev`
   (36 runs, about 20 minutes). At most two rounds.
 - Freeze: commit, `python -m evals.config_hash` prints H1.
+- Before live run 1 the owner uploads the evidence of every task to the cases gateway
+  (`tools/upload_evidence.py --all`) and deploys the runbook map again: the gateway knows only the
+  cases and runbooks of the last upload and deployment.
 - Live run 1: B and C on all 30 tasks, three trials, under the cost cap. About one hour. The owner
   starts it at the end of the session.
 
