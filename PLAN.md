@@ -173,7 +173,9 @@ The AI never does these.
 
 ### Before session 1
 - [ ] Briefs 3 to 9 finished, their acceptance checks green. One alert goes through proposal, approval and verify. The kill switch works.
-- [ ] Copy the final Brief 9 tree into `C:\pokusy\project50` with a fresh git history. Fill in the real names in section 2.
+- [ ] Merge the trees of Briefs 7, 8 and 9, in this order, each as a normal commit without the sibling's history: procedure, conflicts and tests in `docs/takeover.md` (dry run of 2026-12-22). `project49` alone is not the sum of the others. Fill in the real names in section 2.
+- [ ] Decide first the five points of `docs/takeover.md`, section 7, step 1. The urgent one: the last step of Brief 7 destroys the Runtime with `live`, and its CI roles go too. Release 1.0.0 needs them, so that step waits until after the release (proposed 2026-12-22, open).
+- [ ] Put the evaluator on the agent core that the Runtime runs (`agent/core.py` of Brief 7). Until then the gate measures the old loop in `agent/local.py`, and the config hash does not cover the released code.
 - [x] Public repository `pdobesh/project50`; ruleset `main-protection` as in `project45` (pull request required, rebase merge only, no force push); Actions limited to GitHub-owned actions; `GITHUB_TOKEN` read-only; local `user.email` is the noreply address.
   Full list from the pre-create review of 2026-12-16 (the security agent checks each in section D):
   - secret scanning, push protection and non-provider patterns on; private vulnerability reporting
