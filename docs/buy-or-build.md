@@ -9,9 +9,9 @@ repository does not use yet are marked *planned*, and numbers that need a live r
 AgentCore gives this lab the parts that are hard to build well and easy to rent: a Gateway that
 serves the two read-only tools over MCP behind IAM (`infra/modules/tool-gateway/`, in use); a
 Runtime that makes an immutable version for every update and lets a named endpoint, `live`, point
-at one of them, so a rollback is one endpoint move (PLAN.md V2, V3; *planned*, Brief 7); and a
-policy engine that enforces Cedar rules at the gateway whatever the model says (*planned*, Briefs 6
-and 9). The lab built the rest itself, because nothing it rents answers the question "may this
+at one of them, so a rollback is one endpoint move (PLAN.md V2, V3; in `project47`, not merged here yet); and a
+policy engine that enforces Cedar rules at the gateway whatever the model says (in
+`ENFORCE` on both gateways, files in `project47`). The lab built the rest itself, because nothing it rents answers the question "may this
 change be released?": the task format and the opaque case numbers, eight code graders that score the
 outcome and not the order of tool calls, the config hash over six inputs, recordings stored by that
 hash with a request-hash check, `tools/replay.py` that runs without AWS, the gate (`evals/gate.py`)

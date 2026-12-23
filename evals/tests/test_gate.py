@@ -190,6 +190,15 @@ def test_an_incomplete_manifest_or_a_missing_live_file_fails_rule_1(tree):
     assert "not complete" in tree.gate().text()
 
 
+@pytest.mark.parametrize("mode, counts", [("ENFORCE", True), ("LOG_ONLY", False), (None, False)])
+def test_a_live_evaluation_counts_only_with_the_policy_engine_in_enforce(tree, mode, counts):
+    manifest = tree.root / "manifest.json"
+    data = json.loads(manifest.read_text(encoding="utf-8"))
+    manifest.write_text(json.dumps({**data, "tools": "cases gateway (MCP, SigV4)", "gateway_policy_mode": mode}), encoding="utf-8")
+    text = tree.gate().text()
+    assert ("counts only in ENFORCE" not in text) is counts
+
+
 # ---- rule 4: regression against the reference ------------------------------------------------------
 
 def reference(tree, b_passed, tolerance):

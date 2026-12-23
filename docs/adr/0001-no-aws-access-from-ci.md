@@ -38,3 +38,10 @@ or the tools changed and the recordings are stale; replay then fails with "re-re
 - Replay does **not** test the IAM role, throttling and backoff, latency, or how the current model
   version behaves. A model update changes nothing in CI until someone re-records.
 - Changing the system prompt or a tool needs a new local live run and new recordings in the same pull request.
+
+## Amendment, 2026-12-23
+
+The context above is out of date: since 2026-12-14 the account has a GitHub OIDC provider (owned by
+`projekt41`), and `project47` deploys its agent through it. The decision stays for this repository:
+`evals.yml` has no AWS access. Any workflow here that needs AWS (a live evaluation, the deployment after
+the takeover) needs its own accepted ADR first.

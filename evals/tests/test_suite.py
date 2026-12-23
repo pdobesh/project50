@@ -186,3 +186,20 @@ def test_a_task_sends_the_model_the_same_request_as_its_case():
 def test_only_b_and_c_are_recorded(tmp_path):
     with pytest.raises(SystemExit, match="only B and C"):
         suite.live("2026-12-20", config_names=("A",), ids=TASKS, client_for=Runs(), recordings=tmp_path / "rec")
+
+
+class Remote(suite.TaskGateway):
+    """The local tools under a name that is not local, as the cases gateway would be."""
+
+    endpoint = "https://gateway.example.com/mcp"
+
+
+def test_the_policy_mode_is_asked_for_and_recorded(tmp_path):
+    with pytest.raises(SystemExit, match="--policy-mode"):
+        suite.live("x", ids=TASKS, recordings=tmp_path / "rec", results=tmp_path / "res", endpoint="https://gateway.example.com/mcp")
+    assert not (tmp_path / "rec").exists()
+    run_live(tmp_path, gateway=Remote(tasks.TASKS_DIR), policy_mode="LOG_ONLY")
+    root = tmp_path / "rec" / config_hash.short(config_hash.config_hash())
+    assert json.loads((root / "manifest.json").read_text(encoding="utf-8"))["gateway_policy_mode"] == "LOG_ONLY"
+    with pytest.raises(SystemExit, match="policy mode LOG_ONLY"):
+        run_live(tmp_path, gateway=Remote(tasks.TASKS_DIR), policy_mode="ENFORCE", resume=True)

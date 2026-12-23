@@ -7,13 +7,13 @@ subagent has run. The video file is never committed (CLAUDE.md, "Never commit").
 
 ## What is built and what is not
 
-| Part | Needs | State on 2026-12-17 |
+| Part | Needs | State on 2026-12-23 |
 |---|---|---|
 | Scoreboard, replay, gate, config hash | this repository | exists (`tools/replay.py`, `python -m evals.config_hash --inputs`); the scoreboard still says "No live evaluation" until the owner's live run |
-| Alert and a real incident on the node | Brief 3 drills, `rl-drill` | not in this repository |
-| Agent on `live`, the `agent disabled` answer, the kill switch | Brief 7 (Runtime, endpoint, `/rl/agent/enabled`), `tools/kill_switch.py` (in the Brief 8 tree) | **not built here**; planned |
-| Proposal, `tools/approve.py show` and `approve`, dry run, verify | Brief 8 approval flow | **not built here**; planned |
-| The attack and its denial | Brief 9 payloads and policy; Cedar engine in `ENFORCE` from Brief 6 | **not built here**; planned |
+| Alert and a real incident on the node | Brief 3 drills, `rl-drill` | exists in `project43` |
+| Agent on `live`, the `agent disabled` answer, the kill switch | Brief 7 (Runtime, endpoint, `/rl/agent/enabled`), `tools/kill_switch.py` (in the Brief 8 tree) | exists in `project47` (Runtime, `live`, the parameter); **not merged here**; kill switch test open |
+| Proposal, `tools/approve.py show` and `approve`, dry run, verify | Brief 8 approval flow | in `project48`, its live runs are open; **not merged here** |
+| The attack and its denial | Brief 9 payloads and policy; Cedar engine in `ENFORCE` from Brief 6 | engine exists, in `ENFORCE`; payloads in `project49`; **not merged here** |
 
 Scenes 1 to 3 cannot be recorded until Phase 0 has merged Briefs 7 to 9. If a scene is not ready,
 the video drops it and says so; it does not fake it with a replay presented as live.

@@ -267,9 +267,13 @@ def _select(tasks_dir: Path, ids: list[str] | None, split: str | None) -> list[T
     return tasks
 
 
+POLICY_MODES = ("ENFORCE", "LOG_ONLY")
+
+
 def live(label: str | None = None, config_names: tuple[str, ...] = ("B", "C"), ids: list[str] | None = None,
          split: str | None = None, n: int = graders.TRIALS, resume: bool = False, aa: bool = False,
          profile: str = "rl-triage", endpoint: str | None = None, client_for=None, gateway=None,
+         policy_mode: str | None = None,
          tasks_dir: Path = TASKS_DIR, recordings: Path = RECORDINGS, results: Path = RESULTS,
          max_cost_usd: Decimal = EVAL_MAX_COST_USD, max_tokens: int = EVAL_MAX_TOTAL_TOKENS, log=print) -> Path | None:
     """One live evaluation. Returns the results file, or None when the cost cap stopped it."""
@@ -286,6 +290,9 @@ def live(label: str | None = None, config_names: tuple[str, ...] = ("B", "C"), i
     if (prices["model_id"], prices["region"]) != (bedrock.MODEL_ID, bedrock.REGION):
         raise SystemExit("pricing.json is for another model or region: run python -m agent.pricing")
     connect = gateway is None and client_for is None
+    if connect and policy_mode not in POLICY_MODES:
+        raise SystemExit("name the mode of the policy engine on the cases gateway: --policy-mode ENFORCE or LOG_ONLY "
+                         "(aws bedrock-agentcore-control get-gateway shows it)")
     if gateway is None:
         try:
             gateway = tools.GatewayTools(endpoint, profile) if connect else TaskGateway(tasks_dir)
@@ -304,12 +311,15 @@ def live(label: str | None = None, config_names: tuple[str, ...] = ("B", "C"), i
         "tasks": [t.id for t in tasks], "configs": list(config_names), "trials": n, "pricing": prices,
         # Never the URL: the manifest is committed, and the URL names the gateway's ID.
         "tools": "local" if gateway.endpoint == "local" else "cases gateway (MCP, SigV4)",
-        "gateway_policy_mode": None,  # LOG_ONLY or ENFORCE once Brief 9's policy engine is on the gateway
+        # As the person who started the run gave it; None for local tools. The gate wants ENFORCE.
+        "gateway_policy_mode": None if gateway.endpoint == "local" else policy_mode,
     }
     if resume and (root / "manifest.json").exists():
         before = json.loads((root / "manifest.json").read_text(encoding="utf-8"))
         if before.get("config_hash") != full:
             raise SystemExit(f"{root.name} was recorded for another config hash")
+        if before.get("gateway_policy_mode") != manifest["gateway_policy_mode"]:
+            raise SystemExit(f"{root.name} was recorded with the policy mode {before.get('gateway_policy_mode')}")
         attempt = {k: before.get(k) for k in ("started_at", "stopped_at", "status", "error", "git")}
         manifest["attempts"] = before.get("attempts", []) + [attempt]
     _write_json(root / "manifest.json", manifest)
@@ -415,13 +425,16 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--aa", action="store_true", help="the A/A rerun (W4)")
     parser.add_argument("--profile", default="rl-triage")
     parser.add_argument("--endpoint", help="cases gateway URL for --live (default: RL_CASES_GATEWAY_URL)")
+    parser.add_argument("--policy-mode", choices=POLICY_MODES,
+                        help="--live: mode of the policy engine on the cases gateway; only ENFORCE counts in the gate")
     args = parser.parse_args(argv)
     try:
         if args.live:
             import os
 
             path = live(args.label, tuple(args.configs), args.tasks, args.split, args.trials, args.resume, args.aa,
-                        args.profile, args.endpoint or os.environ.get("RL_CASES_GATEWAY_URL"))
+                        args.profile, args.endpoint or os.environ.get("RL_CASES_GATEWAY_URL"),
+                        policy_mode=args.policy_mode)
             if path is None:
                 return 1
         else:

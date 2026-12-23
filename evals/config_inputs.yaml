@@ -29,6 +29,7 @@ cedar:
   files:
     - policy/cedar/**/*.cedar
     - gateway/policies/**/*.cedar
+    - gateway/policies/**/*.cedar.tftpl  # Brief 6 and 7 keep the policies as Terraform templates
 limits:
   python:
     - agent.local:MAX_CALLS
