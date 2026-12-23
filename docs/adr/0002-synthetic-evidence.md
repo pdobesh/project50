@@ -25,11 +25,18 @@ the specs, so a reviewer reads the evidence itself, not only the generator.
 When real evidence from Briefs 3 and 4 exists, it replaces the generated files. The evidence loader, the
 tools, the expected answers and the evaluation stay the same.
 
+**Amended 2026-12-23 (owner):** the recordings do not replace the generated cases, they join them as new
+tasks with `synthetic: false`. Only drills on the owner's lab node count. A recording is redacted in
+`project43` and turned into a case by `tools/convert_lab_recordings.py`, which refuses one with an
+unredacted value. The repository is public, so the security agent checks every recorded case before the
+push.
+
 ## Consequences
 
 - The cases, the expected answers and the 50-line baseline rules come from the same author. That favours
   the rules. To limit it, cases are written first, rules after, and every case has unrelated noise lines.
-- The README states that the corpus is synthetic next to every results table.
+- The README states next to every results table that the corpus is synthetic (since the amendment: which
+  part of it is synthetic and which was recorded on the lab node).
 - Fake secrets used to test redaction:
   - the AWS documentation example key pair (`AKIAIOSFODNN7EXAMPLE` and its `...EXAMPLEKEY` secret) in
     `backup-01` (job log) and `oom-02` (pod environment); secret scanning treats them as examples;
