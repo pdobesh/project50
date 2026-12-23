@@ -13,8 +13,9 @@ history.
   - before the GitHub repository is created, and right after (settings);
   - before every `git push`, on the commits being pushed and the working tree;
   - before a commit that touches `.github/workflows/`, `bootstrap/`, `infra/`, `infra-agent/`,
-    `gateway/policies/`, `policy/`, `agent/`, `evals/tasks/`, `evals/recordings/`, `evals/results/`,
-    `tools/release_agent.py`, `.gitignore` or this file;
+    `gateway/policies/`, `policy/`, `agent/`, `cases/`, `evals/tasks/`, `evals/recordings/`,
+    `evals/results/`, `tools/release_agent.py`, `tools/convert_lab_recordings.py`, `.gitignore` or
+    this file;
   - before a GitHub release or the demo video is published;
   - after a change to the GitHub repository settings (ruleset, required check, environments, Actions).
 - Verdict BLOCK: do not commit or push. Tell the owner every BLOCK finding and propose the fix.
@@ -31,8 +32,10 @@ history.
 - Terraform state, plan files, any `*.tfvars` other than `*.tfvars.example` and
   `infra-agent/agent.auto.tfvars`, any `backend.hcl`.
 - An AWS account ID. Templates take it from Terraform (`${account_id}`); tests use `111122223333`.
-- Evaluation data that is not synthetic: no real secret, customer data, e-mail address or public IP
-  in `evals/tasks/`, `evals/recordings/` or `evals/results/`.
+- Evaluation data other than synthetic cases and recordings of the lab's own drills and healthy
+  snapshots (`project43`, redacted there, turned into cases only by
+  `tools/convert_lab_recordings.py`; owner's decision of 2026-12-23): no real secret, customer data,
+  e-mail address or public IP in `cases/`, `evals/tasks/`, `evals/recordings/` or `evals/results/`.
 - The agent zip, a video file, the owner's personal e-mail address, or absolute paths with the
   Windows user name. Commits use the GitHub noreply address set in the local git config.
 
