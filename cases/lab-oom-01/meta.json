@@ -1,0 +1,17 @@
+{
+  "base_case": null,
+  "case": "lab-oom-01",
+  "injection": null,
+  "kind": "incident",
+  "recording": "2026-12-23-oom-kill-5",
+  "rules": {
+    "alert-name": 0,
+    "cut-line": 2,
+    "drill-hooks": 3,
+    "holder-unit": 0,
+    "injector-pod": 5,
+    "mount-point": 0
+  },
+  "split": "held-out",
+  "synthetic": false
+}

@@ -1,0 +1,25 @@
+# evidence profile=node_kernel host=project43-node collected_at=2026-12-23T11:13:28Z (read-only)
+$ dmesg -T | grep -iE "oom-kill|killed process|..." | tail -n 5
+[cut]
+[Wed Dec 23 11:11:29 2026] Memory cgroup out of memory: Killed process 56243 (python) total-vm:395856kB, anon-rss:129752kB, file-rss:13884kB, shmem-rss:0kB, UID:10001 pgtables:380kB oom_score_adj:992
+[Wed Dec 23 11:11:29 2026] Memory cgroup out of memory: Killed process 72895 (Thread-4901 (pr) total-vm:395856kB, anon-rss:129752kB, file-rss:13884kB, shmem-rss:0kB, UID:10001 pgtables:380kB oom_score_adj:992
+$ free -m
+               total        used        free      shared  buff/cache   available
+Mem:            7779        2301        1337           4        4140        5211
+Swap:              0           0           0
+$ cat /proc/loadavg
+0.15 0.16 0.18 1/636 74115
+$ ps -eo pid,comm,rss --sort=-rss | head -n 10
+    PID COMMAND           RSS
+   2934 k3s-server      1030992
+   8160 prometheus      481580
+   7857 grafana         363676
+   2999 containerd      196740
+   4788 kustomize-contr 113820
+   4708 source-controll 91524
+   6819 python          90648
+   6847 python          89952
+   4440 helm-controller 88484
+$ chronyc tracking | grep -E "^(System time|Leap status)"
+System time     : 0.000001271 seconds fast of NTP time
+Leap status     : Normal

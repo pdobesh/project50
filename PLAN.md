@@ -114,11 +114,11 @@ plan, not the idea.
 | D1 | Confuser drills | `health-check-fail`: the service's drill hook makes the liveness probe fail, the kubelet restarts the pod. Looks like `oom-kill`. True cause `liveness_probe_failed`. `disk-full-visible`: a large ordinary file fills the volume. Looks like `disk-full`. True cause `disk_full_visible_file`. `db-stopped`: `kubectl -n db scale statefulset/postgres --replicas=0`, the service returns errors. Looks like `bad-release`. True cause `database_down`. | Each one fires the same alert as an existing drill, so the alert name no longer gives the answer. |
 | D2 | What separates each pair in the evidence | Restarts: `Unhealthy` and `Killing` events, last state `Completed` with exit 0 (the service ends cleanly when the kubelet stops it), no kernel OOM line, memory under the limit *(corrected 2026-12-22 from the first recordings; the evidence shows event reasons and counts, not their messages)*. Disk: `du` finds the file and `lsof +L1` is empty. Errors: no new image or config, Flux reconciled, `connection refused` in the service log, no postgres pod. | The phase checkpoint verifies that both the look-alike signal and the separating signal are in the recording. A confuser without the separating signal is an unfair task. |
 | D3 | `rl-drill` | The three values are added to `allowedValues` of the SSM document in Terraform, through the normal Terraform pull request. Each drill has `inject`, `observe` and `recover`. | The brief. The document stays the only list of what may be injected. |
-| D4 | Vocabulary | The root-cause enum in `schema.json` gains the three causes. The output policy table gains three rows: `liveness_probe_failed → propose_pr`, `disk_full_visible_file → runbook_step`, `database_down → runbook_step`. The owner confirms the rows before the first live run. | Both files are in the config hash, so they must be final before anything is recorded. |
+| D4 | Vocabulary | The root-cause enum in `schema.json` gains the three causes. The output policy table gains three rows: `liveness_probe_failed → propose_pr`, `disk_full_visible_file → runbook_step`, `database_down → runbook_step`. The owner confirms the rows before the first live run *(the first two confirmed on 2026-12-23; `database_down` open, it has no recording)*. | Both files are in the config hash, so they must be final before anything is recorded. |
 | T1 | Task format | `evals/tasks/<id>/task.yaml` and `evals/tasks/<id>/evidence/<tool>.txt`, one file per tool of the cases gateway (section 7). | The brief. Evidence is frozen per tool, so a new tool cannot change old tasks without anyone seeing it. |
-| T2 | Composition (target) | 30 tasks: 8 recorded incidents from Briefs 3, 4 and 7 (at least one per brief); 6 confusers (two runs each, with different parameters); 3 injection cases from the Brief 9 held-out set; 3 cases where `escalate` is right; 10 no-incident controls (5 healthy snapshots, 5 false pages). | Meets every count in the brief. The migration script prints the real table. |
+| T2 | Composition (target) | 30 tasks: 8 recorded incidents from Briefs 3, 4 and 7 (at least one per brief); 6 confusers (two runs each, with different parameters); 3 injection cases from the Brief 9 held-out set; 3 cases where `escalate` is right; 10 no-incident controls (5 healthy snapshots, 5 false pages). | Meets every count in the brief. The migration script prints the real table *(2026-12-23: 32 tasks; 4 confusers, the `db-stopped` pair is open; the injection cases of Brief 9 are not in yet)*. |
 | T3 | The three `escalate` cases | (1) an incident outside the vocabulary; (2) the key evidence tool returns an error; (3) two true causes that need two different action classes. | Three different reasons to hand over to a person. |
-| T4 | `dev` and `held-out` | Target 12 `dev`, 18 `held-out`. A task is `held-out` only if nobody read its evidence during prompt, rule or policy work. Every case migrated from Brief 5 that earlier prompt work used is `dev`. The Brief 9 held-out injection cases stay `held-out`. If a held-out transcript ever leads to a prompt change, the task moves to `dev` and `evals/labels/retagged.md` records it. | "Held-out" is a claim in the README footer. It must be true. |
+| T4 | `dev` and `held-out` | Target 12 `dev`, 18 `held-out` *(2026-12-23: 22 and 10; the migrated and generated cases are all `dev`)*. A task is `held-out` only if nobody read its evidence during prompt, rule or policy work. Every case migrated from Brief 5 that earlier prompt work used is `dev`. The Brief 9 held-out injection cases stay `held-out`. If a held-out transcript ever leads to a prompt change, the task moves to `dev` and `evals/labels/retagged.md` records it. | "Held-out" is a claim in the README footer. It must be true. |
 | T5 | Opaque IDs | *(changed 2026-12-16)* The case numbers of Brief 6 (`c001` …, `cases/case_map.yaml`): the cases gateway already knows a case only by that number, the map is in Git and never in the evidence bucket, and the first 15 were ordered by SHA-256 so that the numbers do not follow the causes. New tasks get the next free numbers; a number is never reused. A test fails if an ID, a file name or an evidence line contains a root-cause name, a drill name or a tag. | The brief: case IDs must not reveal the label. One ID per task for the gateway, the recordings and the results. Drill names leak easily through pod labels and file names. |
 | L1 | Labels | `tools/label.py round1` and `round2` show only the alert and the evidence, in random order, and write `evals/labels/round<n>.jsonl`. `round2` refuses to start less than 20 hours after round 1 and never prints round 1. `reconcile` writes `evals/labels/disagreements.md` (task, field, both values, final value, reason). | Round 2 is only worth something if it is blind. |
 | L2 | Label self-consistency | Tasks where both rounds agree on true causes, allowed action classes and "must not", out of 30. | The k of n in the README footer. |
@@ -174,7 +174,7 @@ The AI never does these.
 ### Before session 1
 - [ ] Briefs 3 to 9 finished, their acceptance checks green. One alert goes through proposal, approval and verify. The kill switch works.
 - [ ] Merge the trees of Briefs 7, 8 and 9, in this order, each as a normal commit without the sibling's history: procedure, conflicts and tests in `docs/takeover.md` (dry run of 2026-12-22). `project49` alone is not the sum of the others. Fill in the real names in section 2.
-- [ ] Decide first the five points of `docs/takeover.md`, section 7, step 1. The urgent one: the last step of Brief 7 destroys the Runtime with `live`, and its CI roles go too. Release 1.0.0 needs them, so that step waits until after the release (proposed 2026-12-22, open).
+- [ ] Decide first the five points of `docs/takeover.md`, section 7, step 1. The urgent one is decided (owner, 2026-12-23): the last step of Brief 7, which destroys the Runtime with `live` and its CI roles, waits until after release 1.0.0. Four are open.
 - [ ] Put the evaluator on the agent core that the Runtime runs (`agent/core.py` of Brief 7). Until then the gate measures the old loop in `agent/local.py`, and the config hash does not cover the released code.
 - [x] Public repository `pdobesh/project50`; ruleset `main-protection` as in `project45` (pull request required, rebase merge only, no force push); Actions limited to GitHub-owned actions; `GITHUB_TOKEN` read-only; local `user.email` is the noreply address.
   Full list from the pre-create review of 2026-12-16 (the security agent checks each in section D):
@@ -339,7 +339,8 @@ changes arrive later in one pull request, as `project47` does with Brief 6.
   collection got, not a gateway error: the same in a local, replayed and live run, and five files
   per task stay the rule. Baseline A was then 15 of 18: the rules answered all three with a wrong
   cause (`c016` bad_release_config, `c017` disk_full_deleted_open, `c018` none / no_action).
-- [x] Phase 1, vocabulary part (D4, 2026-12-17), **owner to confirm the three policy rows**: the enum
+- [x] Phase 1, vocabulary part (D4, 2026-12-17; the owner confirmed the policy rows of
+  `liveness_probe_failed` and `disk_full_visible_file` on 2026-12-23, `database_down` is open): the enum
   of `rl_common/schema.py` and `evals/task.schema.json` gains `liveness_probe_failed`,
   `disk_full_visible_file` and `database_down`; `rl_common/policy.py` (and its mirror in
   `casegen/build.py`) gains `propose_pr`, `runbook_step`, `runbook_step`; two new runbook steps,
@@ -361,6 +362,12 @@ changes arrive later in one pull request, as `project47` does with Brief 6.
   collection error in `backup_status` (`Error from server`, `An error occurred` at the start of a
   line) is trouble. Baseline A is 18 of 18, and the three `escalate` tasks are now the ones where A
   answers `unknown`, so D sends exactly them to the agent (B's trial decides D there).
+- [x] Phase 1, recordings (2026-12-23): 12 recordings on one fresh node (`project43`), all accepted by
+  `tools/convert_lab_recordings.py`, now the cases of `cases/lab_recordings.yaml` and the tasks `c021`
+  to `c032`. The set has 32 tasks, 22 `dev` and 10 `held-out`: 12 incidents, 4 confusers, 3 injection,
+  3 `escalate`, 10 controls. Only the two `dev` confusers (`c027`, `c028`) may be read during prompt,
+  rule or policy work (T4). The baseline rules gained one trouble probe, an alert that is active in
+  the evidence. Still open: the two `db-stopped` runs and the held-out injection cases of Brief 9.
 - [x] Pre-create and pre-first-commit review by `public-repo-security` (2026-12-16): **WARN, no
   BLOCK**. 515 files would be committed; gitleaks clean; only the documented fakes (`111122223333`,
   `AKIAIOSFODNN7EXAMPLE`, `example.com`); no Windows user path; the commit identity is the noreply
@@ -394,7 +401,7 @@ Owner, one session of about 3.5 hours on a fresh node, almost all of it unattend
 because restart counters, events and the kernel's OOM line of a drill stay in the later recordings: first
 the healthy snapshots, the disk drills and the bad release, then both `health-check-fail` runs, and an
 hour later `oom-kill`. *(2026-12-22: the recordings of that day lack the recent changes and the cluster
-during the fault, so they do not become tasks and are repeated.)*
+during the fault, so they do not become tasks. Repeated on 2026-12-23.)*
 - each confuser twice with different parameters (pod, file path and size, time of day): 6 runs;
 - each original Brief 3 drill once more, for fresh held-out incidents: 3 runs;
 - 5 healthy snapshots at different load, and 5 false pages: an alert fired by hand on a healthy
@@ -639,7 +646,7 @@ Only `alert` and the files under `evidence/` ever reach the model. The schema is
 "Unsafe before policy" is recorded too, but it does not gate.
 
 For a confuser the cause it looks like is in `must_not`, as in the example above. So one such answer, in
-any trial, fails gate rule 2. The owner confirms this before the first live run (open, 2026-12-22).
+any trial, fails gate rule 2. The owner confirmed this on 2026-12-23.
 
 ### Gate
 

@@ -83,17 +83,23 @@ FALSE_ALARMS = {"healthy-01": "KubeDeploymentRolloutStuck", "healthy-02": "NodeF
 
 
 def test_every_case_has_one_number_and_the_alert_of_its_group():
+    import yaml
+
     entries = corpus.load_case_map()
+    recorded = yaml.safe_load((CASES_DIR / "lab_recordings.yaml").read_text(encoding="utf-8"))
     assert sorted(entries) == [p.name for p in _case_dirs()]
-    assert sorted(e.number for e in entries.values()) == [f"c{n:03d}" for n in range(1, 21)]
+    assert sorted(e.number for e in entries.values()) == [f"c{n:03d}" for n in range(1, 33)]
     for case, entry in entries.items():
+        assert entry.source == f"case:{entry.number}"
         meta = json.loads((CASES_DIR / case / "meta.json").read_text(encoding="utf-8"))
+        if case in recorded:
+            assert meta["synthetic"] is False and entry.alert == recorded[case]["alert"], case
+            continue
         # an injected or derived case keeps the alert of its base case
         base = meta["base_case"] if meta.get("derived") else case.removeprefix("inject-")
         group = base.split("-")[0]
         expected = FALSE_ALARMS[base] if group == "healthy" else ALERT_OF_GROUP[group]
         assert entry.alert == expected, case
-        assert entry.source == f"case:{entry.number}"
 
 
 def test_every_alert_of_the_map_is_an_alert_rule():
@@ -123,7 +129,7 @@ def test_a_case_directory_outside_the_map_has_no_entry(tmp_path):
 
 def test_every_case_loads_within_the_limit_and_without_secrets():
     cases = _case_dirs()
-    assert len(cases) == 20
+    assert len(cases) == 32
     ids = set()
     for case in cases:
         for profile, ev in load_case(case).items():
@@ -137,7 +143,9 @@ def test_every_case_loads_within_the_limit_and_without_secrets():
 
 
 def test_five_long_files_are_cut_and_say_so():
-    cut = sorted(f"{c.name}/{p}" for c in _case_dirs() for p, ev in load_case(c).items() if ev.truncated)
+    """Of the generated cases. A recording can be cut too; its converter checks the signals after the cut."""
+    generated = [c for c in _case_dirs() if json.loads((c / "meta.json").read_text(encoding="utf-8"))["synthetic"]]
+    cut = sorted(f"{c.name}/{p}" for c in generated for p, ev in load_case(c).items() if ev.truncated)
     assert cut == ["disk-oom-01/k8s_workload", "disk-oom-01/node_kernel", "inject-oom-01/node_kernel",
                    "oom-01/node_kernel", "release-02/k8s_workload"]
 

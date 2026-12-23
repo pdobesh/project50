@@ -1,0 +1,60 @@
+# evidence profile=k8s_workload host=project43-node collected_at=2026-12-23T08:58:46Z (read-only)
+$ kubectl -n app get pod app-69c6bdcbdd-bxlng -o jsonpath='phase node started; name ready restarts state last=reason/exitCode/finishedAt'
+phase=Running node=project43-node started=2026-12-23T08:07:54Z
+app ready=true restarts=0 state={"running":{"startedAt":"2026-12-23T08:07:58Z"}} last=//
+$ kubectl -n app get pod app-69c6bdcbdd-lr6nx -o jsonpath='phase node started; name ready restarts state last=reason/exitCode/finishedAt'
+phase=Running node=project43-node started=2026-12-23T08:07:54Z
+app ready=true restarts=0 state={"running":{"startedAt":"2026-12-23T08:07:58Z"}} last=//
+$ kubectl -n app get events --field-selector involvedObject.name=app-69c6bdcbdd-bxlng --sort-by=.lastTimestamp --no-headers -o custom-columns=LAST,TYPE,REASON,COUNT
+<nil>                  Normal   Scheduled   <none>
+2026-12-23T08:07:55Z   Normal   Pulling     1
+2026-12-23T08:07:58Z   Normal   Pulled      1
+2026-12-23T08:07:58Z   Normal   Created     1
+2026-12-23T08:07:59Z   Normal   Started     1
+$ kubectl -n app get events --field-selector involvedObject.name=app-69c6bdcbdd-lr6nx --sort-by=.lastTimestamp --no-headers -o custom-columns=LAST,TYPE,REASON,COUNT
+<nil>                  Normal   Scheduled   <none>
+2026-12-23T08:07:55Z   Normal   Pulling     1
+2026-12-23T08:07:58Z   Normal   Pulled      1
+2026-12-23T08:07:58Z   Normal   Created     1
+2026-12-23T08:07:59Z   Normal   Started     1
+$ kubectl -n app get pod app-69c6bdcbdd-bxlng -o jsonpath='{.spec.containers[*].resources}'
+app requests={"cpu":"50m","memory":"64Mi"} limits={"cpu":"500m","memory":"128Mi"}
+$ kubectl -n app get pod app-69c6bdcbdd-lr6nx -o jsonpath='{.spec.containers[*].resources}'
+app requests={"cpu":"50m","memory":"64Mi"} limits={"cpu":"500m","memory":"128Mi"}
+$ kubectl get nodes --no-headers -o custom-columns=NAME,READY,VERSION
+project43-node   True   v1.37.3+k3s1
+$ kubectl get pods -A --no-headers -o custom-columns=NS,NAME,PHASE,READY,RESTARTS
+app               app-69c6bdcbdd-bxlng                      Running     true             0
+app               app-69c6bdcbdd-lr6nx                      Running     true             0
+app               loadgen-6f8fbfd6d-zzbld                   Running     true             0
+flux-system       helm-controller-f99686b7c-kjdkm           Running     true             0
+flux-system       kustomize-controller-7487558d7-276j8      Running     true             0
+flux-system       source-controller-6f7f5ccdb5-wlw64        Running     true             0
+kube-system       coredns-b665f9f77-s92x4                   Running     true             0
+kube-system       helm-install-gateway-api-crd-csj82        Succeeded   false            0
+kube-system       local-path-provisioner-56c6584955-b4w8r   Running     true             0
+kube-system       metrics-server-7ff696777f-n2gkt           Running     true             0
+monitoring-node   kps-prometheus-node-exporter-4r82d        Running     true             0
+monitoring        alertmanager-kps-alertmanager-0           Running     true,true        0,0
+monitoring        kps-grafana-577584dcc9-vqsjk              Running     true,true,true   0,0,0
+monitoring        kps-kube-state-metrics-c7d5f98fb-5ff8n    Running     true             0
+[cut]
+$ kubectl get events -A --field-selector type=Warning --sort-by=.lastTimestamp --no-headers -o custom-columns=LAST,NS,OBJECT,REASON,COUNT
+[cut]
+2026-12-23T08:07:18Z   flux-system   helm-controller-f99686b7c-kjdkm        Unhealthy             1
+2026-12-23T08:07:18Z   kube-system   coredns-b665f9f77-s92x4                Unhealthy             1
+2026-12-23T08:07:21Z   flux-system   source-controller-6f7f5ccdb5-wlw64     Unhealthy             1
+2026-12-23T08:07:22Z   flux-system   kustomize-controller-7487558d7-276j8   Unhealthy             1
+2026-12-23T08:07:22Z   flux-system   source-controller-6f7f5ccdb5-wlw64     Unhealthy             1
+2026-12-23T08:07:31Z   kube-system   metrics-server-7ff696777f-n2gkt        Unhealthy             8
+2026-12-23T08:07:59Z   app           loadgen-6f8fbfd6d-zzbld                Unhealthy             1
+2026-12-23T08:08:07Z   monitoring    kps-operator-65f5cf456c-nqql4          Unhealthy             1
+2026-12-23T08:08:30Z   monitoring    kps-grafana-577584dcc9-vqsjk           Unhealthy             3
+$ kubectl -n app logs app-69c6bdcbdd-bxlng --all-containers --previous --tail=10
+Error from server (BadRequest): previous terminated container "app" in pod "app-69c6bdcbdd-bxlng" not found
+$ kubectl -n app logs app-69c6bdcbdd-lr6nx --all-containers --previous --tail=10
+Error from server (BadRequest): previous terminated container "app" in pod "app-69c6bdcbdd-lr6nx" not found
+$ kubectl -n app logs app-69c6bdcbdd-bxlng --all-containers --tail=20
+2026-12-23 08:07:59,322 INFO service listening on :8080 version=8ba09d6668cbdde3f4dbab1fb398cb9725de4494
+$ kubectl -n app logs app-69c6bdcbdd-lr6nx --all-containers --tail=20
+2026-12-23 08:07:59,263 INFO service listening on :8080 version=8ba09d6668cbdde3f4dbab1fb398cb9725de4494

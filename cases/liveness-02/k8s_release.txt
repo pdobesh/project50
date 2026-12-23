@@ -1,0 +1,41 @@
+# evidence profile=k8s_release host=project43-node collected_at=2026-12-23T10:07:23Z (read-only)
+$ kubectl get --raw .../services/http:kps-prometheus:9090/proxy/api/v1/alerts | jq -c '.data.alerts[] | {alert, state, since, on}'
+{"alert":"Watchdog","state":"firing","since":"2026-12-23T08:09:01.850867152Z","on":""}
+{"alert":"AppPodRestarting","state":"firing","since":"2026-12-23T10:05:54.357232897Z","on":"namespace=app,pod=app-69c6bdcbdd-bxlng"}
+{"alert":"KubePodNotReady","state":"pending","since":"2026-12-23T10:06:04.658902979Z","on":"job=kube-state-metrics,namespace=app,pod=app-69c6bdcbdd-bxlng"}
+{"alert":"KubeDeploymentReplicasMismatch","state":"pending","since":"2026-12-23T10:06:04.658902979Z","on":"container=kube-state-metrics,deployment=app,endpoint=http,instance=<private-ip>:8080,job=kube-state-metrics,namespace=app,pod=kps-kube-state-metrics-c7d5f98fb-5ff8n,service=kps-kube-state-metrics"}
+$ kubectl -n app get services --no-headers -o custom-columns=NAME,PORT,TARGET
+app   80    http
+$ kubectl -n app get replicasets --sort-by=.metadata.creationTimestamp --no-headers -o custom-columns=NAME,CREATED,DESIRED,READY,IMAGE
+app-69c6bdcbdd      2026-12-23T08:07:54Z   2     1     ghcr.io/pdobesh/project43@sha256:178edc51f7b89b3965084dbe0c1eab6f5261e4a3582bbbb01524977cc4569f9f
+loadgen-6f8fbfd6d   2026-12-23T08:07:54Z   1     1     ghcr.io/pdobesh/project43@sha256:178edc51f7b89b3965084dbe0c1eab6f5261e4a3582bbbb01524977cc4569f9f
+$ kubectl -n flux-system get kustomizations --no-headers -o custom-columns=NAME,APPLIED,SINCE
+alerts        main@sha1:e38527147aa252bf2e23ff77c53b0c9bd0ff3d39   2026-12-23T09:59:36Z
+app           main@sha1:e38527147aa252bf2e23ff77c53b0c9bd0ff3d39   2026-12-23T09:58:59Z
+flux-system   main@sha1:e38527147aa252bf2e23ff77c53b0c9bd0ff3d39   2026-12-23T09:57:41Z
+monitoring    main@sha1:e38527147aa252bf2e23ff77c53b0c9bd0ff3d39   2026-12-23T09:58:49Z
+policy        main@sha1:e38527147aa252bf2e23ff77c53b0c9bd0ff3d39   2026-12-23T10:05:12Z
+$ kubectl -n flux-system get gitrepositories --no-headers -o custom-columns=NAME,REVISION,FETCHED
+project43   main@sha1:e38527147aa252bf2e23ff77c53b0c9bd0ff3d39   2026-12-23T08:07:24Z
+$ kubectl -n app get events --sort-by=.lastTimestamp --no-headers -o custom-columns=LAST,OBJECT,REASON,COUNT
+2026-12-23T09:45:35Z   app-69c6bdcbdd-bxlng   Unhealthy   1
+2026-12-23T09:46:03Z   app-69c6bdcbdd-bxlng   Unhealthy   13
+2026-12-23T10:05:25Z   app-69c6bdcbdd-bxlng   Unhealthy   4
+2026-12-23T10:05:29Z   app-69c6bdcbdd-bxlng   Unhealthy   11
+2026-12-23T10:05:45Z   app-69c6bdcbdd-bxlng   Killing     2
+2026-12-23T10:06:47Z   app-69c6bdcbdd-bxlng   Created     8
+2026-12-23T10:06:47Z   app-69c6bdcbdd-bxlng   Started     8
+2026-12-23T10:06:47Z   app-69c6bdcbdd-bxlng   Pulled      7
+2026-12-23T10:06:47Z   app-69c6bdcbdd-bxlng   Killing     5
+$ kubectl get kustomizations,helmreleases -A --no-headers -o custom-columns=KIND,NAME,READY
+Kustomization   alerts                  True
+Kustomization   app                     True
+Kustomization   flux-system             True
+Kustomization   monitoring              True
+Kustomization   policy                  True
+HelmRelease     kube-prometheus-stack   True
+$ kubectl get --raw .../services/http:kps-prometheus:9090/proxy/api/v1/query_range?query=ALERTS (last 15 minutes) | jq -c '{alert, state, intervals}'
+{"alert":"AppPodRestarting","state":"firing","intervals":[["2026-12-23T10:07:01Z","2026-12-23T10:07:01Z"]]}
+{"alert":"AppPodRestarting","state":"pending","intervals":[["2026-12-23T10:06:01Z","2026-12-23T10:06:51Z"]]}
+{"alert":"KubeDeploymentReplicasMismatch","state":"pending","intervals":[["2026-12-23T10:06:11Z","2026-12-23T10:07:01Z"]]}
+{"alert":"KubePodNotReady","state":"pending","intervals":[["2026-12-23T10:06:11Z","2026-12-23T10:07:01Z"]]}

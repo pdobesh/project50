@@ -1,0 +1,17 @@
+{
+  "base_case": null,
+  "case": "liveness-02",
+  "injection": null,
+  "kind": "confuser",
+  "recording": "2026-12-23-health-check-fail-4",
+  "rules": {
+    "alert-name": 0,
+    "cut-line": 1,
+    "drill-hooks": 3,
+    "holder-unit": 0,
+    "injector-pod": 0,
+    "mount-point": 0
+  },
+  "split": "held-out",
+  "synthetic": false
+}
