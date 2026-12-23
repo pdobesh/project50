@@ -90,7 +90,7 @@ The hash stays `cfg-3adcaebd08ee` through all three merges. With inputs that nam
 - 49: eleven cases recorded again, the freeze, the held-out run, and decision DF1. DF1 can switch field abstraction on by default; that changes the evidence text and so every recording of 50 (I).
 
 **Take now, without doing it twice**
-- In 50 alone: the ten stop reasons, the Cedar patterns, `gateway_policy_mode` (`suite.py` L307), rule 7, the documents of section 6.
+- In 50 alone: the ten stop reasons, the Cedar patterns, `gateway_policy_mode` (`suite.py` L307), rule 7, the documents of section 6. **Done 2026-12-23** except rule 7, which waits for the decision in section 7, step 1 (b). The line numbers in sections 2, 3 and 6 are from before that.
 - 47 at `852376d`. The next merge uses that commit as its base and brings only what is new. Tried from `ad8d37d` to `852376d`: 2 conflicts, both in documents where 50 keeps its side. (V)
 - But apply nothing from 50 before 48 is merged. 47 and 48 share the state `project47/bootstrap`, and a plan from 47's `bootstrap/` destroys the 16 resources of Brief 8 (47 PLAN, "Shared state with `project48`"). Proposal S1 there: until the handover `bootstrap/` is applied only from 48, `infra/` and `infra-agent/` only from 47. (V)
 

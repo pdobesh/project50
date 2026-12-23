@@ -4,10 +4,10 @@ How a version of the triage agent goes live, how it is taken back, and who may r
 Decisions V1 to V6 of PLAN.md are the reason for every rule here; Phase 6 is where this procedure is
 used for the first time (release 1.0.0).
 
-**Status on 2026-12-17.** `check` and `check --release` exist and are tested
+**Status on 2026-12-23.** `check` and `check --release` exist and are tested
 (`tools/release_agent.py`, `tools/tests/test_release_agent.py`). `package` and `verify` do **not**
-exist: they need Brief 7's package, Runtime and `infra-agent/`, which are not in this repository
-yet. Their sections below are specifications, marked *planned, Phase 6, needs Brief 7*. Section 9
+exist: they need Brief 7's package, Runtime and `infra-agent/`. Those exist in `project47` (which
+records that `live` serves version 3) but are not merged into this repository yet. Their sections below are specifications, marked *planned, Phase 6, needs Brief 7*. Section 9
 lists what Brief 7 has to settle before they can be written. The rehearsal record (section 8) is
 empty until the rehearsal has been done.
 
@@ -68,10 +68,10 @@ zip; `package` adds the fields about the evaluation. `check` reads these:
 | `config_hash` | `package` | The full SHA-256 of the evaluated configuration. `check` requires it to be the hash of the current tree. |
 | `results` | `package` | `evals/results/<config hash>/<label>-live.json`, the live result file the gate passed on. `check` requires exactly the live file of the current hash. |
 | `runtime_version` | the promotion pull request (step 7) | The Runtime version that this release was created as and that `live` serves. `check` requires `live_version` to equal it. |
-| `git_sha`, `git_dirty` | Brief 7 (`tools/package_agent.py`) | The commit the zip was built from; `git_dirty` must be false. |
-| `zip_sha256`, `zip_sha256_base64`, `zip_bytes` | Brief 7 | The zip; the base64 form is what S3 reports and what Terraform compares. |
+| `git_sha` | Brief 7 (`tools/package_agent.py`) | The commit the zip was built from. |
+| `zip_sha256`, `zip_sha256_base64` | Brief 7 | The zip; the base64 form is what S3 reports and what Terraform compares. |
 | `s3_key`, `s3_version_id` | Brief 7 (`publish` job) | Where the zip is. The bucket is never written down. |
-| `prompt_hash`, `tool_manifest_hash`, `model_id` | Brief 7 | Reported again by the Runtime in `{"mode": "info"}`. |
+| `prompt_hash`, `tool_manifest_hash`, `policy_hash`, `model_id` | Brief 7 | Reported again by the Runtime in `{"mode": "info"}`. |
 
 The exact list of Brief 7's fields is its to decide (section 9, questions 1 and 2).
 
@@ -186,6 +186,9 @@ happened.
 
 ## 9. Open questions for Brief 7
 
+*(2026-12-23: questions 1, 8 and 10 are answered, 2 is half answered; states and proofs in
+`docs/takeover.md`, section 4. The text below is of 2026-12-17.)*
+
 Brief 7 (`project47`, read on 2026-12-17, its tree is not final) already has most of the packaging.
 These names and facts decide how `package` and `verify` are written. They are listed so that the two
 briefs do not build the same thing twice or leave a step with no owner.
@@ -253,7 +256,7 @@ python tools/release_agent.py package --version X.Y.Z --release-json PATH [--zip
 | Argument | Meaning |
 |---|---|
 | `--version` | The version to release, `MAJOR.MINOR.PATCH`. Required. |
-| `--release-json` | The artifact `release-json` that Brief 7's `publish` job wrote (git SHA, zip hashes, S3 key and version ID, prompt hash, tool manifest hash, model ID, run ID). Required. |
+| `--release-json` | The artifact `release-json` that Brief 7's `publish` job wrote (git SHA, zip hashes, S3 key and version ID, prompt hash, tool manifest hash, policy hash, model ID, run ID). Required. |
 | `--zip` | Optional local copy of the zip; when given, its SHA-256 must equal `zip_sha256`. |
 | `--major` | Says the output schema or the tool contract changed (V6); the tool cannot see that. Without it a major bump is refused. |
 | `--dry-run` | Prints what would be written; writes nothing. |
@@ -278,7 +281,7 @@ one per line, and nothing is written. `2` wrong arguments or an unreadable input
 
 - Anything `check` refuses: uncommitted tracked files, a failing gate rule, no live run of the
   current hash, no `reference.json` on that hash.
-- A `git_dirty: true` artifact, an empty `s3_version_id`, or a missing field.
+- An artifact with an empty `s3_version_id` or a missing field.
 - A `git_sha` that is not an ancestor of `HEAD`, or whose config hash differs from the hash of the
   current tree (the zip must contain the configuration that was evaluated; only `release.json`,
   `CHANGELOG.md`, `reference.json` and files outside the config inputs may have changed since).

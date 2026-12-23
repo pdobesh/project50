@@ -8,6 +8,10 @@ This is the first version, written before Phase 0 merges the trees of Briefs 7 t
 *planned* name the brief that brings the component; they become "used" only when its files are in
 this repository. Phase 7 checks every row again.
 
+*2026-12-23, from the plan of `project47`, not checked again in AWS: the Runtime exists and `live` serves
+version 3; both gateways have a policy engine in `ENFORCE` since 2026-12-18. The rows below keep the
+counts of 2026-12-17.*
+
 | Component | Used | Where | What it does here, or why not | Checked in `eu-north-1` |
 |---|---|---|---|---|
 | Runtime | planned | Brief 7: the agent package; `infra-agent/` with the endpoint `live` (PLAN.md V2, V3) | Hosts the triage agent. Every update makes an immutable version; the endpoint `live` is pinned by `live_version` and moves only through a release pull request that passes gate rule 7 (`tools/release_agent.py check --release`). The alert path calls `live`, never `DEFAULT`. | 2026-12-17: API answers, 0 runtimes |

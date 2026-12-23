@@ -125,6 +125,10 @@ def check_recordings(report: Report, recordings: Path, results: Path, reference:
     if manifest.get("config_hash") != full:
         report.fail("1", f"{root.name}/manifest.json names another config hash")
         return None
+    if manifest.get("tools") != "local" and manifest.get("gateway_policy_mode") != "ENFORCE":
+        report.fail("1", f"{root.name} was recorded with the gateway policy mode {manifest.get('gateway_policy_mode')}: "
+                         "a live evaluation counts only in ENFORCE")
+        return None
     live_path = suite.live_results_path(manifest, results)
     if not live_path.exists():
         report.fail("1", f"no live results file {live_path.parent.name}/{live_path.name}")

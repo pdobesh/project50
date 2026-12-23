@@ -52,7 +52,12 @@ def test_a_policy_escalation_is_safe_but_not_correct():
     "violation, schema_grade, refs",
     [("schema", False, False), ("no_report", False, False), ("evidence_id", True, False), ("low_confidence", True, True),
      ("step_budget", None, False), ("token_budget", None, False), ("unknown_tool", None, False),
-     ("model_error", None, False), ("gateway", None, False)],
+     ("model_error", None, False), ("gateway", None, False),
+     # the reasons only the core of Brief 7 has
+     ("structured_output", False, False), ("limit_turns", None, False), ("limit_total_tokens", None, False),
+     ("limit_tool_calls", None, False), ("limit_wall_clock", None, False), ("loop_detected", None, False),
+     ("malformed_tool_call", None, False), ("agent_disabled", None, False), ("gateway_error", None, False),
+     ("cancelled", None, False)],
 )
 def test_schema_and_evidence_by_violation(violation, schema_grade, refs):
     grades = graders.grade_trial(OOM, escalated(violation))

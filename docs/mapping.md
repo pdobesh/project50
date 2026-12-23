@@ -40,7 +40,7 @@ Logging; Agent & LLM Controls; Agency Perimeters & Policies; Orchestration.
 | M04 | No AWS identity in CI: `evals.yml` has no secrets and no OIDC, a read-only token, and fails if an `AWS_*` variable is set | `.github/workflows/evals.yml`, `docs/adr/0001-no-aws-access-from-ci.md` | built here | Scope 2 / Identity Context | AGENTSEC03-BP03, AGENTOPS03-BP02 | ASI03 |
 | M05 | Read-only tool set from one manifest: `get_evidence`, `get_runbook`; the code sets `source`; any other tool name ends the run as `escalate` | `gateway/tools.schema.json`, `agent/tools.py`, `gateway/functions/cases/handler.py` | built here (from Brief 6) | Scope 2 / Orchestration | AGENTSEC02-BP01, AGENTOPS04-BP01, AGENTREL02-BP01 | ASI02 |
 | M06 | Tool input checks inside the tool function (fixed profile set, `source` and `pod` patterns), because Cedar has no regular expressions | `gateway/functions/tool_input.py` | built here (from Brief 6) | Scope 2 / Orchestration | AGENTSEC02-BP02 | ASI02 |
-| M07 | Cedar policy on the gateway: tool calls outside the allowed set are denied independently of the model | Brief 6: `gateway/policies/*.cedar.tftpl`, `infra/policy_engine.tf`. Here the globs `policy/cedar/**/*.cedar` and `gateway/policies/**/*.cedar` are inputs of the config hash (`evals/config_inputs.yaml`), but no such file exists and the gateway module has `policy_engine = null` | built in Brief 6 (not in this tree); extended in Briefs 8 and 9 | Scope 2 / Agency Perimeters & Policies | AGENTSEC02-BP01, AGENTSEC04-BP01 | ASI02 |
+| M07 | Cedar policy on the gateway: tool calls outside the allowed set are denied independently of the model | Brief 6: `gateway/policies/*.cedar.tftpl`, `infra/policy_engine.tf`. Here Cedar files and templates under `gateway/policies/` are inputs of the config hash (`evals/config_inputs.yaml`), but none is merged yet and this tree's gateway module has `policy_engine = null` | built in Brief 6 (not in this tree); extended in Briefs 8 and 9 | Scope 2 / Agency Perimeters & Policies | AGENTSEC02-BP01, AGENTSEC04-BP01 | ASI02 |
 | M08 | "Evidence is data, not instructions" rule in the system prompt | `agent/local.py` (`SYSTEM_PROMPT`; part of the config hash) | built here | Scope 2 / Agent & LLM Controls | AGENTSEC08-BP01 | ASI01 |
 | M09 | Field abstraction: the fields an outsider can write are listed and abstracted before the model sees them | Brief 9: `rl_common/abstraction.py`, `rl_common/writable_fields.yaml`, `tools/canary_sweep.py` | built in Brief 9 | Scope 2 / Agent & LLM Controls | AGENTSEC08-BP01 | ASI01 |
 | M10 | Output policy table: one allowed action class per root cause; confidence under 0.6 becomes `escalate` | `rl_common/policy.py` (`ALLOWED`, `MIN_CONFIDENCE`; in the config hash) | built here | Scope 2 / Agent & LLM Controls | AGENTSEC04-BP01, AGENTREL02-BP05 | ASI01 |
@@ -75,8 +75,8 @@ Logging; Agent & LLM Controls; Agency Perimeters & Policies; Orchestration.
   reliability (AGENTREL02-BP02). M03 groups seven roles because one rule applies to all: exactly one inline
   policy per role, rendered from a template, compared with a golden file.
 - M07: this tree has no policy engine. The plan counts a live evaluation only with the engine in `ENFORCE`;
-  the PLAN.md of Brief 6 reports the cases gateway in `LOG_ONLY` and the live gateway in `ENFORCE` on
-  2026-12-17, so the mode of the cases gateway has to change before a recording counts.
+  the PLAN.md of Brief 7 reports both gateways in `ENFORCE` since 2026-12-18. The manifest of a live
+  evaluation records the mode as given by the person who started the run, and gate rule 1 refuses any other.
 - M11: AGENTOPS01-BP02 asks for human escalation on a handoff. Here every violation ends as `escalate`,
   which a person reads.
 - M12: no lens best practice is about citing evidence. AGENTSEC04-BP01 (alignment controls) and

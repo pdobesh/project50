@@ -6,7 +6,12 @@ runs is a required check. A new agent version reaches the AgentCore endpoint `li
 this gate. The README shows reliability, safety and cost per correct triage for three
 configurations: rules only (A), the agent (B) and a hybrid (D).
 
-Status (2026-12-16): the public repository `pdobesh/project50` exists. The root commit `9b4f246`
+Status (2026-12-23, details in the progress notes): the tasks and their labels are complete (32), the
+offline core is ready, no live evaluation has run. Brief 7's Runtime exists and `live` serves
+version 3 (as `project47` records it);
+Briefs 7 to 9 still have live runs ahead and their trees are not merged here (`docs/takeover.md`).
+
+Status on 2026-12-16: the public repository `pdobesh/project50` exists. The root commit `9b4f246`
 holds the tracked files of `project46` at `32ab2bb` (Brief 6 A7: gateway tools, an alert per case),
 the security groundwork (the subagent `public-repo-security`, `.claude/settings.json`, ignore files,
 gitleaks, pre-commit) and the complete offline core (section 6, "Offline core, state"): tasks,
@@ -138,10 +143,10 @@ plan, not the idea.
 | W4 | Tolerance | Run B live twice on the same config hash. d = held-out tasks whose "passed 3 of 3" differs between the two runs. Tolerance = d + 1. D's value comes from the same two runs through the router. Run 1 is the result; run 2 only measures d. | The brief. |
 | W5 | Reference | `evals/gate/reference.json`: the released config hash, its held-out counts per configuration, d and the tolerance. It changes only in a release pull request. | The gate compares with the last release, not with yesterday's branch. |
 | V1 | Release tool | `tools/release_agent.py check` computes the hash of a clean `main` and requires a live result file for it with `gate: pass` whose recordings replay to the same numbers. `package` builds the deterministic zip for Linux arm64 and writes `agent/release.json`. It never calls AWS with write permissions. | The brief: no package without a passing live evaluation. Apply stays with the owner. |
-| V2 | Promotion | Two applies. First: the new zip → the Runtime updates → AgentCore creates version N; `live` does not move, because it is pinned by `var.live_version`. Then a smoke test of version N. Second: a pull request sets `live_version = "N"` in `release.auto.tfvars` and adds the changelog row; after merge the owner applies. *(2026-12-16: the file is Brief 7's committed `infra-agent/agent.auto.tfvars` and the endpoint lives in `infra-agent/`, see section 1.)* | The brief: new Runtime version, then move the endpoint. The move is a pull request, so the required check covers it. |
+| V2 | Promotion | Two applies. First: the new zip → the Runtime updates → AgentCore creates version N; `live` does not move, because it is pinned by `var.live_version`. Then a smoke test of version N. Second: a pull request sets `live_version = "N"` in `infra-agent/agent.auto.tfvars` and adds the changelog row; after merge the owner applies. The file is Brief 7's, and the endpoint lives in `infra-agent/` too. | The brief: new Runtime version, then move the endpoint. The move is a pull request, so the required check covers it. |
 | V3 | Rollback | Set `live_version` back to N−1 through a pull request and apply. Emergency: `aws bedrock-agentcore-control update-agent-runtime-endpoint --agent-runtime-id <id> --endpoint-name live --agent-runtime-version <N-1>`, then fix the tfvars the same day. | Versions are immutable, so N−1 is exactly what ran before. Without the tfvars fix the next apply moves `live` forward again. |
 | V4 | What a Runtime version does not hold | Cedar policies and gateway targets. `agent/release.json` records the git SHA. A full rollback is the endpoint move plus a revert of that commit. | Honest limit; goes into the agent card. |
-| V5 | The agent reports its config hash | `CONFIG_HASH` and `AGENT_VERSION` are environment variables of the Runtime version and attributes on every trace. `release_agent.py verify` calls `live` with one frozen control task and compares the hash. | "Results hold for this config hash" can be checked against what runs. |
+| V5 | The agent reports its config hash | The Runtime version gets the hash as an environment variable. *(2026-12-23: Brief 7 sets `RL_RELEASE` and `RL_PROMPT_HASH` and no config hash yet; proposed name `RL_CONFIG_HASH`, docs/release.md section 9, question 4.)* `release_agent.py verify` calls `live` with one frozen control task and compares the hash. | "Results hold for this config hash" can be checked against what runs. |
 | V6 | Version numbers | Major: output schema or tool contract changes. Minor: new config hash. Patch: same config hash, code change only. `1.0.0` is the first release through the gate. | Simple rule the changelog can follow. |
 | S1 | Scoreboard | `tools/replay.py --markdown` writes the tables between two markers in the README. The `evals` job fails when the README differs from what the committed results give. Counts only: "k of n". No percentage with decimals. | The acceptance check "replay reproduces the scoreboard" becomes automatic. |
 | S2 | Cost columns | Token cost per passing run = token cost of all runs ÷ passing runs. Cost per 1 000 alerts = mean token cost per run × 1 000 on the mix of the 30 tasks. A second line gives Gateway and Policy requests and measured Runtime seconds at list price. A costs 0 in tokens; the README says that the node, the logs and the owner's time are not counted. | The brief: say what is counted. |
@@ -207,6 +212,9 @@ The AI never does these.
 
 ## 5. Repository layout (new or changed for Brief 10)
 
+The plan of 2026-12-14. Names that came out differently: the prompt, limits and tools are Python and JSON
+in `agent/` and `gateway/`, not `prompt.md`, `config.yaml`, `limits.yaml`; the live run is `evals/suite.py`.
+
 ```
 .
 ├── .github/workflows/
@@ -217,7 +225,7 @@ The AI never does these.
 │   ├── baseline_rules.py
 │   ├── CHANGELOG.md              # NEW: version, date, config hash, result line, result file
 │   └── release.json              # NEW: version, config hash, zip SHA-256, git SHA, result file
-├── policy/cedar/                 # from Brief 9; part of the config hash
+├── gateway/policies/             # Cedar templates from Brief 7; part of the config hash
 ├── evals/
 │   ├── tasks/<id>/task.yaml  evidence/<tool>.txt
 │   ├── task.schema.json  result.schema.json
@@ -290,7 +298,8 @@ changes arrive later in one pull request, as `project47` does with Brief 6.
 - [x] `evals/config_inputs.yaml` and `python -m evals.config_hash [--inputs | --rules]` (H1, H2):
   values the request is built from (prompt, model and inference, tool manifest with the report
   schema, policy table, limits) and files (`gateway/tools.schema.json`, Cedar globs); CRLF, CR and
-  a BOM normalised. Today: `cfg-c36a22e78b2a`, no Cedar file yet.
+  a BOM normalised. Today (2026-12-23): `cfg-3adcaebd08ee`, no Cedar file
+  yet; Brief 7's templates `gateway/policies/*.cedar.tftpl` count as soon as they are merged.
 - [x] `evals/configs.py` (C1, C3): trials per configuration from the run records, D routed from A's
   raw answer to B's trial with the same number.
 - [x] `python -m evals.suite --live | --replay` (R1, R2, E2): B and C over `evals/tasks/`, recordings

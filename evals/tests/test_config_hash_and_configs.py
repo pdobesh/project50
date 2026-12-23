@@ -69,6 +69,15 @@ def test_a_cedar_file_is_part_of_the_hash(tmp_path):
     assert ch.config_hash(root=root) != before
 
 
+def test_a_cedar_template_is_part_of_the_hash(tmp_path):
+    root = _tree(tmp_path, "\n")
+    before = ch.config_hash(root=root)
+    template = root / "gateway" / "policies" / "cases_get_evidence.cedar.tftpl"
+    template.parent.mkdir(parents=True)
+    template.write_text("permit (principal, action, resource == ${gateway_arn});\n", encoding="utf-8")
+    assert ch.config_hash(root=root) != before
+
+
 def test_files_outside_the_inputs_do_not_change_the_hash(tmp_path):
     root = _tree(tmp_path, "\n")
     before = ch.config_hash(root=root)
