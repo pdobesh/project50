@@ -303,10 +303,18 @@ def test_half_a_line_next_to_a_cut_goes():
         ("lab-1234567890.eu-north-1.elb.amazonaws.com", ["an AWS host name"]),
         ("lab.abcdef.eu-north-1.rds.amazonaws.com:5432", ["an AWS host name"]),
         ("from ec2-203-0-113-7.eu-north-1.compute.amazonaws.com", ["an EC2 host name"]),
+        ("ip-10-0-1-23 Ready control-plane", ["an EC2 host name"]),
+        ("lab-ip-10-0-1-23", ["an EC2 host name"]),
+        ("node lab.eu-north-1.compute.internal", ["an EC2 host name"]),
         ("client 203.0.113.7.", ["an IP address"]),
         ("client 2001:db8::7", ["an IPv6 address"]),
         ("client 2001:db8:0:1:2:3:4:5", ["an IPv6 address"]),
         ("addr:2001:db8::7", ["an IPv6 address"]),
+        ("inet6 fe80::4ff:fe12:3456/64", ["an IPv6 address"]),
+        ("inet6 fd00:ec2::254", ["an IPv6 address"]),
+        ("link/ether 02:00:5e:10:00:01 brd", ["a MAC address"]),
+        ("open /home/jane/.kube/config", ["a home directory"]),
+        ("open C:/Users/jane/notes", ["a home directory"]),
         # What a recording holds and nobody has to hide.
         ("image app@sha256:" + "a" * 26 + "111122223333" + "b" * 26, []),
         ("/var/lib/kubelet/pods/0a1b2c3d-0a1b-4c2d-8e3f-111122223333/volumes", []),
@@ -315,6 +323,8 @@ def test_half_a_line_next_to_a_cut_goes():
         ("wait for ssm.eu-north-1.amazonaws.com", []),
         ("at 2026-12-23T07:28:09.123456789Z listening on 0.0.0.0:8080 and [::1]:8080, 127.0.0.1", []),
         ("size 963072820 inode 12345678901", []),
+        ("pod app-55d66d5657-9xk2p up 10:20:30, ip-masq-agent, std::fmt, 253:0 8:16", []),
+        ("GET /homepage, 3 users, /usr/home", []),
     ],
 )
 def test_what_counts_as_unredacted(line, what):
