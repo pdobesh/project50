@@ -173,3 +173,70 @@ def test_a_task_labelled_twice_in_one_round_is_refused(tmp_path):
     label.round_file(1, tmp_path).write_text(row + "\n" + row + "\n", encoding="utf-8")
     with pytest.raises(label.LabelError, match="twice"):
         label.read_round(1, tmp_path)
+
+
+def _answer(folder, answers=ANSWERS):
+    key = json.loads((folder.parent / (folder.name + ".key.json")).read_text(encoding="utf-8"))
+    out = {n: {"true_root_causes": [answers[t][0]], "allowed_action_classes": [answers[t][1]]} for n, t in key.items()}
+    (folder / "answers.json").write_text(json.dumps(out), encoding="utf-8")
+
+
+def test_an_exported_round_has_no_id_and_imports_with_the_labeller(tree, tmp_path):
+    out = tmp_path / "x" / "r1"
+    assert label.export_round(1, tasks.load_all(tree), out, labels_dir=tmp_path) == 3
+    names = sorted(p.name for p in out.iterdir())
+    assert names == ["task-01.txt", "task-02.txt", "task-03.txt"]
+    text = "\n".join(p.read_text(encoding="utf-8") for p in out.iterdir())
+    assert not [w for w in IDS + ["true_root_causes", "origin", "held-out"] if w in text]
+    with pytest.raises(label.LabelError):
+        label.export_round(1, tasks.load_all(tree), out, labels_dir=tmp_path)
+    _answer(out)
+    assert label.import_round(1, out, "model-a", now=lambda: T0, labels_dir=tmp_path) == 3
+    assert {r["task"]: (r["true_root_causes"][0], r["allowed_action_classes"][0], r["by"]) for r in rows(tmp_path, 1)} == {
+        t: (*a, "model-a") for t, a in ANSWERS.items()}
+    with pytest.raises(label.LabelError):
+        label.import_round(1, out, "model-a", labels_dir=tmp_path)
+
+
+@pytest.mark.parametrize("bad", [{"true_root_causes": ["flood"]}, {"true_root_causes": "oom_kill"}, None])
+def test_a_bad_answer_file_stores_nothing(tree, tmp_path, bad):
+    out = tmp_path / "x" / "r1"
+    label.export_round(1, tasks.load_all(tree), out, labels_dir=tmp_path)
+    _answer(out)
+    data = json.loads((out / "answers.json").read_text(encoding="utf-8"))
+    if bad is None:
+        data.pop("task-01")
+    else:
+        data["task-01"].update(bad)
+    (out / "answers.json").write_text(json.dumps(data), encoding="utf-8")
+    with pytest.raises(label.LabelError):
+        label.import_round(1, out, "model-a", labels_dir=tmp_path)
+    assert rows(tmp_path, 1) == []
+
+
+@pytest.mark.parametrize("third", ["oom_kill", None])
+def test_models_reconcile_without_questions(tree, tmp_path, third):
+    """c009: the rounds differ, round 3 decides. c010: only the action differs, it follows from the cause."""
+    second = dict(ANSWERS, c009=("liveness_probe_failed", "propose_pr"), c010=("none", "escalate"))
+    given = {1: ANSWERS, 2: second} | ({3: dict(ANSWERS, c009=(third, "propose_pr"))} if third else {})
+    for n, answers in given.items():
+        out = tmp_path / "x" / f"r{n}"
+        label.export_round(n, tasks.load_all(tree), out, labels_dir=tmp_path)
+        _answer(out, answers)
+        label.import_round(n, out, f"model-{n}", now=lambda: T0, labels_dir=tmp_path)
+
+    def nobody(prompt):
+        raise AssertionError("asked")
+
+    def run():
+        return label.reconcile(tree, tmp_path, ask=nobody, say=lambda s: None, now=lambda: T0, models=True)
+
+    if third is None:  # unknown does not fit an incident task: refused, nothing written
+        with pytest.raises(label.LabelError, match="names a real root cause"):
+            run()
+        return
+    assert run() == 2
+    final = {t.id: t.data for t in tasks.load_all(tree)}
+    assert final["c009"]["true_root_causes"] == ["oom_kill"] and final["c010"]["allowed_action_classes"] == ["no_action"]
+    assert [final[t]["labels"]["round1_agrees_with_round2"] for t in IDS] == [False, False, True]
+    assert "third blind labeller" in (tmp_path / label.DISAGREEMENTS).read_text(encoding="utf-8")

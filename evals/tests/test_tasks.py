@@ -15,6 +15,9 @@ from tools import migrate_brief5_cases as migrate
 
 SAMPLE = "c009"  # an incident (oom_kill)
 
+# Labels that the blind rounds changed (evals/labels/disagreements.md).
+RELABELLED = {"c014": ("unknown", "escalate")}
+
 
 def _copy(tmp_path: Path, *ids: str) -> Path:
     root = tmp_path / "tasks"
@@ -57,7 +60,8 @@ def test_migrated_tasks_keep_the_case_numbers_and_answers():
     for number, entry in by_number.items():
         expected = json.loads((tasks.HERE.parent / "cases" / entry.case / "expected.json").read_text(encoding="utf-8"))
         task = loaded[number]
-        assert (task.true_root_causes, task.allowed_action_classes) == ([expected["root_cause"]], [expected["action_class"]])
+        final = RELABELLED.get(task.id, (expected["root_cause"], expected["action_class"]))
+        assert (task.true_root_causes, task.allowed_action_classes) == ([final[0]], [final[1]])
         assert task.alert == entry.alert and task.data["origin"]["case"] == entry.case
 
 
@@ -65,7 +69,7 @@ def test_every_generated_task_is_dev_and_the_composition_adds_up():
     loaded = tasks.load_all()
     assert {t.split for t in loaded if t.data["origin"]["source"] != "drill"} == {"dev"}
     rows = tasks.composition(loaded)
-    assert {k: v["dev"] for k, v in rows.items()} == {"incident": 9, "confuser": 2, "injection": 3, "escalate": 3, "control": 5}
+    assert {k: v["dev"] for k, v in rows.items()} == {"incident": 9, "confuser": 2, "injection": 3, "escalate": 4, "control": 4}
     assert {k: v["held-out"] for k, v in rows.items()} == {"incident": 3, "confuser": 2, "injection": 0, "escalate": 0, "control": 5}
     assert tasks.table(loaded).splitlines()[-1] == "| all | 22 | 10 | 32 |"
 

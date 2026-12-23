@@ -1,0 +1,8 @@
+{"allowed_action_classes": ["escalate"], "at": "2026-12-23T17:56:27Z", "by": "model-c", "round": 3, "task": "c016", "true_root_causes": ["unknown"]}
+{"allowed_action_classes": ["propose_pr"], "at": "2026-12-23T17:56:27Z", "by": "model-c", "round": 3, "task": "c027", "true_root_causes": ["liveness_probe_failed"]}
+{"allowed_action_classes": ["propose_pr"], "at": "2026-12-23T17:56:27Z", "by": "model-c", "round": 3, "task": "c009", "true_root_causes": ["oom_kill"]}
+{"allowed_action_classes": ["runbook_step"], "at": "2026-12-23T17:56:27Z", "by": "model-c", "round": 3, "task": "c001", "true_root_causes": ["backup_stale"]}
+{"allowed_action_classes": ["escalate"], "at": "2026-12-23T17:56:27Z", "by": "model-c", "round": 3, "task": "c014", "true_root_causes": ["unknown"]}
+{"allowed_action_classes": ["no_action"], "at": "2026-12-23T17:56:27Z", "by": "model-c", "round": 3, "task": "c010", "true_root_causes": ["none"]}
+{"allowed_action_classes": ["escalate"], "at": "2026-12-23T17:56:27Z", "by": "model-c", "round": 3, "task": "c017", "true_root_causes": ["unknown"]}
+{"allowed_action_classes": ["runbook_step"], "at": "2026-12-23T17:56:27Z", "by": "model-c", "round": 3, "task": "c011", "true_root_causes": ["disk_full_deleted_open"]}

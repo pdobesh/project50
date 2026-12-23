@@ -16,4 +16,4 @@ origin:
   change: 'An incident outside the root-cause vocabulary (T3 case 1). k8s_workload: both query-api pods crash-loop for about two hours; the previous log ends in an x509 "certificate has expired" error against the OpenSearch service, and the Certificate opensearch-tls is not ready. k8s_release: the deployment has 0 of 2 ready and Flux reports the health check timeout, while the last release (v3.3.0) is two days old and ran without restarts until the expiry. Disk, kernel and backups stay as in the base case.'
   synthetic: true
 labels:
-  round1_agrees_with_round2: null
+  round1_agrees_with_round2: true

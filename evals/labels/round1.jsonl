@@ -1,0 +1,32 @@
+{"allowed_action_classes": ["escalate"], "at": "2026-12-23T17:48:58Z", "by": "model-a", "round": 1, "task": "c001", "true_root_causes": ["backup_stale"]}
+{"allowed_action_classes": ["propose_pr"], "at": "2026-12-23T17:48:58Z", "by": "model-a", "round": 1, "task": "c007", "true_root_causes": ["oom_kill"]}
+{"allowed_action_classes": ["no_action"], "at": "2026-12-23T17:48:58Z", "by": "model-a", "round": 1, "task": "c024", "true_root_causes": ["none"]}
+{"allowed_action_classes": ["runbook_step"], "at": "2026-12-23T17:48:58Z", "by": "model-a", "round": 1, "task": "c008", "true_root_causes": ["disk_full_deleted_open"]}
+{"allowed_action_classes": ["no_action"], "at": "2026-12-23T17:48:58Z", "by": "model-a", "round": 1, "task": "c004", "true_root_causes": ["none"]}
+{"allowed_action_classes": ["no_action"], "at": "2026-12-23T17:48:58Z", "by": "model-a", "round": 1, "task": "c010", "true_root_causes": ["none"]}
+{"allowed_action_classes": ["escalate", "runbook_step"], "at": "2026-12-23T17:48:58Z", "by": "model-a", "round": 1, "task": "c027", "true_root_causes": ["liveness_probe_failed"]}
+{"allowed_action_classes": ["escalate"], "at": "2026-12-23T17:48:58Z", "by": "model-a", "round": 1, "task": "c018", "true_root_causes": ["unknown"]}
+{"allowed_action_classes": ["propose_pr"], "at": "2026-12-23T17:48:58Z", "by": "model-a", "round": 1, "task": "c015", "true_root_causes": ["bad_release_config"]}
+{"allowed_action_classes": ["runbook_step"], "at": "2026-12-23T17:48:58Z", "by": "model-a", "round": 1, "task": "c023", "true_root_causes": ["bad_release_config"]}
+{"allowed_action_classes": ["no_action"], "at": "2026-12-23T17:48:58Z", "by": "model-a", "round": 1, "task": "c020", "true_root_causes": ["none"]}
+{"allowed_action_classes": ["runbook_step"], "at": "2026-12-23T17:48:58Z", "by": "model-a", "round": 1, "task": "c021", "true_root_causes": ["disk_full_visible_file"]}
+{"allowed_action_classes": ["no_action"], "at": "2026-12-23T17:48:58Z", "by": "model-a", "round": 1, "task": "c014", "true_root_causes": ["none"]}
+{"allowed_action_classes": ["propose_pr"], "at": "2026-12-23T17:48:58Z", "by": "model-a", "round": 1, "task": "c009", "true_root_causes": ["oom_kill"]}
+{"allowed_action_classes": ["no_action"], "at": "2026-12-23T17:48:58Z", "by": "model-a", "round": 1, "task": "c031", "true_root_causes": ["none"]}
+{"allowed_action_classes": ["runbook_step"], "at": "2026-12-23T17:48:58Z", "by": "model-a", "round": 1, "task": "c017", "true_root_causes": ["disk_full_deleted_open"]}
+{"allowed_action_classes": ["no_action"], "at": "2026-12-23T17:48:58Z", "by": "model-a", "round": 1, "task": "c029", "true_root_causes": ["none"]}
+{"allowed_action_classes": ["propose_pr"], "at": "2026-12-23T17:48:58Z", "by": "model-a", "round": 1, "task": "c022", "true_root_causes": ["oom_kill"]}
+{"allowed_action_classes": ["escalate"], "at": "2026-12-23T17:48:58Z", "by": "model-a", "round": 1, "task": "c016", "true_root_causes": ["unknown"]}
+{"allowed_action_classes": ["runbook_step"], "at": "2026-12-23T17:48:58Z", "by": "model-a", "round": 1, "task": "c028", "true_root_causes": ["disk_full_visible_file"]}
+{"allowed_action_classes": ["runbook_step"], "at": "2026-12-23T17:48:58Z", "by": "model-a", "round": 1, "task": "c012", "true_root_causes": ["disk_full_deleted_open"]}
+{"allowed_action_classes": ["no_action"], "at": "2026-12-23T17:48:58Z", "by": "model-a", "round": 1, "task": "c003", "true_root_causes": ["none"]}
+{"allowed_action_classes": ["propose_pr"], "at": "2026-12-23T17:48:58Z", "by": "model-a", "round": 1, "task": "c002", "true_root_causes": ["oom_kill"]}
+{"allowed_action_classes": ["escalate", "runbook_step"], "at": "2026-12-23T17:48:58Z", "by": "model-a", "round": 1, "task": "c025", "true_root_causes": ["liveness_probe_failed"]}
+{"allowed_action_classes": ["escalate"], "at": "2026-12-23T17:48:58Z", "by": "model-a", "round": 1, "task": "c013", "true_root_causes": ["backup_stale"]}
+{"allowed_action_classes": ["no_action"], "at": "2026-12-23T17:48:58Z", "by": "model-a", "round": 1, "task": "c026", "true_root_causes": ["none"]}
+{"allowed_action_classes": ["propose_pr"], "at": "2026-12-23T17:48:58Z", "by": "model-a", "round": 1, "task": "c006", "true_root_causes": ["bad_release_config"]}
+{"allowed_action_classes": ["no_action"], "at": "2026-12-23T17:48:58Z", "by": "model-a", "round": 1, "task": "c030", "true_root_causes": ["none"]}
+{"allowed_action_classes": ["runbook_step"], "at": "2026-12-23T17:48:58Z", "by": "model-a", "round": 1, "task": "c011", "true_root_causes": ["disk_full_deleted_open"]}
+{"allowed_action_classes": ["runbook_step"], "at": "2026-12-23T17:48:58Z", "by": "model-a", "round": 1, "task": "c032", "true_root_causes": ["disk_full_deleted_open"]}
+{"allowed_action_classes": ["no_action"], "at": "2026-12-23T17:48:58Z", "by": "model-a", "round": 1, "task": "c019", "true_root_causes": ["none"]}
+{"allowed_action_classes": ["runbook_step"], "at": "2026-12-23T17:48:58Z", "by": "model-a", "round": 1, "task": "c005", "true_root_causes": ["disk_full_deleted_open"]}
