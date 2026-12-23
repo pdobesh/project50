@@ -48,6 +48,17 @@ paths = [
   '''(^|/)requirements[^/]*\.txt$''',
 ]
 
+# The rule above skips a number after "-", "_" or ".", because the last group of a UUID can be 12
+# digits. A bucket or role name puts the account ID in the same place, but after a word: a group with a
+# letter that no hexadecimal number has.
+[[rules]]
+id = "aws-account-id-in-name"
+description = "AWS account ID inside a name, for example <bucket>-<account ID>-<region>"
+regex = '''[0-9A-Za-z]*[g-zG-Z][0-9A-Za-z]*[_.-]([0-9]{12})(?:$|[^0-9A-Za-z])'''
+secretGroup = 1
+[rules.allowlist]
+regexes = ['''^(111122223333|123456789012|444455556666)$''']
+
 [[rules]]
 id = "personal-email"
 description = "E-mail address other than a GitHub noreply or example address"
