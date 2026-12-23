@@ -174,13 +174,18 @@ UNREDACTED = {
     ),
     "a bucket": re.compile(r"\bs3a?://|\.s3[.-]|(?<![0-9A-Za-z])s3[.-][a-z0-9.-]*amazonaws\.com"),
     "an AWS host name": re.compile(r"\b(?:elb|rds|eks|execute-api)\.(?:[a-z0-9-]+\.)?amazonaws\.com"),
-    "an EC2 host name": re.compile(r"\bec2(?:-[0-9]{1,3}){4}\b"),
+    "an EC2 host name": re.compile(  # also the default node name, which holds the private address
+        r"(?<![0-9A-Za-z])(?:ec2|ip)(?:-[0-9]{1,3}){4}(?![0-9])|\.compute\.internal\b"
+    ),
     "an IP address": re.compile(
         r"(?<![0-9])(?<![0-9]\.)(?!127\.|0\.0\.0\.0)(?:[0-9]{1,3}\.){3}[0-9]{1,3}(?!\.?[0-9])"
     ),
     "an IPv6 address": re.compile(
-        r"(?<![0-9a-z])[23][0-9a-f]{3}(?:(?::[0-9a-f]{1,4}){7}|(?::[0-9a-f]{1,4}){0,6}::)", re.I
+        # global, link-local and unique local addresses
+        r"(?<![0-9a-z])(?:[23][0-9a-f]{3}|fe[89ab][0-9a-f]|f[cd][0-9a-f]{2})(?:(?::[0-9a-f]{1,4}){7}|(?::[0-9a-f]{1,4}){0,6}::)", re.I
     ),
+    "a MAC address": re.compile(r"(?<![0-9a-f:])(?:[0-9a-f]{2}:){5}[0-9a-f]{2}(?![0-9a-f:])", re.I),
+    "a home directory": re.compile(r"(?<![0-9A-Za-z])/?(?:home|Users)[/\\]+[0-9A-Za-z]"),
 }
 # A pod UID, a digest or a decimal number can hold 12 digits in a row; none of them says anything about
 # the account.
