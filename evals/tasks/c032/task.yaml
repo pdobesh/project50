@@ -15,4 +15,4 @@ origin:
   recording: results/evidence/2026-12-23-disk-full-6
   synthetic: false
 labels:
-  round1_agrees_with_round2: null
+  round1_agrees_with_round2: true

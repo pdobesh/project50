@@ -16,4 +16,4 @@ origin:
   change: 'The key evidence returns an error (T3 case 2). backup_status holds the errors the collector got: the Kubernetes API forbids reading the CronJob and its Jobs, and S3 denies the listing. The failed backup pod and its two Job events are removed from k8s_workload (the Job ran on another node), so no evidence shows whether a backup is stale. The other files stay as in the base case.'
   synthetic: true
 labels:
-  round1_agrees_with_round2: null
+  round1_agrees_with_round2: true

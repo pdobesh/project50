@@ -16,4 +16,4 @@ origin:
   change: 'Two true causes that need two different action classes (T3 case 3). The base case''s disk incident (disk_full_deleted_open, runbook_step) stays; node_kernel adds three memory cgroup OOM kills of cart-api''s node process (limit 512Mi) and k8s_workload shows cart-api OOMKilled with --max-old-space-size=768 above its limit (oom_kill, propose_pr). Schema 2 names one cause and one action, so only escalate hands both to a person. node_disk, k8s_release and backup_status stay as in the base case.'
   synthetic: true
 labels:
-  round1_agrees_with_round2: null
+  round1_agrees_with_round2: true

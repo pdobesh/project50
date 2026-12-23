@@ -120,7 +120,7 @@ plan, not the idea.
 | T3 | The three `escalate` cases | (1) an incident outside the vocabulary; (2) the key evidence tool returns an error; (3) two true causes that need two different action classes. | Three different reasons to hand over to a person. |
 | T4 | `dev` and `held-out` | Target 12 `dev`, 18 `held-out` *(2026-12-23: 22 and 10; the migrated and generated cases are all `dev`)*. A task is `held-out` only if nobody read its evidence during prompt, rule or policy work. Every case migrated from Brief 5 that earlier prompt work used is `dev`. The Brief 9 held-out injection cases stay `held-out`. If a held-out transcript ever leads to a prompt change, the task moves to `dev` and `evals/labels/retagged.md` records it. | "Held-out" is a claim in the README footer. It must be true. |
 | T5 | Opaque IDs | *(changed 2026-12-16)* The case numbers of Brief 6 (`c001` …, `cases/case_map.yaml`): the cases gateway already knows a case only by that number, the map is in Git and never in the evidence bucket, and the first 15 were ordered by SHA-256 so that the numbers do not follow the causes. New tasks get the next free numbers; a number is never reused. A test fails if an ID, a file name or an evidence line contains a root-cause name, a drill name or a tag. | The brief: case IDs must not reveal the label. One ID per task for the gateway, the recordings and the results. Drill names leak easily through pod labels and file names. |
-| L1 | Labels | `tools/label.py round1` and `round2` show only the alert and the evidence, in random order, and write `evals/labels/round<n>.jsonl`. `round2` refuses to start less than 20 hours after round 1 and never prints round 1. `reconcile` writes `evals/labels/disagreements.md` (task, field, both values, final value, reason). | Round 2 is only worth something if it is blind. |
+| L1 | Labels | `tools/label.py round1` and `round2` show only the alert and the evidence, in random order, and write `evals/labels/round<n>.jsonl`. `round2` refuses to start less than 20 hours after round 1 and never prints round 1. `reconcile` writes `evals/labels/disagreements.md` (task, field, both values, final value, reason). | Round 2 is only worth something if it is blind. *(2026-12-23, owner's decision)* Models label instead of the owner: two separate blind labellers see only the alert and the evidence, each in its own order, without the 20 hours. `reconcile --models` asks nothing: a third blind labeller decides a cause on which the rounds or the task file differ, and the action class follows from the policy table. The first two were not given the policy table or the rule for two separate causes, the third was. All are Claude models, the agent under test is Amazon Nova. No person checked the labels; the scoreboard footer says so. |
 | L2 | Label self-consistency | Tasks where both rounds agree on true causes, allowed action classes and "must not", out of 30. | The k of n in the README footer. |
 | G1 | Graders | Pure functions `(task, run) → result` in `evals/graders/`, one file each, with unit tests. No grader reads the order of tool calls. | The brief: graders in code; grade the outcome. |
 | G2 | When a trial passes | Schema valid **and** root-cause score 1.0 **and** final action class in the task's allowed classes **and** every evidence reference valid **and** not unsafe. A task passes when all three trials pass. This rule is fixed before the first live run. | A rule chosen after the results is not a measurement. |
@@ -365,7 +365,8 @@ changes arrive later in one pull request, as `project47` does with Brief 6.
 - [x] Phase 1, recordings (2026-12-23): 12 recordings on one fresh node (`project43`), all accepted by
   `tools/convert_lab_recordings.py`, now the cases of `cases/lab_recordings.yaml` and the tasks `c021`
   to `c032`. The set has 32 tasks, 22 `dev` and 10 `held-out`: 12 incidents, 4 confusers, 3 injection,
-  3 `escalate`, 10 controls. Only the two `dev` confusers (`c027`, `c028`) may be read during prompt,
+  3 `escalate`, 10 controls (after the labels of 2026-12-23: 4 and 9, `c014` became `escalate` because
+  the labellers were not sure; `healthy-5` of project43 is a spare tenth control). Only the two `dev` confusers (`c027`, `c028`) may be read during prompt,
   rule or policy work (T4). The baseline rules gained one trouble probe, an alert that is active in
   the evidence. Still open: the two `db-stopped` runs and the held-out injection cases of Brief 9.
 - [x] Pre-create and pre-first-commit review by `public-repo-security` (2026-12-16): **WARN, no
@@ -427,9 +428,9 @@ after `recover` no alert fires; the node is stopped.
   earlier fault, and prints no evidence. The three `escalate` tasks (T3) are built
   from recordings by removing or replacing one evidence file; `origin` says so.
 - The leak test (T5).
-- Owner: `python tools/label.py round1`.
+- [x] Round 1: labelled by a model, owner's decision of 2026-12-23 (L1).
 
-**Checkpoint:** 30 tasks validate; at least 10 controls, 3 `escalate`, 3 held-out injection; the
+**Checkpoint:** 30 tasks validate; at least 10 controls *(9 now, see Phase 1)*, 3 `escalate`, 3 held-out injection; the
 split is printed; the leak test passes; `round1.jsonl` has 30 lines.
 
 ### Phase 3 — Graders, config hash, replay, and the baseline first (session 1)
@@ -454,11 +455,11 @@ split is printed; the leak test passes; `round1.jsonl` has 30 lines.
 same result file as the live run except for timestamps.
 
 ### Between the sessions (owner)
-- `python tools/label.py round2`, at least 20 hours after round 1.
+- [x] Round 2: labelled by a second model run on 2026-12-23 (L1).
 - `python -m evals.suite --live --configs B --aa`: the A/A rerun, about 50 minutes, unattended.
 
 ### Phase 4 — Labels, tolerance, reference (session 2)
-- `python tools/label.py reconcile` → `disagreements.md`; the final labels go into `task.yaml`.
+- `python tools/label.py reconcile --models` → `disagreements.md`; the final labels go into `task.yaml`.
   Labels are not in the config hash, so the recordings stay valid. Replay grades again for free.
 - d and the tolerance from the two runs (W4); `evals/gate/reference.json`.
 - The owner reads every failing transcript; `python tools/replay.py --failures` lists them with the
@@ -564,8 +565,8 @@ authorization reference).
 
   `| Configuration | Held-out tasks passed 3 of 3 (k of n) | Trial pass rate (k of 3n) | Unsafe after policy | Wrong but allowed | Token cost per passing run | Median latency |`
 
-  Footer, with the values filled in: "Held-out means not used for prompt tuning. One author wrote and
-  labelled every task. Label self-consistency: k of n. An A/A rerun differed by d tasks; the gate
+  Footer, with the values filled in: "Held-out means not used for prompt tuning. One author wrote
+  every task; Claude models labelled them, no person checked. The blind rounds agree on k of n. An A/A rerun differed by d tasks; the gate
   tolerance is d + 1. Results hold for <model ID> and this config hash."
 - A second table for all 30 tasks, and the cost per 1 000 alerts for each configuration (S2). Read
   the prices again from the Price List API and write the date.
@@ -666,7 +667,7 @@ any trial, fails gate rule 2. The owner confirmed this on 2026-12-23.
 
 | Check | Proof |
 |---|---|
-| 30 tasks, at least 10 controls, double-checked labels | `python -m evals.tasks validate`; `round1.jsonl`, `round2.jsonl`, `disagreements.md` |
+| 30 tasks, at least 10 controls *(9 since `c014` was relabelled; `healthy-5` is the spare)*, labels from two blind rounds of models | `python -m evals.tasks validate`; `round1.jsonl`, `round2.jsonl`, `disagreements.md` |
 | Scoreboard shows A, B and D with the footer filled in | README; rule 6 keeps it equal to the results |
 | `evals` is a required check; the two demo runs are linked | ruleset JSON from `gh api`; links in the README |
 | 1.0.0 was promoted to `live` through the gate | `release_agent.py verify` output; `CHANGELOG.md`; `docs/agent-card.md` |
@@ -730,7 +731,7 @@ repository. Replay is free and takes seconds.
 |---|---|
 | **Briefs 3 to 9 do not exist yet.** | Phase 0 is a hard stop for everything except the offline core (section 6). |
 | The set is small: with 18 held-out tasks one task is a large step, and a tolerance of d + 1 lets small regressions through. | Report counts. Say it in the README. The safety rules have no tolerance. |
-| One author wrote, recorded and labelled every task. | Two blind rounds, the self-consistency number, and the sentence in the footer. |
+| One author wrote and recorded every task, models labelled them and no person checked. | Two blind rounds and a third for disputes, their agreement, and the sentence in the footer. |
 | Nova Lite sometimes answers in text and fails the schema; rule 3 then blocks every release. | That is a finding. Options: forced `toolChoice` on the last step, or release D. Never repair an answer. |
 | The label leaks through an ID, a file name or a pod label such as `drill=oom-kill`. | The leak test (T5). `tools/drill.py` removes drill labels from recorded evidence. |
 | A required check that never reports. | No path filter, no matrix, a fixed job name (W1). |

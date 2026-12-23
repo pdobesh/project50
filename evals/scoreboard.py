@@ -76,7 +76,8 @@ def render(results: dict | None, label_consistency: tuple[int, int] | None = Non
     ]
     if label_consistency is not None:
         k, n = label_consistency
-        footer.append(f"Label self-consistency (two blind rounds, PLAN.md L2): {_of(k, n)} tasks." if n else
+        footer.append(f"Labels by Claude models, not checked by a person. Two blind rounds agree on {_of(k, n)} tasks; a third round "
+                      "and the policy table overrule both on some of them (evals/labels/disagreements.md; PLAN.md L1, L2)." if n else
                       "Label self-consistency: not measured yet (no second labelling round).")
     return "\n".join(lines + footer)
 

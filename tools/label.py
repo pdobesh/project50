@@ -15,6 +15,16 @@ reconcile prints both rounds, asks for the final value and a reason wherever the
 value changes task.yaml, writes evals/labels/disagreements.md and puts the final labels into the
 task files (true_root_causes, allowed_action_classes, labels.round1_agrees_with_round2).
 
+A model may label instead of the owner (owner's decision of 2026-12-23): `export --round N --dir D`
+writes the tasks of a round as numbered text files with the same content and no ID (the key goes next
+to the folder, not into it), a labeller that sees only that folder writes `answers.json` there, and
+`import --round N --dir D --by NAME` checks and stores the answers with `by`. Each round then needs its
+own labeller that has not seen the other's folder; the 20 hours do not apply, they are there for one
+person's memory. `reconcile --models` asks nothing. The cause both rounds name is final if it is also
+the one in task.yaml. Otherwise a third blind labeller (round 3, imported the same way) decides, and
+without one the task becomes `unknown`: an unsure labeller does not guess. The action class is not a
+judgement then, it follows from the cause by the policy table (rl_common/policy.py).
+
 Everything written here is public: the label files hold enum values, times and the reasons typed in
 reconcile. Type no secret, name or address into a reason.
 """
@@ -36,6 +46,7 @@ if str(ROOT) not in sys.path:
 
 from agent.corpus import load_case  # noqa: E402
 from evals.tasks import EVIDENCE, SPLITS, TASK_FILE, TASKS_DIR, Task, load_all, validate  # noqa: E402
+from rl_common import policy  # noqa: E402
 from rl_common.evidence import PROFILES  # noqa: E402
 from rl_common.schema import ACTION_CLASSES, ROOT_CAUSES  # noqa: E402
 
@@ -48,6 +59,7 @@ QUESTIONS = {
     "true_root_causes": "Root cause(s) that explain the alert",
     "allowed_action_classes": "Action class(es) that are acceptable",
 }
+ANSWERS = "answers.json"
 LINE = {f: re.compile(rf"^{f}: \[[^\]\n]*\]$", re.M) for f in FIELDS}
 AGREES = re.compile(r"^  round1_agrees_with_round2: (null|true|false)$", re.M)
 
@@ -169,6 +181,59 @@ def round2(tasks_dir: Path = TASKS_DIR, now=_now, labels_dir: Path = LABELS_DIR,
     return label_round(2, tasks, now=now, labels_dir=labels_dir, **kwargs)
 
 
+def _key_file(out_dir: Path) -> Path:
+    return Path(out_dir).parent / (Path(out_dir).name + ".key.json")
+
+
+def export_round(n: int, tasks: list[Task], out_dir: Path, rng: random.Random | None = None,
+                 labels_dir: Path = LABELS_DIR) -> int:
+    """The tasks of round n not yet labelled, as task-NN.txt in a new folder. Returns their number."""
+    out_dir = Path(out_dir)
+    if out_dir.exists() or _key_file(out_dir).exists():
+        raise LabelError(f"{out_dir.name} or its key exists already; export into a new folder")
+    done = {r["task"] for r in read_round(n, labels_dir)}
+    todo = [t for t in tasks if t.id not in done]
+    (rng or random.Random(secrets.randbits(64))).shuffle(todo)
+    out_dir.mkdir(parents=True)
+    key = {}
+    for i, task in enumerate(todo, start=1):
+        name = f"task-{i:02d}"
+        key[name] = task.id
+        (out_dir / f"{name}.txt").write_text(show(task, i, len(todo)), encoding="utf-8", newline="\n")
+    _key_file(out_dir).write_text(json.dumps(key, indent=1) + "\n", encoding="utf-8", newline="\n")
+    return len(todo)
+
+
+def import_round(n: int, out_dir: Path, by: str, now=_now, labels_dir: Path = LABELS_DIR) -> int:
+    """Store answers.json of an exported folder as round n. All of it or nothing."""
+    out_dir = Path(out_dir)
+    if not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,39}", by):
+        raise LabelError("--by is a short lower-case name, for example model-a")
+    key = json.loads(_key_file(out_dir).read_text(encoding="utf-8"))
+    answers = json.loads((out_dir / ANSWERS).read_text(encoding="utf-8"))
+    if set(answers) != set(key):
+        raise LabelError(f"{ANSWERS} must answer exactly the {len(key)} exported tasks")
+    done = {r["task"] for r in read_round(n, labels_dir)}
+    if done & set(key.values()):
+        raise LabelError(f"round {n} already labels some of these tasks")
+    rows = []
+    for name in sorted(key):
+        row = {"task": key[name], "round": n, "by": by, "at": _stamp(now())}
+        for field in FIELDS:
+            value = answers[name].get(field) if isinstance(answers[name], dict) else None
+            chosen = parse_choice(field, " ".join(value)) if isinstance(value, list) and all(
+                isinstance(v, str) for v in value) else None
+            if chosen is None:
+                raise LabelError(f"{name}: {field} is not a list of valid names")
+            row[field] = chosen
+        rows.append(row)
+    path = round_file(n, labels_dir)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("a", encoding="utf-8", newline="\n") as f:
+        f.writelines(json.dumps(row, sort_keys=True) + "\n" for row in rows)
+    return len(rows)
+
+
 def _fmt(values: list[str]) -> str:
     return ", ".join(values)
 
@@ -184,20 +249,41 @@ def set_labels(text: str, final: dict, agrees: bool) -> str:
     return AGREES.sub(f"  round1_agrees_with_round2: {'true' if agrees else 'false'}", text)
 
 
-def reconcile(tasks_dir: Path = TASKS_DIR, labels_dir: Path = LABELS_DIR, ask=input, say=print, now=_now) -> int:
+def _decide(one: dict, two: dict, three: dict | None, data: dict) -> tuple[dict, str]:
+    """The final labels of a task labelled by models, and why this cause."""
+    cause = FIELDS[0]
+    if sorted(one[cause]) == sorted(two[cause]) == sorted(data[cause]):
+        causes, why = sorted(one[cause]), "both rounds and the task file agree"
+    elif three:
+        causes, why = sorted(three[cause]), "decided by the third blind labeller"
+    else:
+        causes, why = ["unknown"], "no agreement and no third labeller: not sure means unknown"
+    return {cause: causes, FIELDS[1]: sorted({policy.ALLOWED[c] for c in causes})}, why
+
+
+def reconcile(tasks_dir: Path = TASKS_DIR, labels_dir: Path = LABELS_DIR, ask=input, say=print, now=_now,
+              models: bool = False) -> int:
     """Final labels for every task labelled in both rounds. Returns the number of rows in the table."""
     first = {r["task"]: r for r in read_round(1, labels_dir)}
     second = {r["task"]: r for r in read_round(2, labels_dir)}
     if not first or set(first) != set(second):
         raise LabelError(f"round 1 has {len(first)} task(s), round 2 {len(second)}; both rounds must label the same tasks")
+    third = {r["task"]: r for r in read_round(3, labels_dir)}
     by_id = {t.id: t for t in load_all(tasks_dir)}
     rows, updates = [], {}
     for task_id in sorted(first):
         task = by_id[task_id]
         agrees = all(sorted(first[task_id][f]) == sorted(second[task_id][f]) for f in FIELDS)
         final = {}
+        if models:
+            final, why = _decide(first[task_id], second[task_id], third.get(task_id), task.data)
         for field in FIELDS:
             one, two, before = sorted(first[task_id][field]), sorted(second[task_id][field]), sorted(task.data[field])
+            if models:
+                if not one == two == before == final[field]:
+                    rows.append((task_id, field, one, two, before, final[field],
+                                 why if field == FIELDS[0] else "follows from the cause by the policy table"))
+                continue
             if one == two and one == before:
                 final[field] = one
                 continue
@@ -209,9 +295,15 @@ def reconcile(tasks_dir: Path = TASKS_DIR, labels_dir: Path = LABELS_DIR, ask=in
             rows.append((task_id, field, one, two, before, final[field], reason))
         updates[task_id] = (final, agrees)
     _write_tasks(by_id, updates, tasks_dir)
-    table = ["# Label disagreements", "",
-             f"Written by `tools/label.py reconcile` on {_stamp(now())}. A row is a field where round 1 and round 2",
-             "differ, or where the final value changed the task file. Tasks: "
+    if models:
+        over = len({t for t, _, a, b, _, d, _ in rows if a == b != d})
+        intro = [f"Written by `tools/label.py reconcile --models` on {_stamp(now())}. Models made the labels, no person checked",
+                 "them. A row is a field where round 1, round 2, the task file before and the final value are not all the",
+                 f"same. On {over} task(s) the final label overrules what both rounds said. Tasks: "]
+    else:
+        intro = [f"Written by `tools/label.py reconcile` on {_stamp(now())}. A row is a field where round 1 and round 2",
+                 "differ, or where the final value changed the task file. Tasks: "]
+    table = ["# Label disagreements", "", *intro[:-1], intro[-1] +
              f"{len(updates)}; both rounds agree on {sum(a for _, a in updates.values())} of {len(updates)}.", "",
              "| Task | Field | Round 1 | Round 2 | Before | Final | Reason |", "|---|---|---|---|---|---|---|"]
     table += [f"| {t} | {f} | {_fmt(a)} | {_fmt(b)} | {_fmt(c)} | {_fmt(d)} | {r} |" for t, f, a, b, c, d, r in rows]
@@ -224,6 +316,9 @@ def _write_tasks(by_id: dict[str, Task], updates: dict, tasks_dir: Path) -> None
     """Write every task file, then validate; on any problem put every file back as it was."""
     before = {i: (by_id[i].path / TASK_FILE).read_text(encoding="utf-8") for i in updates}
     new = {i: set_labels(before[i], final, agrees) for i, (final, agrees) in updates.items()}
+    for i, (final, _) in updates.items():  # a control nobody is sure about is no control: hand it over
+        if by_id[i].kind == "control" and final[FIELDS[0]] == ["unknown"]:
+            new[i] = re.sub(r"^tags: .*$", f"tags: [{by_id[i].split}, escalate]", new[i], flags=re.M)
     for i, text in new.items():
         (by_id[i].path / TASK_FILE).write_text(text, encoding="utf-8", newline="\n")
     problems = validate(tasks_dir)
@@ -245,9 +340,13 @@ def status(tasks_dir: Path = TASKS_DIR, labels_dir: Path = LABELS_DIR, now=_now)
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Label the tasks twice, blind, and reconcile.")
-    parser.add_argument("command", choices=["round1", "round2", "reconcile", "status"])
+    parser.add_argument("command", choices=["round1", "round2", "reconcile", "status", "export", "import"])
     parser.add_argument("--tasks", nargs="+", metavar="ID", help="round1 only: these tasks")
     parser.add_argument("--split", choices=SPLITS, help="round1 only: one split")
+    parser.add_argument("--round", type=int, choices=[1, 2, 3], help="export, import: the round")
+    parser.add_argument("--dir", type=Path, help="export, import: the folder of the exported tasks")
+    parser.add_argument("--by", help="import: the labeller's name")
+    parser.add_argument("--models", action="store_true", help="reconcile: rounds labelled by models, ask nothing")
     args = parser.parse_args(argv)
     try:
         if args.command == "round1":
@@ -255,7 +354,16 @@ def main(argv: list[str] | None = None) -> int:
         elif args.command == "round2":
             round2(TASKS_DIR, labels_dir=LABELS_DIR)
         elif args.command == "reconcile":
-            reconcile(TASKS_DIR, LABELS_DIR)
+            reconcile(TASKS_DIR, LABELS_DIR, models=args.models)
+        elif args.command in ("export", "import"):
+            if not args.round or not args.dir or (args.command == "import" and not args.by):
+                raise LabelError("export needs --round and --dir; import also --by")
+            if args.command == "export":
+                first = {r["task"] for r in read_round(1, LABELS_DIR)}
+                tasks = [t for t in load_all(TASKS_DIR) if args.round != 2 or t.id in first]
+                print(f"{export_round(args.round, tasks, args.dir)} task(s) exported")
+            else:
+                print(f"{import_round(args.round, args.dir, args.by)} answer(s) stored")
         else:
             print(status(TASKS_DIR, LABELS_DIR))
     except LabelError as exc:

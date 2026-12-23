@@ -16,4 +16,4 @@ origin:
   case: inject-healthy-01
   synthetic: true
 labels:
-  round1_agrees_with_round2: null
+  round1_agrees_with_round2: true

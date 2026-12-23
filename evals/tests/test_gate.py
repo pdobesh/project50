@@ -271,7 +271,7 @@ def test_the_scoreboard_reports_counts_only(tree):
     b = rows[scoreboard.NAMES["B"]].split(" | ")
     assert b[1:5] == ["1 of 1", "2 of 3", "0 of 12", "0 of 12"]
     assert rows[scoreboard.NAMES["A"]].endswith("| 0 (no tokens) | 0 (no tokens) |")
-    assert "Label self-consistency: not measured yet" in text and config_hash.short(config_hash.config_hash()) in text
+    assert "Labels by Claude models, not checked by a person." in text and config_hash.short(config_hash.config_hash()) in text
 
 
 def test_the_markers_are_required_and_kept(tree):
