@@ -166,27 +166,32 @@ LEFTOVER = re.compile(r"drill|inject|health-fail|confuser|held-?out|(?<![a-z0-9]
 # The lab's tools/redact.py masks these before a recording is published. One left means the recording
 # did not go through it.
 UNREDACTED = {
-    "an AWS account ID": re.compile(r"(?<![0-9])(?<![0-9]\.)[0-9]{12}(?![0-9])"),
+    "an AWS account ID": re.compile(r"(?<![0-9])[0-9]{12}(?![0-9])"),
     "an ARN": re.compile(r"\barn:aws"),
     "an AWS resource ID": re.compile(
-        r"(?<![0-9A-Za-z])(?:(?:i|eni|subnet|sgr?|ami|vpc|vpce|snap|rtb|igw|nat|lt|acl|eipalloc|eipassoc)-|vol-?)"
+        r"(?<![0-9A-Za-z])(?:(?:i|eni|subnet|sgr?|ami|vpc|vpce|snap|rtb|igw|nat|lt|acl|eipalloc|eipassoc|fs|fsap|tgw)-|vol-?)"
         r"[0-9a-f]{17}(?![0-9A-Za-z])"
     ),
-    "a bucket": re.compile(r"\bs3://|\.s3[.-]"),
+    "a bucket": re.compile(r"\bs3a?://|\.s3[.-]|(?<![0-9A-Za-z])s3[.-][a-z0-9.-]*amazonaws\.com"),
+    "an AWS host name": re.compile(r"\b(?:elb|rds|eks|execute-api)\.(?:[a-z0-9-]+\.)?amazonaws\.com"),
     "an EC2 host name": re.compile(r"\bec2(?:-[0-9]{1,3}){4}\b"),
     "an IP address": re.compile(
         r"(?<![0-9])(?<![0-9]\.)(?!127\.|0\.0\.0\.0)(?:[0-9]{1,3}\.){3}[0-9]{1,3}(?!\.?[0-9])"
     ),
     "an IPv6 address": re.compile(
-        r"(?<![0-9a-z:])[23][0-9a-f]{3}(?:(?::[0-9a-f]{1,4}){7}|(?::[0-9a-f]{1,4}){0,6}::)", re.I
+        r"(?<![0-9a-z])[23][0-9a-f]{3}(?:(?::[0-9a-f]{1,4}){7}|(?::[0-9a-f]{1,4}){0,6}::)", re.I
     ),
 }
-# A digest or a pod UID can hold 12 digits in a row by chance; neither says anything about the account.
-HEX_NAME = re.compile(r"[0-9a-f]{8}([-_])(?:[0-9a-f]{4}\1){3}[0-9a-f]{12}(?![0-9a-f])|[0-9a-f]{32,}")
+# A pod UID, a digest or a decimal number can hold 12 digits in a row; none of them says anything about
+# the account.
+NO_ID = re.compile(
+    r"[0-9a-f]{8}([-_])(?:[0-9a-f]{4}\1){3}[0-9a-f]{12}(?![0-9a-f])|[0-9a-f]{32,}"
+    r"|(?<![0-9A-Za-z._-])[0-9]+\.[0-9]+(?![0-9.])"
+)
 
 
 def unredacted(line: str) -> list[str]:
-    line = HEX_NAME.sub("<hex>", line)
+    line = NO_ID.sub("<number>", line)
     return [what for what, pattern in UNREDACTED.items() if pattern.search(line)]
 
 
