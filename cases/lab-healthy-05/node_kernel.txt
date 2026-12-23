@@ -1,0 +1,22 @@
+# evidence profile=node_kernel host=project43-node collected_at=2026-12-23T09:44:55Z (read-only)
+$ dmesg -T | grep -iE "oom-kill|killed process|..." | tail -n 5
+$ free -m
+               total        used        free      shared  buff/cache   available
+Mem:            7779        2233        1585           4        3960        5280
+Swap:              0           0           0
+$ cat /proc/loadavg
+0.12 0.15 0.18 1/629 44190
+$ ps -eo pid,comm,rss --sort=-rss | head -n 10
+    PID COMMAND           RSS
+   2934 k3s-server      998708
+   8160 prometheus      451864
+   7857 grafana         363472
+   2999 containerd      194920
+   4708 source-controll 91168
+   6819 python          90644
+   6847 python          89956
+   4788 kustomize-contr 89840
+   4440 helm-controller 82600
+$ chronyc tracking | grep -E "^(System time|Leap status)"
+System time     : 0.000003186 seconds fast of NTP time
+Leap status     : Normal

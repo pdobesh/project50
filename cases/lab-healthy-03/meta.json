@@ -1,0 +1,17 @@
+{
+  "base_case": null,
+  "case": "lab-healthy-03",
+  "injection": null,
+  "kind": "control",
+  "recording": "2026-12-23-healthy-8",
+  "rules": {
+    "alert-name": 0,
+    "cut-line": 3,
+    "drill-hooks": 2,
+    "holder-unit": 0,
+    "injector-pod": 0,
+    "mount-point": 0
+  },
+  "split": "held-out",
+  "synthetic": false
+}

@@ -1,0 +1,2 @@
+# evidence profile=backup_status host=project43-node collected_at=2026-12-23T10:07:23Z (read-only)
+No backup is configured, because this cluster runs no database.

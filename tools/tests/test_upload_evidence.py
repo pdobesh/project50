@@ -35,9 +35,9 @@ def test_case_numbers_pass_the_source_check_of_the_cases_tool():
         assert re.fullmatch(r"case:c[0-9]{3}", f"case:{number}")
 
 
-def test_all_uploads_100_text_files_and_no_key_names_a_case():
+def test_all_uploads_160_text_files_and_no_key_names_a_case():
     uploads = upload.plan([str(upload.CASES_DIR / c) for c in CASE_NAMES], upload.load_map())
-    assert len(uploads) == 20 * 5
+    assert len(uploads) == 32 * 5
     for item in uploads:
         prefix, number, name = item.key.split("/")
         assert upload.CASE_KEY.fullmatch(item.key) and prefix == "cases"
@@ -59,7 +59,7 @@ def test_dry_run_prints_keys_and_calls_no_aws(capsys):
     assert upload.main(["--dry-run", "--all"], session_factory=no_session) == 0
     out = capsys.readouterr().out
     assert "cases/c011/node_disk.txt  <-  cases/disk-01/node_disk.txt" in out
-    assert out.endswith("100 files; dry run, nothing uploaded\n")
+    assert out.endswith("160 files; dry run, nothing uploaded\n")
 
 
 # --- a small tree ---------------------------------------------------------------------------------

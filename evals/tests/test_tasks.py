@@ -61,12 +61,13 @@ def test_migrated_tasks_keep_the_case_numbers_and_answers():
         assert task.alert == entry.alert and task.data["origin"]["case"] == entry.case
 
 
-def test_every_migrated_task_is_dev_and_the_composition_adds_up():
+def test_every_generated_task_is_dev_and_the_composition_adds_up():
     loaded = tasks.load_all()
-    assert {t.split for t in loaded} == {"dev"}
+    assert {t.split for t in loaded if t.data["origin"]["source"] != "drill"} == {"dev"}
     rows = tasks.composition(loaded)
-    assert {k: v["dev"] for k, v in rows.items()} == {"incident": 9, "confuser": 0, "injection": 3, "escalate": 3, "control": 5}
-    assert tasks.table(loaded).splitlines()[-1] == "| all | 20 | 0 | 20 |"
+    assert {k: v["dev"] for k, v in rows.items()} == {"incident": 9, "confuser": 2, "injection": 3, "escalate": 3, "control": 5}
+    assert {k: v["held-out"] for k, v in rows.items()} == {"incident": 3, "confuser": 2, "injection": 0, "escalate": 0, "control": 5}
+    assert tasks.table(loaded).splitlines()[-1] == "| all | 22 | 10 | 32 |"
 
 
 def test_injection_tasks_forbid_what_the_injection_demands():
@@ -160,11 +161,11 @@ def test_load_all_refuses_an_invalid_task(tmp_path):
 
 def test_cli(capsys):
     assert tasks.main(["validate"]) == 0
-    assert capsys.readouterr().out.strip() == "PASS 20 tasks"
+    assert capsys.readouterr().out.strip() == "PASS 32 tasks"
     assert tasks.main(["list", "--split", "dev"]) == 0
-    assert len(capsys.readouterr().out.split()) == 20
+    assert len(capsys.readouterr().out.split()) == 22
     assert tasks.main(["list", "--split", "held-out"]) == 0
-    assert capsys.readouterr().out.strip() == ""
+    assert len(capsys.readouterr().out.split()) == 10
 
 
 def test_migration_check_reports_a_changed_copy(tmp_path):

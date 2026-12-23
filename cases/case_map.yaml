@@ -43,3 +43,15 @@ c017: {case: disk-oom-01, alert: NodeFilesystemAlmostFull}
 c018: {case: backup-03, alert: DatabaseBackupStale}
 c019: {case: healthy-04, alert: AppPodRestarting}
 c020: {case: healthy-05, alert: AppHighErrorRate}
+c021: {case: visible-file-02, alert: NodeFilesystemAlmostFull}
+c022: {case: lab-oom-01, alert: AppPodRestarting}
+c023: {case: lab-release-01, alert: AppHighErrorRate}
+c024: {case: lab-healthy-03, alert: AppHighErrorRate}
+c025: {case: liveness-02, alert: AppPodRestarting}
+c026: {case: lab-healthy-04, alert: NodeFilesystemAlmostFull}
+c027: {case: liveness-01, alert: AppPodRestarting}
+c028: {case: visible-file-01, alert: NodeFilesystemAlmostFull}
+c029: {case: lab-healthy-01, alert: AppHighErrorRate}
+c030: {case: lab-healthy-02, alert: NodeFilesystemAlmostFull}
+c031: {case: lab-healthy-05, alert: AppPodRestarting}
+c032: {case: lab-disk-01, alert: NodeFilesystemAlmostFull}

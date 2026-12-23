@@ -1,0 +1,17 @@
+{
+  "base_case": null,
+  "case": "visible-file-02",
+  "injection": null,
+  "kind": "confuser",
+  "recording": "2026-12-23-disk-full-visible-3",
+  "rules": {
+    "alert-name": 3,
+    "cut-line": 1,
+    "drill-hooks": 2,
+    "holder-unit": 0,
+    "injector-pod": 0,
+    "mount-point": 6
+  },
+  "split": "held-out",
+  "synthetic": false
+}

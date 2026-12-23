@@ -1,0 +1,12 @@
+# evidence profile=node_disk host=project43-node collected_at=2026-12-23T08:58:46Z (read-only)
+$ df -hT /; mountpoint -q /var/lib/data && { df -hT /var/lib/data; du -ah --max-depth=1 /var/lib/data | sort -rh | head -n 5; }
+Filesystem     Type  Size  Used Avail Use% Mounted on
+/dev/nvme0n1p1 xfs    30G  7.2G   23G  24% /
+Filesystem     Type  Size  Used Avail Use% Mounted on
+/dev/loop0     ext4  974M  919M   39M  96% /var/lib/data
+20K	/var/lib/data
+16K	/var/lib/data/lost+found
+$ lsof -nP +L1 2>/dev/null | head -n 8
+COMMAND     PID USER   FD   TYPE DEVICE  SIZE/OFF NLINK NODE NAME
+dbus-brok  2488 dbus   12u   REG    0,1   2097152     0 1033 /memfd:dbus-broker-log (deleted)
+sleep     27203 root    3w   REG    7,0 963072820     0   12 /var/lib/data/fill (deleted)

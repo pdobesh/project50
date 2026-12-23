@@ -5,7 +5,8 @@ this corpus. A rule answers when all its probes hit, each cause with its confirm
 a bad release needs a new ReplicaSet, less than a day old, with no ready pod. When rules of two
 causes hit, the answer is `unknown`: schema 2 names one cause, and two causes need a person (T3).
 `none` only when no trouble probe hits, `unknown` otherwise; a collection error in backup_status
-is trouble, because it hides the evidence. Every evidence result in which a rule matched a line becomes one of its
+is trouble, because it hides the evidence, and so is an alert that is active in the evidence
+(Watchdog always is). Every evidence result in which a rule matched a line becomes one of its
 evidence IDs (schema 2; Brief 5 cited the line numbers).
 
     python -m evals.baseline_rules [--case ID]
@@ -55,6 +56,7 @@ TROUBLE = [
     grep("k8s_workload", r"CrashLoopBackOff|CreateContainerConfigError|OOMKilled|Evicted|DiskPressure\s+True"),
     FLUX_NOT_READY,
     grep("backup_status", r"^(?:Error from server|An error occurred)"),
+    grep("k8s_release", r'^\{"alert":"(?!Watchdog")[^"]+","state":"[a-z]+","since":'),
 ]
 
 

@@ -1,0 +1,25 @@
+# evidence profile=k8s_release host=project43-node collected_at=2026-12-23T09:34:20Z (read-only)
+$ kubectl get --raw .../services/http:kps-prometheus:9090/proxy/api/v1/alerts | jq -c '.data.alerts[] | {alert, state, since, on}'
+{"alert":"Watchdog","state":"firing","since":"2026-12-23T08:09:01.850867152Z","on":""}
+$ kubectl -n app get services --no-headers -o custom-columns=NAME,PORT,TARGET
+app   80    http
+$ kubectl -n app get replicasets --sort-by=.metadata.creationTimestamp --no-headers -o custom-columns=NAME,CREATED,DESIRED,READY,IMAGE
+app-69c6bdcbdd      2026-12-23T08:07:54Z   2     2     ghcr.io/pdobesh/project43@sha256:178edc51f7b89b3965084dbe0c1eab6f5261e4a3582bbbb01524977cc4569f9f
+loadgen-6f8fbfd6d   2026-12-23T08:07:54Z   1     1     ghcr.io/pdobesh/project43@sha256:178edc51f7b89b3965084dbe0c1eab6f5261e4a3582bbbb01524977cc4569f9f
+$ kubectl -n flux-system get kustomizations --no-headers -o custom-columns=NAME,APPLIED,SINCE
+alerts        main@sha1:e38527147aa252bf2e23ff77c53b0c9bd0ff3d39   2026-12-23T09:29:31Z
+app           main@sha1:e38527147aa252bf2e23ff77c53b0c9bd0ff3d39   2026-12-23T09:29:13Z
+flux-system   main@sha1:e38527147aa252bf2e23ff77c53b0c9bd0ff3d39   2026-12-23T09:27:49Z
+monitoring    main@sha1:e38527147aa252bf2e23ff77c53b0c9bd0ff3d39   2026-12-23T09:29:13Z
+policy        main@sha1:e38527147aa252bf2e23ff77c53b0c9bd0ff3d39   2026-12-23T09:25:25Z
+$ kubectl -n flux-system get gitrepositories --no-headers -o custom-columns=NAME,REVISION,FETCHED
+project43   main@sha1:e38527147aa252bf2e23ff77c53b0c9bd0ff3d39   2026-12-23T08:07:24Z
+$ kubectl -n app get events --sort-by=.lastTimestamp --no-headers -o custom-columns=LAST,OBJECT,REASON,COUNT
+$ kubectl get kustomizations,helmreleases -A --no-headers -o custom-columns=KIND,NAME,READY
+Kustomization   alerts                  True
+Kustomization   app                     True
+Kustomization   flux-system             True
+Kustomization   monitoring              True
+Kustomization   policy                  True
+HelmRelease     kube-prometheus-stack   True
+$ kubectl get --raw .../services/http:kps-prometheus:9090/proxy/api/v1/query_range?query=ALERTS (last 15 minutes) | jq -c '{alert, state, intervals}'

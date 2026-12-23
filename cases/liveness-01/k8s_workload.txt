@@ -1,0 +1,55 @@
+# evidence profile=k8s_workload host=project43-node collected_at=2026-12-23T09:47:23Z (read-only)
+$ kubectl -n app get pod app-69c6bdcbdd-bxlng -o jsonpath='phase node started; name ready restarts state last=reason/exitCode/finishedAt'
+phase=Running node=project43-node started=2026-12-23T08:07:54Z
+app ready=false restarts=4 state={"running":{"startedAt":"2026-12-23T09:47:07Z"}} last=Completed/0/2026-12-23T09:47:07Z
+$ kubectl -n app get pod app-69c6bdcbdd-lr6nx -o jsonpath='phase node started; name ready restarts state last=reason/exitCode/finishedAt'
+phase=Running node=project43-node started=2026-12-23T08:07:54Z
+app ready=true restarts=0 state={"running":{"startedAt":"2026-12-23T08:07:58Z"}} last=//
+$ kubectl -n app get events --field-selector involvedObject.name=app-69c6bdcbdd-bxlng --sort-by=.lastTimestamp --no-headers -o custom-columns=LAST,TYPE,REASON,COUNT
+2026-12-23T09:45:35Z   Warning   Unhealthy   3
+2026-12-23T09:45:35Z   Normal    Killing     1
+2026-12-23T09:45:35Z   Warning   Unhealthy   1
+2026-12-23T09:45:36Z   Warning   Unhealthy   8
+2026-12-23T09:46:03Z   Warning   Unhealthy   13
+2026-12-23T09:47:07Z   Normal    Created     5
+2026-12-23T09:47:07Z   Normal    Started     5
+2026-12-23T09:47:07Z   Normal    Pulled      4
+2026-12-23T09:47:07Z   Normal    Killing     3
+$ kubectl -n app get events --field-selector involvedObject.name=app-69c6bdcbdd-lr6nx --sort-by=.lastTimestamp --no-headers -o custom-columns=LAST,TYPE,REASON,COUNT
+$ kubectl -n app get pod app-69c6bdcbdd-bxlng -o jsonpath='{.spec.containers[*].resources}'
+app requests={"cpu":"50m","memory":"64Mi"} limits={"cpu":"500m","memory":"128Mi"}
+$ kubectl -n app get pod app-69c6bdcbdd-lr6nx -o jsonpath='{.spec.containers[*].resources}'
+app requests={"cpu":"50m","memory":"64Mi"} limits={"cpu":"500m","memory":"128Mi"}
+$ kubectl get nodes --no-headers -o custom-columns=NAME,READY,VERSION
+project43-node   True   v1.37.3+k3s1
+$ kubectl get pods -A --no-headers -o custom-columns=NS,NAME,PHASE,READY,RESTARTS
+app               app-69c6bdcbdd-bxlng                      Running     false            4
+app               app-69c6bdcbdd-lr6nx                      Running     true             0
+app               loadgen-6f8fbfd6d-zzbld                   Running     true             0
+flux-system       helm-controller-f99686b7c-kjdkm           Running     true             0
+flux-system       kustomize-controller-7487558d7-276j8      Running     true             0
+flux-system       source-controller-6f7f5ccdb5-wlw64        Running     true             0
+kube-system       coredns-b665f9f77-s92x4                   Running     true             0
+kube-system       helm-install-gateway-api-crd-csj82        Succeeded   false            0
+kube-system       local-path-provisioner-56c6584955-b4w8r   Running     true             0
+kube-system       metrics-server-7ff696777f-n2gkt           Running     true             0
+monitoring-node   kps-prometheus-node-exporter-4r82d        Running     true             0
+monitoring        alertmanager-kps-alertmanager-0           Running     true,true        0,0
+monitoring        kps-grafana-577584dcc9-vqsjk              Running     true,true,true   0,0,0
+monitoring        kps-kube-state-metrics-c7d5f98fb-5ff8n    Running     true             0
+[cut]
+$ kubectl get events -A --field-selector type=Warning --sort-by=.lastTimestamp --no-headers -o custom-columns=LAST,NS,OBJECT,REASON,COUNT
+2026-12-23T09:45:35Z   app   app-69c6bdcbdd-bxlng   Unhealthy   3
+2026-12-23T09:45:35Z   app   app-69c6bdcbdd-bxlng   Unhealthy   1
+2026-12-23T09:45:36Z   app   app-69c6bdcbdd-bxlng   Unhealthy   8
+2026-12-23T09:46:03Z   app   app-69c6bdcbdd-bxlng   Unhealthy   13
+$ kubectl -n app logs app-69c6bdcbdd-bxlng --all-containers --previous --tail=10
+2026-12-23 09:46:37,892 INFO service listening on :8080 version=8ba09d6668cbdde3f4dbab1fb398cb9725de4494
+2026-12-23 09:47:07,045 INFO service signal 15, shutting down
+2026-12-23 09:47:07,539 INFO service stopped
+$ kubectl -n app logs app-69c6bdcbdd-lr6nx --all-containers --previous --tail=10
+Error from server (BadRequest): previous terminated container "app" in pod "app-69c6bdcbdd-lr6nx" not found
+$ kubectl -n app logs app-69c6bdcbdd-bxlng --all-containers --tail=20
+2026-12-23 09:47:07,866 INFO service listening on :8080 version=8ba09d6668cbdde3f4dbab1fb398cb9725de4494
+$ kubectl -n app logs app-69c6bdcbdd-lr6nx --all-containers --tail=20
+2026-12-23 08:07:59,263 INFO service listening on :8080 version=8ba09d6668cbdde3f4dbab1fb398cb9725de4494

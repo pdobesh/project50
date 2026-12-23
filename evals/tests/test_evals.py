@@ -112,9 +112,10 @@ def test_metrics_of_the_scripted_run(evaluated):
     assert results["by_case"]["disk-01"]["single-shot"][0] == "unknown/escalate (policy)"
 
 
-def test_rules_reproduce_the_whole_corpus():
-    """Including the three escalate cases of T3, which the rules answer with unknown (C2)."""
-    cases = run.all_cases()
+def test_rules_reproduce_the_generated_corpus():
+    """Including the three escalate cases of T3, which the rules answer with unknown (C2). The recordings of the
+    lab are left out: how the rules do on them is a result of the evaluation, not a property to keep."""
+    cases = [c for c in run.all_cases() if json.loads((CASES_DIR / c / "meta.json").read_text(encoding="utf-8"))["synthetic"]]
     records = [run.baseline_record(c, CASES_DIR) for c in cases]
     counts = metrics.compute(records, metrics.load_answers(cases), pricing.load())["modes"]["baseline"]["counts"]
     assert counts["root_cause_correct"] == counts["action_class_correct"] == len(cases) == 20
