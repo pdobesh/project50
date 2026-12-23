@@ -284,6 +284,36 @@ def test_half_a_line_next_to_a_cut_goes():
 
 
 @pytest.mark.parametrize(
+    ("line", "what"),
+    [
+        ("bucket lab-state-111122223333-eu-north-1", ["an AWS account ID"]),
+        ("x_111122223333_y", ["an AWS account ID"]),
+        ("acct111122223333", ["an AWS account ID"]),
+        ("111122223333.dkr.ecr.eu-north-1.amazonaws.com/app", ["an AWS account ID"]),
+        ("role arn:aws:iam::aws:policy/ReadOnlyAccess", ["an ARN"]),
+        ("node i-0123456789abcdef0", ["an AWS resource ID"]),
+        ("nvme-Amazon_Elastic_Block_Store_vol0123456789abcdef0", ["an AWS resource ID"]),
+        ("eni-0123456789abcdef0,subnet-0123456789abcdef0", ["an AWS resource ID"]),
+        ("get s3://lab-backup/dump", ["a bucket"]),
+        ("lab-backup.s3.eu-north-1.amazonaws.com", ["a bucket"]),
+        ("from ec2-203-0-113-7.eu-north-1.compute.amazonaws.com", ["an EC2 host name"]),
+        ("client 203.0.113.7.", ["an IP address"]),
+        ("client 2001:db8::7", ["an IPv6 address"]),
+        ("client 2001:db8:0:1:2:3:4:5", ["an IPv6 address"]),
+        # What a recording holds and nobody has to hide.
+        ("image app@sha256:" + "a" * 26 + "111122223333" + "b" * 26, []),
+        ("/var/lib/kubelet/pods/0a1b2c3d-0a1b-4c2d-8e3f-111122223333/volumes", []),
+        ("kubepods-burstable-pod0a1b2c3d_0a1b_4c2d_8e3f_111122223333.slice", []),
+        ("value 0.111122223333", []),
+        ("at 2026-12-23T07:28:09.123456789Z listening on 0.0.0.0:8080 and [::1]:8080, 127.0.0.1", []),
+        ("size 963072820 inode 12345678901", []),
+    ],
+)
+def test_what_counts_as_unredacted(line, what):
+    assert lab.unredacted(line) == what
+
+
+@pytest.mark.parametrize(
     "line, reason",
     [
         ("INFO chaos drill 7 started", "leftover of the drill in k8s_workload.txt line"),

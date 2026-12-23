@@ -116,6 +116,8 @@ The hash stays `cfg-3adcaebd08ee` through all three merges. With inputs that nam
 7. **Owner deploys** 50's runbooks (Lambda zip) and new cases, then one test call. *Check: live and local evidence IDs are equal.*
 8. **Live evaluation, reference, release.** *Check: `release_agent.py check --release` passes.*
 
+Run these only in a clean worktree or a fresh clone: `git read-tree -u --reset` overwrites uncommitted work without asking. The security agent reviews the result before the commit.
+
 ```
 git fetch <sibling> refs/remotes/origin/main:refs/takeover/47   # bases: 32ab2bb is in 46, the other two in 47
 git merge-tree --write-tree --name-only --merge-base=32ab2bb HEAD refs/takeover/47 > out.txt
