@@ -29,6 +29,7 @@ whose "passed all trials" differs between the run and its A/A rerun, and the tol
 from __future__ import annotations
 
 import argparse
+import fnmatch
 import json
 import subprocess
 import sys
@@ -165,7 +166,7 @@ def check_all(report: Report, recordings: Path, results: Path, reference: Path, 
     rule1_failed = any(status == "FAIL" and rule == "1" for status, rule, _ in report.lines)
     if replayed is None and (manifest is not None or rule1_failed):
         report.add("SKIP", "6", "README scoreboard not checked: there is no replay to render it from (see rules 1 and 5)")
-        _check_release(report, files)
+        _check_release(report, files, base)
         return replayed
     rendered = scoreboard.render(replayed, scoreboard.label_consistency(tasks.load_all(tasks_dir)) if not task_problems else None)
     try:
@@ -175,7 +176,7 @@ def check_all(report: Report, recordings: Path, results: Path, reference: Path, 
             report.add("PASS", "6", "README scoreboard matches")
     except (OSError, scoreboard.ReadmeError) as exc:
         report.fail("6", str(exc))
-    _check_release(report, files)
+    _check_release(report, files, base)
     return replayed
 
 
@@ -215,9 +216,15 @@ def _check_regression(report: Report, replayed: dict, reference: Path) -> None:
             report.add("PASS", "4", f"{config}: held-out passed {current}, reference {ref['held_out_passed'][config]}, tolerance {tolerance}")
 
 
-def _check_release(report: Report, files: list[str] | None) -> None:
+def _check_release(report: Report, files: list[str] | None, base: str | None = None) -> None:
     if files is None:
         report.add("WARN", "7", "no base commit: cannot tell whether this is a release change")
+        return
+    # Terraform reads these too, so they could override live_version of agent.auto.tfvars
+    others = [f for f in files if fnmatch.fnmatchcase(f, "infra-agent/*.tfvars*") and not f.endswith(".example")
+              and f not in RELEASE_FILES and ((ROOT / f).exists() or (ROOT / f).is_symlink())]  # removing one is fine
+    if others:
+        report.fail("7", f"{others[0]!r}: the variables of infra-agent/ live in agent.auto.tfvars only")
         return
     touched = [f for f in files if f in RELEASE_FILES]
     if not touched:
@@ -226,7 +233,7 @@ def _check_release(report: Report, files: list[str] | None) -> None:
     if not RELEASE_TOOL.exists():
         report.fail("7", f"{', '.join(touched)} changed, but tools/release_agent.py does not exist yet")
         return
-    done = subprocess.run([sys.executable, str(RELEASE_TOOL), "check", "--release"], cwd=ROOT, capture_output=True, text=True)
+    done = subprocess.run([sys.executable, str(RELEASE_TOOL), "check", "--release", "--base", base or ""], cwd=ROOT, capture_output=True, text=True)
     if done.returncode != 0:
         report.fail("7", f"release_agent.py check failed: {(done.stdout + done.stderr).strip().splitlines()[-1:]}")
     else:

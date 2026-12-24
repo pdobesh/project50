@@ -59,7 +59,7 @@ The hash stays `cfg-3adcaebd08ee` through all three merges. With inputs that nam
 | `suite.py` needs | New core |
 |---|---|
 | `MODES[...](client, path, Recorder, gateway=, entry=)`, L249, L338 | `core.run_triage(alert, tools, model, system_prompt, limits)`, L53-62: no recorder, no case folder, no single-shot mode |
-| `ReplayClient`, `PromptDrift`, `ReplayExhausted`, L250-254 | nothing. Strands imports boto3, and `tools/replay.py` L23 blocks that import |
+| `ReplayClient`, `PromptDrift`, `ReplayExhausted`, L250-254 | nothing. Strands imports boto3: allowed since 2026-12-24, the network is forbidden instead (`evals/offline.py`) |
 | `steps[].latency_ms`, `unknown_tool_requested`, L110-118 | not in `Triage`; `outcome` and the token counts are |
 | stop reasons known to `evals/graders/common.py` L7-12 | 10 of its 16 reasons raise `UnknownViolation` |
 | `INFERENCE`, `MAX_CALLS`, `MAX_TOKENS_PER_RUN`, L301-302 | in `agent/model.py` and `agent/limits.py` |
@@ -90,7 +90,7 @@ The hash stays `cfg-3adcaebd08ee` through all three merges. With inputs that nam
 - 49: eleven cases recorded again, the freeze, the held-out run, and decision DF1. DF1 can switch field abstraction on by default; that changes the evidence text and so every recording of 50 (I).
 
 **Take now, without doing it twice**
-- In 50 alone: the ten stop reasons, the Cedar patterns, `gateway_policy_mode` (`suite.py` L307), rule 7, the documents of section 6. **Done 2026-12-23** except rule 7, which waits for the decision in section 7, step 1 (b). The line numbers in sections 2, 3 and 6 are from before that.
+- In 50 alone: the ten stop reasons, the Cedar patterns, `gateway_policy_mode` (`suite.py` L307), rule 7, the documents of section 6. **Done** on 2026-12-23, rule 7 on 2026-12-24. The line numbers in sections 2, 3 and 6 are from before that.
 - 47 at `852376d`. The next merge uses that commit as its base and brings only what is new. Tried from `ad8d37d` to `852376d`: 2 conflicts, both in documents where 50 keeps its side. (V)
 - But apply nothing from 50 before 48 is merged. 47 and 48 share the state `project47/bootstrap`, and a plan from 47's `bootstrap/` destroys the 16 resources of Brief 8 (47 PLAN, "Shared state with `project48`"). Proposal S1 there: until the handover `bootstrap/` is applied only from 48, `infra/` and `infra-agent/` only from 47. (V)
 
@@ -107,12 +107,12 @@ The hash stays `cfg-3adcaebd08ee` through all three merges. With inputs that nam
 
 ## 7. Procedure
 
-1. **Owner decides** (open; the text is the recommendation): (a) 47's step 17 becomes a handover: 50 is then the only tree that applies `bootstrap/`, `infra/` and `infra-agent/`, the state keys stay, the CI trust moves to 50, teardown follows after 1.0.0 (**accepted 2026-12-23**); (b) rule 7 as option (a) of question 5; (c) `version` is semantic, 47's date becomes `build`; (d) replay may import boto3 but not call it, because Strands needs the import (this changes a rule in CLAUDE.md); (e) 48 keeps refusing the two D4 steps for 1.0.0, because each is a new root command on the node. *Check: answers in PLAN.md, an ADR for AWS access in CI.*
+1. **Owner decides** (**all five decided**, (a) on 2026-12-23, (b) to (e) as recommended on 2026-12-24; (b), (c) and (d) are done in `tools/release_agent.py` and `evals/offline.py`): (a) 47's step 17 becomes a handover: 50 is then the only tree that applies `bootstrap/`, `infra/` and `infra-agent/`, the state keys stay, the CI trust moves to 50, teardown follows after 1.0.0 (**accepted 2026-12-23**); (b) rule 7 as option (a) of question 5; (c) `version` is semantic, 47's date becomes `build`; (d) replay may import boto3 but not call it, because Strands needs the import (this changes a rule in CLAUDE.md); (e) 48 keeps refusing the two D4 steps for 1.0.0, because each is a new root command on the node. *Check: answers in PLAN.md, an ADR for AWS access in CI.*
 2. **Prepare 50:** the "in 50 alone" list; the owner adds the missing deny rules (48: 34, 49: 20, 47: 2). *Check: `evals` green, hash still `cfg-3adcaebd08ee` (V).*
 3. **Merge 47** with the commands below. In `local.py` take 47's `prompts.system_prompt()` and 50's `entry`; move the 7 D4 lines; add `evals` to the workflow checker. Leave out `agent/release.json` and `agent.auto.tfvars` (rule 7 fails on them, V), `release.yml`, and the jobs `plan` and `apply`. *Check: tests green, only `cedar` changes in the hash, security agent PASS.*
 4. **Merge 48.** Take `bootstrap/` and `check_golden.py` whole; make the step-map test say that the D4 steps are refused. *Check: tests and golden files green; `terraform plan -lock=false` of `bootstrap/` destroys nothing.*
 5. **Merge 49.** Keep 47's `agent_switch.py`; pass `entry`; give the inline SSM document a file or an exception; add the README tables. *Check: the 30 failures are gone; the 90 evidence IDs of the tasks are unchanged (true in the dry run, V).*
-6. **Put the evaluator on the new core**; point `config_inputs.yaml` and `relevant_paths.txt` at the Runtime's files. *Check: one changed word in `agent/core.py` or `agent/output.py` changes the hash.*
+6. **Put the evaluator on the new core**; point `config_inputs.yaml` and `relevant_paths.txt` at the Runtime's files. `evals.yml` and `python.yml` then have to install boto3 with Strands: their "no boto3" step and the matching line of the security agent change in that pull request, not before, and only with the owner's agreement. On Windows the replay uses the selector event loop, which cannot start asyncio child processes; check that the core needs none. *Check: one changed word in `agent/core.py` or `agent/output.py` changes the hash.*
 7. **Owner deploys** 50's runbooks (Lambda zip) and new cases, then one test call. *Check: live and local evidence IDs are equal.*
 8. **Live evaluation, reference, release.** *Check: `release_agent.py check --release` passes.*
 

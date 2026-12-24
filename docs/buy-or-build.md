@@ -34,7 +34,7 @@ agent.
 Most of the lab is plain code. Plain Python with no AWS import: the proposal schema
 (`rl_common/schema.py`), the output policy table (`rl_common/policy.py`), the redaction rules, the
 fail-closed answer check (`agent/answer.py`), the graders (`evals/graders/`), the config hash, the
-gate, the scoreboard and `tools/replay.py`, which makes `boto3` unimportable before it starts. The
+gate, the scoreboard and `tools/replay.py`, which forbids every network call before it starts. The
 task files (`task.yaml` plus text evidence) are YAML and text and could evaluate another agent; the
 recordings are tied to one request format and one model, so they are not portable. The gate rules, the `evals.yml`
 workflow and the ruleset are GitHub features, not AWS ones. Plain Terraform and IAM: buckets, roles,

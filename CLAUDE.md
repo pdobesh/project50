@@ -53,7 +53,9 @@ history.
   `escalate`. Never "repair" a model answer into a valid one.
 - Recordings are stored by config hash. Never edit a recording by hand; re-record instead.
 - Report counts ("k of n"). No percentage with decimals.
-- Replay (`tools/replay.py`) is project code and runs without boto3 and without an AWS account.
+- Replay (`tools/replay.py`) is project code and runs without an AWS account. Our replay code never
+  imports boto3; a library it uses may import it, but no call may leave: `evals/offline.py` makes every
+  connection of the process to another computer fail (owner's decision of 2026-12-24).
 
 ## AWS
 

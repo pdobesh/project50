@@ -10,7 +10,7 @@
   recordings fail.
 - The latest live results file must have recordings with the same label, and those recordings must be
   committed with results/agent/<label>.json and evals/baseline.json.
-- boto3 and botocore are made unimportable first: a replay that tried to reach AWS would fail.
+- The network is forbidden first (evals/offline.py): a replay that tried to reach AWS would fail.
 - Gates (evals/gates.py): the baseline, redaction of the recordings and of the results, and a replay
   equal to the committed live results.
 - With GITHUB_STEP_SUMMARY set, the counts table of the replay goes into the job summary.
@@ -23,8 +23,13 @@ import os
 import sys
 from pathlib import Path
 
-from agent import bedrock
-from evals import gates, report, run
+from evals import offline
+
+if __name__ == "__main__":  # before the other imports; not when the tests import this module
+    offline.forbid_network()
+
+from agent import bedrock  # noqa: E402
+from evals import gates, report, run  # noqa: E402
 
 ARCHIVE = "v1"
 
@@ -43,11 +48,6 @@ def live_labels(results: Path) -> list[str]:
     if not results.is_dir():
         return []
     return sorted(p.stem for p in results.glob("*.json") if not p.name.endswith(".replay.json"))
-
-
-def block_aws_sdk() -> None:
-    for name in ("boto3", "botocore"):
-        sys.modules[name] = None  # import now raises ImportError
 
 
 def check_archive(recordings: Path, results: Path, baseline: Path, log=print) -> int:
@@ -106,7 +106,7 @@ def check(recordings: Path = run.RECORDINGS, results: Path = run.RESULTS, baseli
 
 
 def main() -> int:
-    block_aws_sdk()
+    offline.forbid_network()
     summary = os.environ.get("GITHUB_STEP_SUMMARY")
     return check(summary=Path(summary) if summary else None)
 

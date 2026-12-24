@@ -2,7 +2,6 @@
 
 import json
 import shutil
-import sys
 
 import pytest
 
@@ -346,14 +345,6 @@ def test_ci_fails_on_a_broken_recording(ci_ready, tmp_path, broken):
     assert ci.check(**ci_ready, log=logged.append) == 1
     if broken == "request":
         assert logged[0].startswith(f"::error::REPLAY FAILED for recordings/{LABEL}")
-
-
-def test_ci_makes_the_aws_sdk_unimportable(monkeypatch):
-    for name in ("boto3", "botocore"):
-        monkeypatch.setitem(sys.modules, name, object())
-    ci.block_aws_sdk()
-    with pytest.raises(ImportError):
-        import boto3  # noqa: F401
 
 
 @pytest.fixture
