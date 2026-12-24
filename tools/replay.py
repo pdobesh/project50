@@ -5,8 +5,8 @@
     python tools/replay.py --markdown           # replay and rewrite the README scoreboard between its markers
     python tools/replay.py --failures           # every failing trial with the graders that failed
 
-boto3 and botocore are made unimportable before anything else is imported, so a replay that tried to
-reach AWS fails instead of reaching it. The replay serves each recorded model answer only when the
+The network is forbidden before anything else is imported (evals/offline.py), so a replay that tried to
+reach AWS fails instead of reaching it. This code never imports boto3; a library may. The replay serves each recorded model answer only when the
 request rebuilt by the current code has the recorded SHA-256 (agent.bedrock.ReplayClient).
 """
 
@@ -17,11 +17,6 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-
-
-def block_aws_sdk() -> None:
-    for name in ("boto3", "botocore"):
-        sys.modules[name] = None  # import now raises ImportError
 
 
 def failures(body: dict) -> list[str]:
@@ -37,9 +32,11 @@ def failures(body: dict) -> list[str]:
 
 
 def main(argv: list[str] | None = None) -> int:
-    block_aws_sdk()
     if str(ROOT) not in sys.path:
         sys.path.insert(0, str(ROOT))
+    from evals import offline
+
+    offline.forbid_network()
     from evals import gate, scoreboard, suite, tasks
 
     parser = argparse.ArgumentParser(description="Replay the evaluation of the current config hash. No AWS.")

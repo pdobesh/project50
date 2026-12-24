@@ -6,7 +6,7 @@ name: evals
 # evals/changed.py decides inside the job whether the replay is needed.
 #
 # No AWS access of any kind (CLAUDE.md, docs/adr/0001-no-aws-access-from-ci.md): no OIDC, no secrets,
-# boto3 is not installed, and tools/replay.py blocks it anyway. The model answers come from the
+# boto3 is not installed, and tools/replay.py forbids the network. The model answers come from the
 # recordings under evals/recordings/<config hash>/, made by the owner with python -m evals.suite --live.
 
 on:

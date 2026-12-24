@@ -1,9 +1,9 @@
 """The release tool of Brief 10 (PLAN.md V1, V5, V6, Phase 6). Today: `check` only.
 
     python tools/release_agent.py check             # may the current tree be packaged? exit 0 yes, 1 no
-    python tools/release_agent.py check --release   # is this a complete release? (gate rule 7)
+    python tools/release_agent.py check --release --base origin/main   # is this a complete release? (gate rule 7)
 
-`check` is offline: no AWS, no network, boto3 blocked. It passes only when all of these hold:
+`check` is offline: the network is forbidden (evals/offline.py). It passes only when all of these hold:
   1. the tracked files have no uncommitted change (the hash is the hash of a commit);
   2. the current config hash has recordings with a complete manifest and a live results file, and
      every gate rule passes on them (evals.gate; rule 7 is this check, so it is not run again);
@@ -12,9 +12,14 @@
      moves the reference to what it releases);
   4. agent/release.json (required with --release, checked whenever it exists): version is
      MAJOR.MINOR.PATCH, config_hash is the current hash, results names the live results file of
-     that hash, and agent/CHANGELOG.md has a row for the version with the short config hash;
-  5. with --release or a release.json: if infra-agent/agent.auto.tfvars sets live_version,
-     release.json must have the same runtime_version (V2: `live` moves only to a released version).
+     that hash, and agent/CHANGELOG.md has a row for the version with the short config hash; build,
+     when it is there, is Brief 7's name of the zip, YYYY.MM.DD-N;
+  5. with --release or a release.json, live_version in infra-agent/agent.auto.tfvars (V2: `live` moves
+     only to a released version):
+     - release.json has runtime_version (released and promoted): live_version is the same number;
+     - it has none (released, not promoted: the Runtime version does not exist yet): live_version is
+       what it was at --base. A file that never existed in the history is the first pin and is accepted:
+       offline nobody can tell what `live` serves, the Terraform plan has to show no change of it.
 
 Without --release a pass only says that the current hash may be packaged; it is not a release. The
 gate runs `check --release` on every pull request that changes agent/release.json or
@@ -39,12 +44,9 @@ RELEASE_FILE = ROOT / "agent" / "release.json"
 CHANGELOG = ROOT / "agent" / "CHANGELOG.md"
 TFVARS = ROOT / "infra-agent" / "agent.auto.tfvars"
 VERSION = re.compile(r"^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$")
-LIVE_VERSION = re.compile(r'^\s*live_version\s*=\s*"([^"]*)"\s*$', re.M)
-
-
-def block_aws_sdk() -> None:
-    for name in ("boto3", "botocore"):
-        sys.modules[name] = None
+BUILD = re.compile(r"^[0-9]{4}\.[0-9]{2}\.[0-9]{2}-[1-9][0-9]*$")
+SETTING = re.compile(r'^[ \t]*(live_version|platform_version)[ \t]*=[ \t]*"([A-Za-z0-9]+)"[ \t]*$')
+NEVER_EXISTED = "(never existed)"
 
 
 def tracked_changes(cwd: Path = ROOT) -> list[str] | None:
@@ -67,9 +69,72 @@ def changelog_rows(path: Path) -> list[list[str]]:
     return rows
 
 
+def read_live_version(text: str) -> str | None:
+    """live_version, or None when the text is anything but comments and the known plain settings: a
+    block comment, a second value or a trailing comment could make Terraform read another number."""
+    found = []
+    for line in text.replace("\r\n", "\n").split("\n"):
+        if "\r" in line:
+            return None
+        if not line.strip() or line.lstrip().startswith(("#", "//")):
+            continue
+        setting = SETTING.match(line)
+        if not setting:
+            return None
+        if setting.group(1) == "live_version":
+            found.append(setting.group(2))
+    return found[0] if len(found) == 1 else None
+
+
+def tfvars_at_base(base: str | None, cwd: Path = ROOT, path: Path = TFVARS) -> str | None:
+    """The text of agent.auto.tfvars where this branch left `base`; NEVER_EXISTED when neither that commit
+    nor its history has the file; None when git cannot tell or the file was removed earlier."""
+    if not base or set(base) == {"0"}:
+        return None
+
+    def git(*args):
+        done = subprocess.run(["git", *args], cwd=cwd, capture_output=True)
+        return done.stdout.decode("utf-8") if done.returncode == 0 else None
+
+    try:
+        fork = (git("merge-base", base, "HEAD") or "").strip()
+        if not fork or (git("rev-parse", "--is-shallow-repository") or "").strip() != "false":
+            return None
+        name = Path(path).relative_to(cwd).as_posix()
+        if git("ls-tree", "--name-only", fork, "--", name) == "":
+            return NEVER_EXISTED if git("log", "--full-history", "--format=%h", fork, "--", name) == "" else None
+        return git("show", f"{fork}:{name}")
+    except (OSError, UnicodeDecodeError):
+        return None
+
+
+def live_version_problems(release: dict | None, tfvars: Path, at_base: str | None) -> list[str]:
+    """Point 5 of the check."""
+    name = Path(tfvars).name
+    if Path(tfvars).is_symlink():  # a change of its target would not be a release change
+        return [f"{name}: is a symbolic link"]
+    exists = Path(tfvars).exists()
+    live = read_live_version(Path(tfvars).read_bytes().decode("utf-8", "replace")) if exists else None
+    if exists and live is None:
+        return [f"{name}: live_version cannot be read; only comment lines, live_version = \"N\" and platform_version = \"V\" are allowed"]
+    runtime = (release or {}).get("runtime_version")
+    if release is None or runtime is not None:
+        if (exists or runtime is not None) and live != (None if runtime is None else str(runtime)):
+            return [f"{name}: live_version {live!r} is not the released runtime_version {runtime!r}"]
+        return []
+    if at_base == NEVER_EXISTED:
+        return []
+    before = read_live_version(at_base) if at_base is not None else None
+    if before is None:
+        return [f"{name}: released but not promoted, and live_version of the base commit is unknown (--base origin/main, full history)"]
+    if live != before:
+        return [f"{name}: live_version moved from {before!r} to {live!r}, but release.json has no runtime_version"]
+    return []
+
+
 def check(recordings: Path, results: Path, reference: Path, readme: Path, tasks_dir: Path,
           release_file: Path = RELEASE_FILE, changelog: Path = CHANGELOG, tfvars: Path = TFVARS,
-          changes=tracked_changes, require_release: bool = False) -> list[str]:
+          changes=tracked_changes, require_release: bool = False, at_base: str | None = None) -> list[str]:
     """Every reason not to release; empty when the release may go ahead."""
     from evals import config_hash, gate, suite
 
@@ -98,6 +163,8 @@ def check(recordings: Path, results: Path, reference: Path, readme: Path, tasks_
         version = str(release.get("version", ""))
         if not VERSION.match(version):
             problems.append(f"release.json: version {version!r} is not MAJOR.MINOR.PATCH")
+        if "build" in release and not BUILD.match(str(release["build"])):
+            problems.append(f"release.json: build {release['build']!r} is not YYYY.MM.DD-N")
         if release.get("config_hash") != full:
             problems.append(f"release.json: config_hash is not the current hash {short}")
         manifest_path = suite.recordings_root(recordings, full_hash=full) / "manifest.json"
@@ -110,26 +177,27 @@ def check(recordings: Path, results: Path, reference: Path, readme: Path, tasks_
             problems.append(f"{Path(changelog).name}: no row for version {version}")
         elif len(rows[0]) < 3 or rows[0][2] != short:
             problems.append(f"{Path(changelog).name}: the row of {version} does not name {short}")
-    if (require_release or release is not None) and Path(tfvars).exists():
-        match = LIVE_VERSION.search(Path(tfvars).read_text(encoding="utf-8"))
-        runtime = (release or {}).get("runtime_version")
-        if match and (runtime is None or match.group(1) != str(runtime)):
-            problems.append(f"{Path(tfvars).name}: live_version {match.group(1)!r} is not the released runtime_version {runtime!r}")
+    if require_release or release is not None:
+        problems += live_version_problems(release, tfvars, at_base)
     return problems
 
 
 def main(argv: list[str] | None = None) -> int:
-    block_aws_sdk()
     if str(ROOT) not in sys.path:
         sys.path.insert(0, str(ROOT))
+    from evals import offline
+
+    offline.forbid_network()
     from evals import config_hash, gate, scoreboard, suite, tasks
 
     parser = argparse.ArgumentParser(description="Release checks for the triage agent. Offline.")
     parser.add_argument("command", choices=["check"])
     parser.add_argument("--release", action="store_true", help="require agent/release.json and its agreement with live_version")
+    parser.add_argument("--base", nargs="?", const="", default="",
+                        help="the commit this branch started from, to see whether live_version moved")
     args = parser.parse_args(argv)
     problems = check(suite.RECORDINGS, suite.RESULTS, gate.REFERENCE, scoreboard.README, tasks.TASKS_DIR,
-                     require_release=args.release)
+                     require_release=args.release, at_base=tfvars_at_base(args.base))
     short = config_hash.short(config_hash.config_hash())
     if problems:
         print(f"release check FAILED for {short}:")

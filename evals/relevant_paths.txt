@@ -27,7 +27,8 @@ tools/convert_lab_recordings.py
 tools/build_runbook_map.py
 
 # what a release moves
-infra-agent/agent.auto.tfvars
+infra-agent/*.tfvars
+infra-agent/*.tfvars.json
 
 # the job, its dependencies and its test settings
 .github/workflows/evals.yml

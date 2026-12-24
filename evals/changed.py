@@ -26,14 +26,16 @@ def patterns(path: Path = PATTERNS_FILE) -> list[str]:
 
 
 def changed_files(base: str | None, head: str = "HEAD", cwd: Path = ROOT) -> list[str] | None:
-    """Files changed between the merge base of `base` and `head`; None when that cannot be known."""
+    """Files changed between the merge base of `base` and `head`; None when that cannot be known.
+    A renamed file counts under both names: renaming a release file away is a release change."""
     if not base or set(base) == {"0"}:
         return None
     try:
-        out = subprocess.run(["git", "diff", "--name-only", f"{base}...{head}"], cwd=cwd, capture_output=True, text=True, check=True)
+        out = subprocess.run(["git", "diff", "--name-only", "--no-renames", "-z", f"{base}...{head}"],
+                             cwd=cwd, capture_output=True, check=True).stdout.decode("utf-8", "surrogateescape")
     except (OSError, subprocess.CalledProcessError):
         return None
-    return [line for line in out.stdout.splitlines() if line]
+    return [name for name in out.split("\0") if name]  # -z: git quotes no name
 
 
 def relevant(files: list[str] | None, globs: list[str]) -> bool:

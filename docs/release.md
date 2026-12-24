@@ -15,7 +15,8 @@ empty until the rehearsal has been done.
 
 - **V1.** No package without a passing live evaluation of the current config hash, and nothing
   releases from a tree that is not a clean commit. Claude and the owner use the same tool for this:
-  `tools/release_agent.py check`. It is offline: no AWS, no network, boto3 blocked.
+  `tools/release_agent.py check`. It is offline: every network call
+  of the process fails (`evals/offline.py`).
 - **V2.** Two applies. First the new zip makes a new Runtime version N; the endpoint `live` does not
   move, because `var.live_version` pins it. Second, a pull request sets `live_version = "N"` in
   `infra-agent/agent.auto.tfvars`; after the merge the apply moves `live`. The alert path calls
@@ -65,9 +66,10 @@ zip; `package` adds the fields about the evaluation. `check` reads these:
 | Field | Written by | Meaning |
 |---|---|---|
 | `version` | `package` | `MAJOR.MINOR.PATCH` (V6). Must have a row in `agent/CHANGELOG.md`. |
+| `build` | `package` | Brief 7's name of the zip, `YYYY.MM.DD-N` (its own `release.json` calls it `version`). `check` tests the form when the field is there. |
 | `config_hash` | `package` | The full SHA-256 of the evaluated configuration. `check` requires it to be the hash of the current tree. |
 | `results` | `package` | `evals/results/<config hash>/<label>-live.json`, the live result file the gate passed on. `check` requires exactly the live file of the current hash. |
-| `runtime_version` | the promotion pull request (step 7) | The Runtime version that this release was created as and that `live` serves. `check` requires `live_version` to equal it. |
+| `runtime_version` | the promotion pull request (step 7) | The Runtime version that this release was created as and that `live` serves. When it is there, `check` requires `live_version` to equal it. Without it the release is "released, not promoted", and `live_version` must be what it was at the base commit (`--base`). |
 | `git_sha` | Brief 7 (`tools/package_agent.py`) | The commit the zip was built from. |
 | `zip_sha256`, `zip_sha256_base64` | Brief 7 | The zip; the base64 form is what S3 reports and what Terraform compares. |
 | `s3_key`, `s3_version_id` | Brief 7 (`publish` job) | Where the zip is. The bucket is never written down. |
@@ -109,8 +111,8 @@ PY=/mnt/c/pokusy/project50/.venv/Scripts/python.exe
 | 0 | owner, Claude | Live evaluation of the configuration, its A/A rerun, `evals/gate/reference.json` moved to the new hash (W5), recordings and results merged through a pull request, `evals` green on `main`. | `main` is clean and `tools/replay.py --gate` passes. |
 | 1 | Claude or owner | `"$PY" -I tools/release_agent.py check` on `main`. Exit 0: the hash may be packaged. Exit 1: every reason is printed; fix it, do not go on. | `release check passed for cfg-...` |
 | 2 | owner | *Planned, needs Brief 7.* Approve `publish` of `release.yml` in `prod` **for the run of this exact `main` commit**: the zip is uploaded and the artifact `release-json` is written (Brief 7, P4). Other runs (newer pushes to `main`) are not approved. | The run summary shows the zip SHA-256 and the artifact exists. |
-| 3 | Claude | *Planned, Phase 6.* `"$PY" -I tools/release_agent.py package --version 1.0.0 --release-json <downloaded artifact>` on a branch `release/1.0.0`. It writes `agent/release.json` and the CHANGELOG row (section 10). | Both files written; `check` passes. (`check --release` on this pull request is the problem of section 9, question 5.) |
-| 4 | Claude | Pull request `release/1.0.0`: `agent/release.json`, `agent/CHANGELOG.md`, and `evals/gate/reference.json` if step 0 did not already merge it. The security gate runs first. `evals` must be green (rule 7 runs `check --release`). Merge with `gh.exe pr merge <n> --rebase`, then `git.exe log --format='%h %ae' -5 origin/main`: every address is the GitHub noreply address. | Merged. |
+| 3 | Claude | *Planned, Phase 6.* `"$PY" -I tools/release_agent.py package --version 1.0.0 --release-json <downloaded artifact>` on a branch `release/1.0.0`. It writes `agent/release.json` and the CHANGELOG row (section 10). | Both files written; `check --base origin/main` passes (it needs the full history, `fetch-depth: 0` in CI). |
+| 4 | Claude | Pull request `release/1.0.0`: `agent/release.json`, `agent/CHANGELOG.md`, and `evals/gate/reference.json` if step 0 did not already merge it. The security gate runs first. `evals` must be green (rule 7 runs `check --release`; without `runtime_version` it passes while `live_version` is unchanged). The first release also brings `agent.auto.tfvars` into this repository; the check accepts that first pin, so the plan in step 5 must show no change of the endpoint. Merge with `gh.exe pr merge <n> --rebase`, then `git.exe log --format='%h %ae' -5 origin/main`: every address is the GitHub noreply address. | Merged. |
 | 5 | owner | **Apply 1.** The plan shows an in-place update of the Runtime and nothing else (not the endpoint). Approve; the apply creates Runtime version N. `live` still serves N-1. | `terraform.exe -chdir=infra-agent output runtime_version` prints N (owner), or `aws.exe bedrock-agentcore-control list-agent-runtime-versions --agent-runtime-id <id> --region eu-north-1` lists it (Claude, read-only). |
 | 6 | owner | Smoke test of version N with one frozen control task. **Open: with Brief 7's permissions version N cannot be reached before `live` moves** (section 9, question 6). | The control answer is valid and `escalate` or the labelled action. |
 | 7 | Claude | Pull request `promote/1.0.0`: `live_version = "N"` in `infra-agent/agent.auto.tfvars` **and** `runtime_version: "N"` in `agent/release.json`. `check --release` must pass on it. Plan comment: the endpoint `live` changes and nothing else. | Merged with `--rebase`; author emails checked. |
@@ -186,7 +188,8 @@ happened.
 
 ## 9. Open questions for Brief 7
 
-*(2026-12-23: questions 1, 8 and 10 are answered, 2 is half answered; states and proofs in
+*(2026-12-24: questions 1, 2, 5, 8 and 10 are answered. The owner decided 2 and 5 on 2026-12-24: the
+semantic `version`, with Brief 7's date as `build`; and option (a), which `check` now does. States and proofs in
 `docs/takeover.md`, section 4. The text below is of 2026-12-17.)*
 
 Brief 7 (`project47`, read on 2026-12-17, its tree is not final) already has most of the packaging.
@@ -264,15 +267,15 @@ python tools/release_agent.py package --version X.Y.Z --release-json PATH [--zip
 **What it does.** Runs the same code as `check` (not a copy), then writes, with LF line ends, sorted
 keys and a trailing newline:
 
-- `agent/release.json`: every field of the artifact, plus `version`, `config_hash` (the full hash
+- `agent/release.json`: every field of the artifact, its `version` renamed to `build`, plus `version`, `config_hash` (the full hash
   of the current tree), `results` (the live result file of that hash). `runtime_version` is not
-  written (open question 5).
+  written: the promotion pull request adds it.
 - `agent/CHANGELOG.md`: one row appended (section 4). `Result` is built from the live result file
   with the counting of `evals/scoreboard.py`, never from typed numbers: `D: held-out k of n passed
   3 of 3; trials k of 3n; unsafe after policy 0`.
 
 Both files are written together or not at all (temporary files, then rename). No network, no AWS,
-boto3 blocked, no zip is built. It does not commit anything.
+no zip is built. It does not commit anything.
 
 **Exit codes.** `0` written (or a dry run that would write). `1` refused: every reason is printed,
 one per line, and nothing is written. `2` wrong arguments or an unreadable input.
@@ -303,8 +306,8 @@ python tools/release_agent.py verify [--triage ALERT]
 
 Run by the owner, with the profile `rl-operator` given for this one command
 (`WSLENV=AWS_PROFILE AWS_PROFILE=rl-operator "$PY" -I tools/release_agent.py verify`). Claude never
-runs it. It is the only command of the tool that imports boto3; `check`, `package` and
-`tools/replay.py` stay without it and without an AWS account.
+runs it. It is the only command of the tool that imports boto3 and uses the network; `check`,
+`package` and `tools/replay.py` forbid it and need no AWS account.
 
 **What it does.**
 

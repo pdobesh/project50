@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 
 from agent.tests.fakes import evidence_use, report, response, tool_use
-from evals import changed, config_hash, gate, scoreboard, suite, tasks
+from evals import changed, config_hash, gate, offline, scoreboard, suite, tasks
 from evals.tests.test_suite import Runs
 from tools import replay as replay_tool
 
@@ -300,7 +300,7 @@ def test_the_repository_readme_has_the_markers():
 def test_replay_tool_rewrites_the_readme_and_lists_failures(tmp_path, monkeypatch, capsys):
     t = Tree(tmp_path)
     t.record()
-    monkeypatch.setattr(replay_tool, "block_aws_sdk", lambda: None)
+    monkeypatch.setattr(offline, "forbid_network", lambda: None)
     monkeypatch.setattr(suite, "RECORDINGS", t.recordings)
     monkeypatch.setattr(suite, "RESULTS", t.results)
     monkeypatch.setattr(scoreboard, "README", t.readme)
@@ -314,13 +314,29 @@ def test_replay_tool_rewrites_the_readme_and_lists_failures(tmp_path, monkeypatc
     assert list(t.results.rglob("*-replay.json"))
 
 
-def test_replay_tool_makes_the_aws_sdk_unimportable():
-    code = "from tools import replay; replay.block_aws_sdk()\ntry:\n import boto3\nexcept ImportError:\n print('blocked')"
-    out = subprocess.run([sys.executable, "-c", code], cwd=ROOT, capture_output=True, text=True, check=True).stdout
-    assert out.strip() == "blocked"
-
-
 # ---- evals.changed --------------------------------------------------------------------------------
+
+def test_a_renamed_release_file_is_a_change_of_that_file(tmp_path):
+    def git(*args):
+        subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.com", *args], cwd=tmp_path, check=True, capture_output=True)
+
+    git("init", "-q", "-b", "main")
+    (tmp_path / "release.json").write_text("one\ntwo\nthree\n", encoding="utf-8")
+    git("add", "-A")
+    git("commit", "-q", "-m", "1")
+    git("switch", "-q", "-c", "work")
+    git("mv", "release.json", "other.json")
+    (tmp_path / "\u00e9.auto.tfvars").write_text("", encoding="utf-8")  # git would quote this name
+    git("add", "-A")
+    git("commit", "-q", "-m", "2")
+    assert changed.changed_files("main", cwd=tmp_path) == ["other.json", "release.json", "\u00e9.auto.tfvars"]
+
+
+def test_a_file_name_that_is_not_utf_8_does_not_hide_the_change(monkeypatch):
+    done = subprocess.CompletedProcess([], 0, stdout=b"caf\xe9.txt\0infra-agent/agent.auto.tfvars\0")
+    monkeypatch.setattr(changed.subprocess, "run", lambda *a, **k: done)
+    assert changed.changed_files("main") == ["caf\udce9.txt", "infra-agent/agent.auto.tfvars"]
+
 
 def test_an_unknown_base_is_relevant():
     globs = changed.patterns()
