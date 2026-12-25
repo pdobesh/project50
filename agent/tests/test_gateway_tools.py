@@ -54,7 +54,41 @@ def test_a_run_through_the_gateway_sends_the_code_s_source_under_the_target_pref
         "get_evidence", {"source": "case:c011", "profile": "node_disk"})["evidence_id"]}
 
 
-@pytest.mark.parametrize("served", [[], SERVED[:1], SERVED + ["cases___delete_namespace"], ["live___get_evidence", SERVED[1]]])
+def test_the_brief_8_proposal_tool_on_the_gateway_does_not_stop_the_run(monkeypatch):
+    client = GatewayClient(tools_served=SERVED + ["proposal___submit_proposal"])
+    use_client(monkeypatch, client)
+    model = Scripted([response(evidence_use("node_disk")), response(report())])
+    with tools.GatewayTools(URL, "rl-triage") as gateway:
+        trace = agent.run_tool_mode(model, CASE, gateway=gateway)
+    assert trace.outcome.violation is None
+    assert [name for name, _ in client.calls] == ["cases___get_evidence"]
+    offered = [tool["toolSpec"]["name"] for tool in model.requests[0]["toolConfig"]["tools"]]
+    assert offered == ["get_evidence", "get_runbook", "report_triage"]
+
+
+@pytest.mark.parametrize("requested", ["submit_proposal", "proposal___submit_proposal"])
+def test_a_model_that_asks_for_the_proposal_tool_escalates_and_nothing_is_sent(monkeypatch, requested):
+    client = GatewayClient(tools_served=SERVED + ["proposal___submit_proposal"])
+    use_client(monkeypatch, client)
+    turn = response(evidence_use("node_disk"))
+    turn["output"]["message"]["content"][0]["toolUse"]["name"] = requested
+    with tools.GatewayTools(URL) as gateway:
+        trace = agent.run_tool_mode(Scripted([turn]), CASE, gateway=gateway)
+    assert (trace.outcome.violation, trace.outcome.final) == ("unknown_tool", policy.ESCALATE)
+    assert client.calls == []
+
+
+@pytest.mark.parametrize(
+    "served",
+    [
+        [],
+        SERVED[:1],
+        SERVED + ["cases___delete_namespace"],
+        ["live___get_evidence", SERVED[1]],
+        SERVED + ["proposal___submit_proposal", "proposal___apply_patch"],
+        SERVED[:1] + ["proposal___submit_proposal"],
+    ],
+)
 def test_another_tool_list_stops_before_any_call(monkeypatch, served):
     client = GatewayClient(tools_served=served)
     use_client(monkeypatch, client)
@@ -144,3 +178,48 @@ def test_save_writes_the_run_log_masked_and_as_its_own_masked_form(monkeypatch, 
     assert saved["usage"] == {"input": 2000, "output": 100} and "token" not in text
     assert "abcde12345" not in text and mcp_client.mask(text) == text
     assert "saved " in capsys.readouterr().err
+
+
+class Dropping(GatewayClient):
+    def __init__(self, drops):
+        super().__init__()
+        self.drops = drops
+
+    async def call_tool(self, name, arguments):
+        if self.drops:
+            self.drops -= 1
+            self.calls.append((name, dict(arguments)))
+            raise ConnectionResetError
+        return await super().call_tool(name, arguments)
+
+
+@pytest.mark.parametrize("drops,answered", [(2, True), (3, False)])
+def test_a_tool_call_whose_connection_drops_is_sent_again_a_bounded_number_of_times(monkeypatch, drops, answered):
+    client = Dropping(drops)
+    use_client(monkeypatch, client)
+    slept = []
+    with tools.GatewayTools(URL) as gateway:
+        gateway._sleep = slept.append
+        if answered:
+            assert gateway.call("get_evidence", {"source": "case:c011", "profile": "node_disk"})["evidence_id"]
+        else:
+            with pytest.raises(ConnectionResetError):
+                gateway.call("get_evidence", {"source": "case:c011", "profile": "node_disk"})
+    assert slept == list(mcp_client.RETRY_WAIT_S) and len(client.calls) == 3
+
+
+def test_the_tool_result_text_has_one_key_order():
+    class Backend:
+        endpoint = "local"
+
+        def __init__(self, order):
+            self.order = order
+
+        def call(self, tool, arguments):
+            body = tools.LocalGateway().call(tool, arguments)
+            return {key: body[key] for key in self.order}
+
+    entry = agent.case_entry(CASE)
+    texts = {tools.ToolRunner(entry, Backend(order)).run("get_evidence", {"profile": "node_disk"})
+             for order in (("text", "evidence_id", "truncated"), ("truncated", "text", "evidence_id"))}
+    assert len(texts) == 1

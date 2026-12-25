@@ -78,3 +78,8 @@ results/agent/*.replay.json
 
 # Brief 10: tools/replay.py writes the replay next to the committed live results; the gate replays afresh
 evals/results/*/*-replay.json
+
+# Partial selections and half-written trials of a live run never count and are not committed
+evals/recordings/*.partial/
+evals/results/*.partial/
+evals/recordings/**/trial*.tmp/

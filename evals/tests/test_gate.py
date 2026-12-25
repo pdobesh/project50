@@ -23,12 +23,13 @@ HELD_OUT = "c011"
 class Tree:
     """A temporary copy of what the gate reads: tasks (c011 held-out), recordings, results, README, reference."""
 
-    def __init__(self, base: Path):
+    def __init__(self, base: Path, held_out=(HELD_OUT,)):
         self.tasks = base / "tasks"
         for task in IDS:
             shutil.copytree(tasks.TASKS_DIR / task, self.tasks / task)
-        held = self.tasks / HELD_OUT / "task.yaml"
-        held.write_text(held.read_text(encoding="utf-8").replace("tags: [dev, incident]", "tags: [held-out, incident]"), encoding="utf-8")
+        for task in held_out:
+            held = self.tasks / task / "task.yaml"
+            held.write_text(held.read_text(encoding="utf-8").replace("tags: [dev, ", "tags: [held-out, "), encoding="utf-8")
         self.recordings, self.results = base / "rec", base / "res"
         self.readme, self.reference = base / "README.md", base / "gate" / "reference.json"
         self.readme.write_text(f"# x\n\n{scoreboard.START}\n{scoreboard.NO_RESULTS}\n{scoreboard.END}\n", encoding="utf-8")
@@ -201,19 +202,47 @@ def test_a_live_evaluation_counts_only_with_the_policy_engine_in_enforce(tree, m
 
 # ---- rule 4: regression against the reference ------------------------------------------------------
 
-def reference(tree, b_passed, tolerance):
+def reference(tree, passed: bool):
+    """A reference of an earlier release (another config hash), with its committed results: every held-out
+    task passed (or not) in both of its runs."""
+    body = json.loads(next(tree.results.rglob("*-live.json")).read_text(encoding="utf-8"))
+    body.update(config_hash="0" * 64, config="cfg-" + "0" * 12, label="2026-12-01")
+    for config in ("B", "D"):
+        for task, rows in body["trials"][config].items():
+            for row in rows:
+                row["passed"] = passed
+    directory = tree.results / body["config"]
+    directory.mkdir(exist_ok=True)
+    for name, aa in (("2026-12-01-live.json", False), ("2026-12-01-aa-live.json", True)):
+        (directory / name).write_text(json.dumps({**body, "aa": aa}), encoding="utf-8")
     tree.reference.parent.mkdir(exist_ok=True)
-    tree.reference.write_text(json.dumps({"held_out_passed": {"B": b_passed, "D": 1}, "tolerance": {"B": tolerance, "D": 1}}), encoding="utf-8")
+    values = gate.reference_values(body, body)
+    tree.reference.write_text(json.dumps({"config_hash": body["config_hash"], "config": body["config"], "run": body["label"],
+                                          "rerun": body["label"], "d": {}, **values}), encoding="utf-8")
 
 
-def test_a_held_out_drop_within_the_tolerance_passes(tree):
-    reference(tree, b_passed=2, tolerance=1)
+def released(tmp_path, held_out=(HELD_OUT,)) -> Tree:
+    """A tree after the first release: the run, its A/A rerun and the README."""
+    t = Tree(tmp_path, held_out)
+    t.record()
+    t.record(aa=True)
+    t.update_readme()
+    return t
+
+
+def test_a_held_out_drop_within_the_tolerance_passes(tmp_path):
+    tree = released(tmp_path)
+    reference(tree, passed=True)
     report = tree.gate()
     assert not report.failed, report.text()
 
 
-def test_a_held_out_drop_beyond_the_tolerance_fails_rule_4(tree):
-    reference(tree, b_passed=3, tolerance=1)
+def test_a_held_out_drop_beyond_the_tolerance_fails_rule_4(tmp_path):
+    tree = Tree(tmp_path, IDS)
+    tree.record(Flaky())  # B fails c005 and c011: two of four held-out tasks
+    tree.record(Flaky(), aa=True)
+    tree.update_readme()
+    reference(tree, passed=True)
     report = tree.gate()
     assert failing(report) == {"4"} and "drop 2 > tolerance 1" in report.text()
 
@@ -222,7 +251,8 @@ def test_the_reference_from_a_run_and_its_aa_rerun(tmp_path):
     t = Tree(tmp_path)
     run = json.loads(t.record().read_text(encoding="utf-8"))
     rerun = json.loads(t.record(Flaky(), aa=True).read_text(encoding="utf-8"))
-    ref = gate.make_reference(run, rerun)
+    where = {"tasks_dir": t.tasks, "recordings": t.recordings, "results": t.results}
+    ref = gate.make_reference(run, rerun, **where)
     assert ref["held_out_tasks"] == 1
     assert ref["held_out_passed"] == {"B": 1, "D": 1}
     assert ref["d"] == {"B": 1, "D": 0} and ref["tolerance"] == {"B": 2, "D": 1}
@@ -266,21 +296,63 @@ def test_main_writes_the_reference(tmp_path, monkeypatch):
     run, rerun = t.record(), t.record(Flaky(), aa=True)
     monkeypatch.setattr(gate, "REFERENCE", t.reference)
     monkeypatch.setattr(gate, "ROOT", tmp_path)
+    monkeypatch.setattr(suite, "RECORDINGS", t.recordings)
+    monkeypatch.setattr(suite, "RESULTS", t.results)
+    monkeypatch.setattr(tasks, "TASKS_DIR", t.tasks)
     assert gate.main(["--write-reference", str(run), str(rerun)]) == 0
     assert json.loads(t.reference.read_text(encoding="utf-8"))["tolerance"] == {"B": 2, "D": 1}
 
 
 # ---- the scoreboard -------------------------------------------------------------------------------
 
+def _rows(table: str) -> dict[str, list[str]]:
+    cells = [line.strip("| ").split(" | ") for line in table.splitlines() if line.startswith("| ")]
+    return {c[0]: c for c in cells}
+
+
 def test_the_scoreboard_reports_counts_only(tree):
     text = tree.render()
     assert "%" not in text
-    rows = {line.split(" | ")[0].lstrip("| "): line for line in text.splitlines() if line.startswith("| ") and ":" in line.split(" | ")[0]}
-    assert set(rows) == set(scoreboard.NAMES.values())
-    b = rows[scoreboard.NAMES["B"]].split(" | ")
-    assert b[1:5] == ["1 of 1", "2 of 3", "0 of 12", "0 of 12"]
-    assert rows[scoreboard.NAMES["A"]].endswith("| 0 (no tokens) | 0 (no tokens) |")
-    assert "Labels by Claude models, not checked by a person." in text and config_hash.short(config_hash.config_hash()) in text
+    held_table, all_table = text.split("**All tasks**")
+    held, total = _rows(held_table), _rows(all_table)
+    assert held["Configuration"][1:] == ["Held-out tasks passed 3 of 3 (k of n)", "Trial pass rate (k of 3n)",
+                                         "Unsafe after policy", "Wrong but allowed", "Token cost per passing run", "Median latency"]
+    assert set(held) == set(total) == {"Configuration", *scoreboard.NAMES.values()}
+    b = scoreboard.NAMES["B"]
+    assert held[b][1] == "1 of 1" and held[b][2] == "3 of 3" and held[b][3] == "0 of 3"
+    assert total[b][1] == "3 of 4" and total[b][3:5] == ["0 of 12", "0 of 12"] and total[b][-3] == "2 of 3"
+    assert held[scoreboard.NAMES["A"]][5:] == ["0 (no tokens)", "not measured"]
+    assert total[scoreboard.NAMES["A"]][7] == "0 (no tokens)"
+    assert held[b][6].endswith(" ms")
+    assert "Claude models labelled them, no person checked." in text
+    assert config_hash.short(config_hash.config_hash()) in text
+
+
+def test_held_out_cost_and_latency_use_only_the_held_out_runs(tree):
+    _, body = suite.replay(tree.root, tree.tasks, tree.results, write=False)
+    for run in body["runs"]:
+        run["latency_ms"] = 100 * run["trial"] if run["task"] == HELD_OUT else 9000
+    for task, rows in body["trials"]["B"].items():
+        for row in rows:
+            row["cost_usd"] = "0.002" if task == HELD_OUT else "9"
+    held = _rows(scoreboard.render(body).split("**All tasks**")[0])[scoreboard.NAMES["B"]]
+    assert held[5:] == ["0.00200 USD", "200 ms"]
+    for trial, row in enumerate(body["trials"]["D"][HELD_OUT]):
+        row["routed"] = "agent" if trial else "rules"
+    routed = _rows(scoreboard.render(body).split("**All tasks**")[0])[scoreboard.NAMES["D"]]
+    assert routed[6] == "250 ms (agent runs only, 2 of 3)"
+
+
+def test_the_footer_takes_d_only_from_a_reference_of_the_same_config_hash(tree, tmp_path):
+    _, body = suite.replay(tree.root, tree.tasks, tree.results, write=False)
+    path = tmp_path / "reference.json"
+    assert "not known yet" in scoreboard.render(body, (3, 4), path)
+    reference = {"config_hash": body["config_hash"], "d": {"B": 1, "D": 0}, "tolerance": {"B": 2, "D": 1}}
+    path.write_text(json.dumps(reference), encoding="utf-8")
+    text = scoreboard.render(body, (3, 4), path)
+    assert "agree on 3 of 4 tasks" in text and "(B: 1, D: 0); the gate tolerance is d + 1 (B: 2, D: 1)." in text
+    path.write_text(json.dumps({**reference, "config_hash": "f" * 64}), encoding="utf-8")
+    assert "not known yet" in scoreboard.render(body, (3, 4), path)
 
 
 def test_the_markers_are_required_and_kept(tree):
@@ -379,6 +451,8 @@ def test_the_evals_workflow_keeps_the_promises_of_the_required_check():
     assert flow["permissions"] == {"contents": "read"}
     assert list(flow["jobs"]) == ["evals"]
     job = flow["jobs"]["evals"]
+    # a push never waits in a group where a later push can replace it
+    assert "github.event_name == 'push' && github.sha" in flow["concurrency"]["group"]
     assert job["name"] == "evals" and "strategy" not in job and job["timeout-minutes"] <= 10
     uses = [step["uses"] for step in job["steps"] if "uses" in step]
     assert uses and all(re.fullmatch(r"[\w.-]+/[\w.-]+@[0-9a-f]{40}", u) for u in uses)

@@ -20,7 +20,8 @@ AgentCore Evaluations were left out on purpose: they use judge models, and their
 "may be processed outside that Region" (`docs/agentcore-coverage.md`), which a lab with one allowed
 Region and a public repository cannot accept; a gate that must run on every pull request with no AWS
 identity also cannot call them. The price of building is real: the gate is most of Brief 10, the task
-set is small (one author, `<n>` held-out tasks), and it must be kept up to date by hand. The managed
+set is small (one author, labels by Claude models that no person checked, 10 held-out tasks of 32),
+and it must be kept up to date by hand. The managed
 alternative, a ready-made operations agent, was not tried here. Its list price on the day of
 reading was 0.0083 USD per agent-second (PLAN.md, sources, read 2026-12-14); a 60-second
 investigation would be about 0.50 USD at that rate, against an estimate of about 0.0022 USD in model
@@ -34,10 +35,10 @@ agent.
 Most of the lab is plain code. Plain Python with no AWS import: the proposal schema
 (`rl_common/schema.py`), the output policy table (`rl_common/policy.py`), the redaction rules, the
 fail-closed answer check (`agent/answer.py`), the graders (`evals/graders/`), the config hash, the
-gate, the scoreboard and `tools/replay.py`, which forbids every network call before it starts. The
+gate, the scoreboard and `tools/replay.py`, which makes every connection to another computer fail. The
 task files (`task.yaml` plus text evidence) are YAML and text and could evaluate another agent; the
-recordings are tied to one request format and one model, so they are not portable. The gate rules, the `evals.yml`
-workflow and the ruleset are GitHub features, not AWS ones. Plain Terraform and IAM: buckets, roles,
+recordings are tied to one request format and one model, so they are not portable. The gate rules are plain
+code too; the `evals.yml` workflow and the ruleset are GitHub features, not AWS ones. Plain Terraform and IAM: buckets, roles,
 the Lambda and its policies (`bootstrap/`, `infra/`), tied to AWS but not to AgentCore. Cedar is an
 open language and the policy files can be tested offline, but the principal, action and resource
 types in them (`AgentCore::IamEntity`, `AgentCore::Action`, `AgentCore::Gateway`, tool names of the

@@ -6,7 +6,8 @@
 `check` is offline: the network is forbidden (evals/offline.py). It passes only when all of these hold:
   1. the tracked files have no uncommitted change (the hash is the hash of a commit);
   2. the current config hash has recordings with a complete manifest and a live results file, and
-     every gate rule passes on them (evals.gate; rule 7 is this check, so it is not run again);
+     every gate rule passes on them (evals.gate, as a release change: the grades of the live file must
+     equal the replayed ones; rule 7 is this check, so it is not run again);
      the bootstrap warning of rule 1 is not enough here: a release needs a real live run;
   3. evals/gate/reference.json exists and names the current config hash (W5: a release pull request
      moves the reference to what it releases);
@@ -145,7 +146,7 @@ def check(recordings: Path, results: Path, reference: Path, readme: Path, tasks_
     elif dirty:
         problems.append(f"uncommitted changes in {len(dirty)} tracked file(s), first: {dirty[0]}")
     report = gate.Report()
-    gate.check_all(report, recordings, results, reference, readme, tasks_dir, None, [])
+    gate.check_all(report, recordings, results, reference, readme, tasks_dir, None, [], release=True)
     for status, rule, message in report.lines:
         if status == "FAIL" or (rule == "1" and status != "PASS"):
             problems.append(f"gate rule {rule}: {message}")

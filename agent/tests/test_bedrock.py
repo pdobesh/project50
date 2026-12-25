@@ -94,6 +94,42 @@ def test_other_errors_are_not_retried():
     assert clock.sleeps == [] and runtime.calls == 1
 
 
+class ReadTimeoutError(Exception):
+    """Named like botocore's; it carries no response."""
+
+
+class ConnectionClosedError(Exception):
+    pass
+
+
+class EndpointConnectionError(ConnectionError):
+    """botocore's derives from its own class called ConnectionError."""
+
+
+@pytest.mark.parametrize("error", [
+    AwsError("InternalServerException"), ReadTimeoutError(), ConnectionClosedError(), EndpointConnectionError(),
+    ConnectionResetError(), TimeoutError(),
+], ids=lambda e: type(e).__name__)
+def test_server_errors_timeouts_and_dropped_connections_are_retried(error):
+    client, clock, runtime = live([error, response()])
+    assert client.converse(REQUEST).throttle_retries == 1
+    assert clock.sleeps == [1] and runtime.calls == 2
+
+
+def test_dropped_connections_after_every_backoff_step_fail_the_run():
+    client, _, runtime = live([ReadTimeoutError()] * 7)
+    with pytest.raises(Throttled, match="ReadTimeoutError"):
+        client.converse(REQUEST)
+    assert runtime.calls == 7
+
+
+def test_another_error_without_a_code_is_not_retried():
+    client, _, runtime = live([ValueError("bad")])
+    with pytest.raises(ValueError):
+        client.converse(REQUEST)
+    assert runtime.calls == 1
+
+
 def test_responses_are_cleaned_and_redacted():
     raw = response(report(summary=f"key {EXAMPLE_KEY_ID} found"))
     raw["ResponseMetadata"] = {"RequestId": "11111111-2222-3333-4444-555555555555", "HTTPHeaders": {}}

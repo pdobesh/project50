@@ -52,7 +52,7 @@ The hash stays `cfg-3adcaebd08ee` through all three merges. With inputs that nam
 
 ## 3. Can `evals/suite.py` still drive the agent?
 
-**The old loop: yes.** After the merge of 47 all evals tests pass, replay and the live path with a fake client included. A real live run also needs 47's `agent/tools.py` and `agent/mcp_client.py`: both gateways now serve `proposal___submit_proposal` too, and 50's exact check (`agent/tools.py` L152-154) refuses any extra tool. (V in code, not run live)
+**The old loop: yes.** After the merge of 47 all evals tests pass, replay and the live path with a fake client included. A real live run no longer waits for 47's files: both gateways now serve `proposal___submit_proposal` too, and since 2026-12-25 50's `agent/tools.py` and `agent/mcp_client.py` accept that one extra tool. (V in code, not run live) At the merge Brief 7's `agent/tools.py` and `agent/mcp_client.py` replace these two files. 47's `tools.py` at `269af12` has the same tool-list check, but it does not send a dropped tool call again and does not sort the keys of a tool result: carry both over by hand, or recordings made before the merge may no longer replay. (V in code; the effect on replay is I)
 
 **The new core: no.** These parts are missing (V):
 
@@ -96,7 +96,7 @@ The hash stays `cfg-3adcaebd08ee` through all three merges. With inputs that nam
 
 ## 6. Out of date in project50, and the teardown
 
-- **"Not built yet":** PLAN.md L9-27, L66-69, L85-86, L353-356; docs/release.md L7-12, L189-190; docs/video-script.md L10-19; docs/agent-card.md L27, L41-43, L56, L91-93; docs/agentcore-coverage.md L13-14. The Runtime has two versions and `live` serves version 2 (47 PLAN L34).
+- **"Not built yet":** PLAN.md L9-27, L66-69, L85-86, L353-356; docs/release.md L7-12, L189-190; docs/video-script.md L10-19; docs/agent-card.md L27, L41-43, L56, L91-93; docs/agentcore-coverage.md L13-14. The Runtime exists and `live` serves version 3 (47 PLAN L41 at `269af12`).
 - **Policy mode:** docs/mapping.md L43, L77-79; docs/agentcore-coverage.md L15; docs/agent-card.md L38; docs/buy-or-build.md L10-14. Both gateways are in `ENFORCE` since 12-18 (47 PLAN L38, L290-293).
 - **Source of the takeover:** PLAN.md L175-176 copies "the final Brief 9 tree". 49 holds 99 files and is not the sum of the others.
 - **Names:** PLAN.md L140-144, L517, L524; docs/release.md L71-76, L233-235. `release.auto.tfvars`, `latest_version`, `CONFIG_HASH`, `AGENT_VERSION`, `git_dirty` and `zip_bytes` do not exist in 47's release.

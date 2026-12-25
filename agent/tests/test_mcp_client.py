@@ -120,6 +120,29 @@ def test_the_expected_tools_are_the_schema_file_under_the_target_prefix():
     assert mcp_client.expected_tools() == ["cases___get_evidence", "cases___get_runbook"]
 
 
+def test_the_gateway_s_own_tools_pass_with_or_without_the_brief_8_proposal_tool():
+    own = mcp_client.expected_tools()
+    assert mcp_client.tool_list_problem(own) is None
+    assert mcp_client.tool_list_problem(own + ["proposal___submit_proposal"]) is None
+
+
+@pytest.mark.parametrize(
+    "names",
+    [
+        [],
+        ["proposal___submit_proposal"],
+        ["cases___get_evidence", "proposal___submit_proposal"],
+        ["cases___get_evidence", "cases___get_runbook", "proposal___other_tool"],
+        ["cases___get_evidence", "cases___get_runbook", "proposal___submit_proposal", "cases___run_command"],
+        ["cases___get_evidence", "cases___get_runbook", "submit_proposal"],
+        ["cases___get_evidence", "cases___get_runbook", "live___submit_proposal"],
+        ["cases___get_evidence", "cases___get_runbook", "proposal___submit_proposal", "proposal___submit_proposal"],
+    ],
+)
+def test_any_other_tool_list_is_a_problem(names):
+    assert mcp_client.tool_list_problem(names) is not None
+
+
 def test_a_result_body_comes_from_its_one_json_text_block():
     assert mcp_client.result_body(text_result(body())) == body()
 
@@ -195,6 +218,15 @@ def test_smoke_fails_on_any_other_tool_list_before_calling_a_tool(monkeypatch, t
     with pytest.raises(mcp_client.CheckFailed):
         asyncio.run(mcp_client.smoke(URL, "rl-triage", CALLER))
     assert client.calls == []
+
+
+def test_smoke_passes_when_the_gateway_also_serves_the_brief_8_proposal_tool(monkeypatch):
+    served = mcp_client.expected_tools() + ["proposal___submit_proposal"]
+    client = FakeClient(served, text_result(body()))
+    use_client(monkeypatch, client)
+    report = asyncio.run(mcp_client.smoke(URL, "rl-triage", CALLER))
+    assert report["passed"] is True and report["tools"] == sorted(served)
+    assert client.calls == [(mcp_client.SMOKE_TOOL, mcp_client.SMOKE_ARGUMENTS)]
 
 
 def test_smoke_fails_on_another_protocol_version_before_listing(monkeypatch):
@@ -335,3 +367,17 @@ def test_the_module_imports_none_of_the_live_packages_at_load_time():
     source = Path(mcp_client.__file__).read_text(encoding="utf-8")
     top_level = [line for line in source.splitlines() if re.match(r"(import|from) ", line)]
     assert not [line for line in top_level if re.match(r"(import|from) (boto3|botocore|httpx2|mcp|mcp_proxy_for_aws)\b", line)]
+
+
+def test_a_lost_connection_is_recognised_inside_groups_and_causes():
+    class TransportError(Exception):
+        """Named like the base of httpx2's timeouts and connection errors."""
+
+    class ReadTimeout(TransportError):
+        pass
+
+    wrapped = RuntimeError("call failed")
+    wrapped.__cause__ = ReadTimeout()
+    for error in (ReadTimeout(), ConnectionResetError(), wrapped, ExceptionGroup("g", [ValueError(), TimeoutError()])):
+        assert mcp_client.dropped(error)
+    assert not mcp_client.dropped(ValueError("x"))
