@@ -130,3 +130,37 @@ Commit the result as a normal commit that names the commit taken; a second paren
 **Size.** 368 files change (313 new, 55 modified). Of the 32 conflicts, 20 are the shared documents and settings files, 12 are others. Tests alone took 34 minutes on this PC (8, 12, 14), so steps 3 to 5 fit into roughly an hour of Claude's time only if step 1 is decided and the siblings are finished (I). Reviews and CI of three pull requests come on top. Step 6 is separate, larger work.
 
 **Not checked:** Terraform on the merged tree, anything live, and the tests of the owner-only tools. `tools/agent_switch.py` stayed unresolved in the dry run.
+
+## 8. Second dry run, 2026-12-25
+
+Same method and merge bases, in a fresh scratch clone, on 50 `f91cd03` with 47 `269af12`, 48 `ac9f960` and 49 `88065ac`. Nothing was merged into any repository. The three briefs are still not finished (47 and 48: live runs; 49: the owner's loop drills and kill switch).
+
+| Merge | Conflicts | Offline tests that fail | Note |
+|---|---|---|---|
+| 47 | 9, the same files | `test_cost_report.py` (3) | plus the `evals` line in `tools/check_workflows.py`, made before the test run |
+| 48 | 13, the same files | 51 in all | 39 missing deny rules, 3 cost report, 1 step map (D4, expected), 8 from the way the tests were run |
+| 49 | 12 | 84 in all | table below |
+
+**Changed since 2026-12-22**
+
+- **Config hash:** `cfg-66a4d5e72b32` after the merges, not `cfg-3adcaebd08ee` as section 2 says. Only the `cedar` input differs: the templates `gateway/policies/*.cedar.tftpl` count since 2026-12-23. (V)
+- **Brief 9's base:** since its recordings, 49 adds 2739 files under `drills/log-injection/`, and `d0fd16f` holds files that 49 never copied. A plain merge with that base reports them as deleted (112 conflict messages). Merge a commit of 49's tree with those 361 files restored from the base instead: 12 conflicts. (V) Those recordings include held-out cases and would enter this repository; the security gate has to see them.
+- **Brief 9's defence:** D3 on, D2 off (49, DF1, 2026-12-24), so the takeover does not change the evidence text. (I)
+- **47's cost report** (`tools/cost_report.py`) takes the expected cause of a drill from `cases/*/expected.json`, one per alert. With 50's cases that is not one, and its README markers are not in 50's README. (V)
+- **Conflicts of 49 beyond the shared documents:** `agent/__init__.py` and `pytest.ini` (50's side), `agent/local.py` (50's side), `tools/agent_switch.py` (left open again).
+
+**The 84 failures after the third merge**
+
+| Count | Cause |
+|---|---|
+| 39 | deny rules of 48 and 49 are not in 50's `.claude/settings.json` (the owner adds them) |
+| 20 | 49's tools call `run_tool_mode` without `entry` |
+| 8 | artefact: `test_offline.py` run with `python -X utf8` under a user path with a non-ASCII letter; it passes without the option |
+| 4 | README sections of 49 (and one cost table) that 50's README does not have |
+| 3 | 47's cost report, as above |
+| 3 | sentences that 49's tests expect in PLAN.md |
+| 3 | files left in conflict or not collected (`agent_switch`, one Cedar test without `cedarpy`; it passes with it) |
+| 2 | `injection-gate.yml` unknown to `tools/check_workflows.py` |
+| 2 | step map of 48 (D4, and the inline SSM document of 49) |
+
+The three policy-engine test files were run with `cedarpy` and pass (152 tests). The environment of 50 does not have it: add it to `requirements-ci.in` in the takeover.
