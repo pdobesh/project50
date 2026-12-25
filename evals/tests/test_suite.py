@@ -51,9 +51,25 @@ class Runs:
         return [r for c in self.clients.values() for r in c.requests]
 
 
+def four_tasks(tmp_path):
+    """A tasks directory that holds exactly TASKS, so a run over it is a full run."""
+    directory = tmp_path / "tasks"
+    if not directory.exists():
+        for task in TASKS:
+            shutil.copytree(tasks.TASKS_DIR / task, directory / task)
+    return directory
+
+
 def run_live(tmp_path, runs=None, **kwargs):
-    return suite.live("2026-12-20", ids=TASKS, client_for=runs or Runs(), recordings=tmp_path / "rec",
-                      results=tmp_path / "res", log=lambda *_: None, **kwargs)
+    kwargs.setdefault("tasks_dir", four_tasks(tmp_path))
+    kwargs.setdefault("log", lambda *_: None)
+    return suite.live("2026-12-20", client_for=runs or Runs(), recordings=tmp_path / "rec",
+                      results=tmp_path / "res", **kwargs)
+
+
+@pytest.fixture(autouse=True)
+def no_retry_wait(monkeypatch):
+    monkeypatch.setattr(suite, "RETRY_WAIT_S", (0,))
 
 
 @pytest.fixture
@@ -198,8 +214,169 @@ def test_the_policy_mode_is_asked_for_and_recorded(tmp_path):
     with pytest.raises(SystemExit, match="--policy-mode"):
         suite.live("x", ids=TASKS, recordings=tmp_path / "rec", results=tmp_path / "res", endpoint="https://gateway.example.com/mcp")
     assert not (tmp_path / "rec").exists()
-    run_live(tmp_path, gateway=Remote(tasks.TASKS_DIR), policy_mode="LOG_ONLY")
-    root = tmp_path / "rec" / config_hash.short(config_hash.config_hash())
+    with pytest.raises(SystemExit, match="only in ENFORCE"):
+        run_live(tmp_path, gateway=Remote(tasks.TASKS_DIR), policy_mode="LOG_ONLY")
+    assert not (tmp_path / "rec").exists()
+    run_live(tmp_path, gateway=Remote(tasks.TASKS_DIR), policy_mode="LOG_ONLY", n=1)
+    root = tmp_path / "rec" / (config_hash.short(config_hash.config_hash()) + ".partial")
     assert json.loads((root / "manifest.json").read_text(encoding="utf-8"))["gateway_policy_mode"] == "LOG_ONLY"
     with pytest.raises(SystemExit, match="policy mode LOG_ONLY"):
-        run_live(tmp_path, gateway=Remote(tasks.TASKS_DIR), policy_mode="ENFORCE", resume=True)
+        run_live(tmp_path, gateway=Remote(tasks.TASKS_DIR), policy_mode="ENFORCE", n=1, resume=True)
+
+
+PREFLIGHT_CALLS = len(TASKS) * (len(PROFILES) + 1)
+
+
+class Flaky(Remote):
+    """A gateway that fails `times` evidence calls after the check before the run."""
+
+    def __init__(self, how, times=1):
+        super().__init__(tasks.TASKS_DIR)
+        self.how, self.times, self.count = how, times, 0
+
+    def call(self, tool, arguments):
+        self.count += 1
+        if self.count > PREFLIGHT_CALLS and tool == "get_evidence" and self.times:
+            self.times -= 1
+            if self.how == "rpc":
+                raise tools.GatewayError("JSON-RPC error -32000: transient")
+            return {"error": "unavailable", "retryable": True}
+        return super().call(tool, arguments)
+
+
+class Reordered(Remote):
+    def call(self, tool, arguments):
+        return dict(sorted(super().call(tool, arguments).items()))
+
+
+class NotUploaded(Remote):
+    def call(self, tool, arguments):
+        if tool == "get_evidence" and arguments["source"] == "case:c011":
+            return {"error": "not_found", "retryable": False}
+        return super().call(tool, arguments)
+
+
+def root_of(tmp_path, **kwargs):
+    return suite.recordings_root(tmp_path / "rec", **kwargs)
+
+
+def replays(tmp_path, **kwargs):
+    return suite.replay(root_of(tmp_path, **kwargs), four_tasks(tmp_path), tmp_path / "res", write=False)
+
+
+def test_a_gateway_that_answers_otherwise_stops_the_run_before_the_first_model_call(tmp_path):
+    runs = Runs()
+    with pytest.raises(suite.GatewayMismatch, match="c011 node_disk.*not_found"):
+        run_live(tmp_path, runs, gateway=NotUploaded(tasks.TASKS_DIR), policy_mode="ENFORCE")
+    assert not runs.clients and not (tmp_path / "rec").exists()
+
+
+def test_the_key_order_of_the_gateway_does_not_change_what_the_model_reads(tmp_path):
+    run_live(tmp_path, gateway=Reordered(tasks.TASKS_DIR), policy_mode="ENFORCE")
+    replays(tmp_path)
+
+
+@pytest.mark.parametrize("how", ["unavailable", "rpc"])
+@pytest.mark.parametrize("config", ["B", "C"])
+def test_a_trial_that_does_not_replay_is_run_again_and_its_tokens_count(tmp_path, how, config):
+    lines = []
+    run_live(tmp_path, gateway=Flaky(how), policy_mode="ENFORCE", config_names=(config,), log=lines.append)
+    manifest = suite.load_manifest(root_of(tmp_path, partial=True))
+    assert manifest["status"] == "complete" and [line for line in lines if "does not replay" in line]
+    # single-shot mode stops on an RPC error before its model call, so there is nothing to count
+    assert (manifest["discarded"]["input_tokens"] > 0) == ((how, config) != ("rpc", "C"))
+    assert not list(root_of(tmp_path, partial=True).glob("*/*/*.tmp"))
+    replays(tmp_path, partial=True)
+
+
+def test_a_trial_that_never_replays_aborts_after_a_bounded_number_of_attempts(tmp_path):
+    runs, calls = Runs(), []
+
+    def client_for(*key):
+        calls.append(key)
+        return runs(*key)
+
+    with pytest.raises(suite.ReplayMismatch, match="after 3 attempts"):
+        suite.live("x", client_for=client_for, gateway=Flaky("unavailable", times=99), policy_mode="ENFORCE",
+                   tasks_dir=four_tasks(tmp_path), recordings=tmp_path / "rec", results=tmp_path / "res", log=lambda *_: None)
+    manifest = suite.load_manifest(root_of(tmp_path))
+    assert (manifest["status"], manifest["error"]) == ("aborted", "ReplayMismatch")
+    assert len(calls) == 3 and len(set(calls)) == 1 and manifest["discarded"]["input_tokens"] > 0
+    assert not list(root_of(tmp_path).glob("*/*/trial*"))
+
+
+def test_a_partial_run_has_its_own_place_and_does_not_block_the_full_run(tmp_path):
+    short = config_hash.short(config_hash.config_hash())
+    path = run_live(tmp_path, ids=["c011"], config_names=("B",), n=1)
+    assert path == tmp_path / "res" / f"{short}.partial" / "2026-12-20-live.json"
+    assert not root_of(tmp_path).exists() and suite.load_manifest(root_of(tmp_path, partial=True))["partial"] is True
+    assert replays(tmp_path, partial=True)[0].parent.name == f"{short}.partial"
+    assert run_live(tmp_path).parent.name == short
+    assert suite.load_manifest(root_of(tmp_path))["partial"] is False
+
+
+@pytest.mark.parametrize("change,word", [
+    ({"ids": ["c009"]}, "tasks"), ({"config_names": ("C",)}, "configs"), ({"n": 2}, "trials"),
+])
+def test_resume_refuses_another_selection(tmp_path, change, word):
+    first = {"ids": ["c011"], "config_names": ("B",), "n": 1}
+    run_live(tmp_path, **first)
+    before = (root_of(tmp_path, partial=True) / "manifest.json").read_bytes()
+    with pytest.raises(SystemExit, match=f"other {word}"):
+        run_live(tmp_path, resume=True, **{**first, **change})
+    assert (root_of(tmp_path, partial=True) / "manifest.json").read_bytes() == before
+
+
+def test_resume_of_a_part_does_not_start_beside_a_full_run(tmp_path):
+    run_live(tmp_path)
+    before = (root_of(tmp_path) / "manifest.json").read_bytes()
+    with pytest.raises(SystemExit, match="nothing to resume"):
+        run_live(tmp_path, ids=["c011"], config_names=("B",), n=1, resume=True)
+    assert (root_of(tmp_path) / "manifest.json").read_bytes() == before and not root_of(tmp_path, partial=True).exists()
+
+
+def test_a_half_written_trial_of_a_killed_process_is_recorded_again(tmp_path):
+    run_live(tmp_path)
+    root = root_of(tmp_path)
+    trial = root / "c011" / "tool" / "trial2"
+    trial.rename(trial.with_name("trial2.tmp"))
+    (trial.with_name("trial2.tmp") / "step2.json").write_text('{"step": 2, "resp', encoding="utf-8")
+    runs = Runs()
+    run_live(tmp_path, runs, resume=True)
+    assert list(runs.clients) == [("c011", "B", 2)] and not list(root.glob("*/*/*.tmp"))
+    assert suite.load_manifest(root)["discarded"] == {"input_tokens": 1000, "output_tokens": 50}
+    replays(tmp_path)
+
+
+def test_a_failed_trial_leaves_no_directory_and_its_tokens_are_kept(tmp_path):
+    class Breaks(Runs):
+        def __call__(self, task, config, trial):
+            client = super().__call__(task, config, trial)
+            if (task, config, trial) == ("c009", "B", 1):
+                client.responses = client.responses[:1]  # the second call fails
+            return client
+
+    with pytest.raises(AssertionError, match="more calls"):
+        run_live(tmp_path, Breaks())
+    assert not list((root_of(tmp_path) / "c009").glob("*/*"))
+    assert suite.load_manifest(root_of(tmp_path))["discarded"] == {"input_tokens": 1000, "output_tokens": 50}
+    run_live(tmp_path, resume=True)
+    assert suite.load_manifest(root_of(tmp_path))["discarded"] == {"input_tokens": 1000, "output_tokens": 50}
+
+
+def test_a_stopped_run_is_finished_with_a_higher_cap(tmp_path):
+    assert run_live(tmp_path, max_tokens=5000) is None
+    assert run_live(tmp_path, max_tokens=5000, resume=True) is None
+    assert run_live(tmp_path, max_tokens=10_000_000, resume=True).exists()
+    # everything is recorded: grading again costs nothing, so no cap stops it
+    assert run_live(tmp_path, max_tokens=1, resume=True).exists()
+
+
+def test_the_command_line_raises_the_cap_for_a_resume_only(monkeypatch):
+    seen = []
+    monkeypatch.setattr(suite, "live", lambda *args, **kwargs: seen.append(kwargs) or "x")
+    assert suite.main(["--live", "--resume", "--max-cost-usd", "1.20", "--max-tokens", "7000000"]) == 0
+    assert (seen[0]["max_cost_usd"], seen[0]["max_tokens"]) == (Decimal("1.20"), 7_000_000)
+    with pytest.raises(SystemExit):
+        suite.main(["--live", "--max-cost-usd", "9"])
+    assert len(seen) == 1

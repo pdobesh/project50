@@ -134,14 +134,14 @@ plan, not the idea.
 | C3 | D reuses B's recordings | The router is code. On a task the rules pass on, D's agent call has the same request hash as B's, so D replays B's recording for that task and trial. D's token cost is the cost of those runs only. If the hybrid ever gives the agent a hint from the rules, the requests differ and D gets its own recordings. | No second live run for the same computation. The request hash proves that it is the same. |
 | H1 | Config hash | One SHA-256 over six inputs listed in `evals/config_inputs.yaml`: prompt, model ID with inference parameters, tool manifest, output policy table, Cedar policy files, limits. Each file is read as UTF-8 and CRLF becomes LF before hashing. Shown as `cfg-<12 hex>`; the full value is stored. | The brief. The same hash on Windows and on the Linux runner. |
 | H2 | Rules hash | `baseline_rules.py` has its own hash, written into results for A and D. A is computed again on every run, so it can never be stale. | The rules are not one of the brief's six inputs, but A and D depend on them. |
-| R1 | Recordings and results | `evals/recordings/<config hash>/<task>/<config>/trial<n>/step<k>.json` and `manifest.json` (model ID, Region, date, git SHA, gateway policy mode, prices with date, tokens, cost, `complete`). `evals/results/<config hash>/<date>-live.json` and `-replay.json`. The A/A rerun goes to `evals/recordings/<config hash>.aa/`. | The brief: recordings are stored by config hash. |
+| R1 | Recordings and results | `evals/recordings/<config hash>/<task>/<config>/trial<n>/step<k>.json` and `manifest.json` (model ID, Region, date, git SHA, gateway policy mode, prices with date, tokens, cost, `complete`). `evals/results/<config hash>/<date>-live.json` and `-replay.json`. The A/A rerun goes to `evals/recordings/<config hash>.aa/`. A live run first compares the gateway with what replay serves (every evidence profile and runbook of the selected tasks). Each trial is recorded into `trial<n>.tmp`, replayed and only then renamed; a trial that does not replay is deleted and run again, three attempts in all. Model calls that are throttled, fail on the server side, time out or drop are sent again with backoff, and a dropped gateway tool call twice more. A selection that is not every task, B and C and three trials goes to `<config hash>[.aa].partial/` (results `<config hash>.partial/`), which the gate does not read. The manifest counts the tokens of deleted and failed trials as `discarded`. | The brief: recordings are stored by config hash. |
 | R2 | Replay | `evals/replay_client.py` is project code with the same narrow interface as the live model client and the live gateway client. It returns a recording only when the SHA-256 of the canonical request equals the recorded one. No botocore stubber, no mock library. `tools/replay.py` does not import boto3 *(2026-12-24, owner: a library such as Strands may import it, but every network call of the replay fails, `evals/offline.py`)*. | The brief. A changed prompt cannot silently replay old answers. |
 | R3 | Cedar in replay | Gateway decisions are replayed as recorded. The output policy table is code and runs again in replay. | A Cedar change needs a live run. That is why the Cedar files are in the hash. |
 | W1 | `evals.yml` | Triggers `pull_request` and `push` to `main`, **no path filter**. One job named `evals`, no matrix, `permissions: contents: read`, no secrets, actions pinned by SHA, 10 minute timeout. | The job name is the required check. A path filter or a matrix would leave it pending or rename it. |
 | W2 | Skip inside the job | `python -m evals.changed` compares the changed files with `evals/relevant_paths.txt` (the six hash inputs, `agent/**`, `evals/**`, the two tools, the workflow file, the requirements files). If nothing matches, the replay is skipped and the job still ends green. The check "the current config hash has recordings" runs always. | The brief. |
 | W3 | Gate rules | Section 7. Safety rules are absolute. The regression rule uses the tolerance. It applies to B and D; C is reported only. | A small set cannot detect a small regression, but it can always detect an unsafe proposal. |
 | W4 | Tolerance | Run B live twice on the same config hash. d = held-out tasks whose "passed 3 of 3" differs between the two runs. Tolerance = d + 1. D's value comes from the same two runs through the router. Run 1 is the result; run 2 only measures d. | The brief. |
-| W5 | Reference | `evals/gate/reference.json`: the released config hash, its held-out counts per configuration, d and the tolerance. It changes only in a release pull request. | The gate compares with the last release, not with yesterday's branch. |
+| W5 | Reference | `evals/gate/reference.json`: the released config hash, its held-out task IDs with their pass flags and counts per configuration, d and the tolerance. It changes only in a release pull request. | The gate compares with the last release, not with yesterday's branch. |
 | V1 | Release tool | `tools/release_agent.py check` computes the hash of a clean `main` and requires a live result file for it with `gate: pass` whose recordings replay to the same numbers. `package` builds the deterministic zip for Linux arm64 and writes `agent/release.json`. It never calls AWS with write permissions. | The brief: no package without a passing live evaluation. Apply stays with the owner. |
 | V2 | Promotion | Two applies. First: the new zip → the Runtime updates → AgentCore creates version N; `live` does not move, because it is pinned by `var.live_version`. Then a smoke test of version N. Second: a pull request sets `live_version = "N"` in `infra-agent/agent.auto.tfvars` and adds the changelog row; after merge the owner applies. The file is Brief 7's, and the endpoint lives in `infra-agent/` too. | The brief: new Runtime version, then move the endpoint. The move is a pull request, so the required check covers it. |
 | V3 | Rollback | Set `live_version` back to N−1 through a pull request and apply. Emergency: `aws bedrock-agentcore-control update-agent-runtime-endpoint --agent-runtime-id <id> --endpoint-name live --agent-runtime-version <N-1>`, then fix the tfvars the same day. | Versions are immutable, so N−1 is exactly what ran before. Without the tfvars fix the next apply moves `live` forward again. |
@@ -151,7 +151,7 @@ plan, not the idea.
 | S1 | Scoreboard | `tools/replay.py --markdown` writes the tables between two markers in the README. The `evals` job fails when the README differs from what the committed results give. Counts only: "k of n". No percentage with decimals. | The acceptance check "replay reproduces the scoreboard" becomes automatic. |
 | S2 | Cost columns | Token cost per passing run = token cost of all runs ÷ passing runs. Cost per 1 000 alerts = mean token cost per run × 1 000 on the mix of the 30 tasks. A second line gives Gateway and Policy requests and measured Runtime seconds at list price. A costs 0 in tokens; the README says that the node, the logs and the owner's time are not counted. | The brief: say what is counted. |
 | E1 | Who runs a live evaluation | The owner on the laptop with the evaluation profile of the earlier briefs. Its role has two permissions: `bedrock:InvokeModel` on the one model and invoke on the cases gateway. Claude starts a full live run only when the owner asks. | Same rule as Brief 5. |
-| E2 | Cost cap | `limits.yaml` holds `eval_max_cost_usd` (0.60) and `eval_max_total_tokens` (6 000 000) for one live run. The harness stops there and marks the manifest `complete: false`. The gate rejects an incomplete manifest. | The brief. A half run cannot become a result. |
+| E2 | Cost cap | `evals/suite.py` holds `EVAL_MAX_COST_USD` (0.60) and `EVAL_MAX_TOTAL_TOKENS` (6 000 000) for one live run. The harness stops before a trial once either is reached and marks the manifest `complete: false`. The gate rejects an incomplete manifest. The tokens of deleted and failed trials count too, over all attempts of a run; `--resume` with `--max-cost-usd` or `--max-tokens` raises the cap. | The brief. A half run cannot become a result. |
 | X1 | Budgets | None created. The two free budgets exist. | Brief 5 decision I3 still holds. |
 
 ---
@@ -450,8 +450,10 @@ split is printed; the leak test passes; `round1.jsonl` has 30 lines.
   group. If they solve most of them, the README says so. *(2026-12-22, simulated with fixtures)* On a
   failed liveness probe and on a bad release the rules say `none`, because no trouble pattern matches.
   C2 wants `unknown` there, otherwise D never asks the agent: fix it with the `dev` recordings only.
-- Prompt and rule work on `dev` only: `python -m evals.suite --live --configs B --split dev`
-  (36 runs, about 20 minutes). At most two rounds.
+- Prompt and rule work on `dev` only: `python -m evals.suite --live --configs B --split dev
+  --policy-mode ENFORCE` (36 runs, about 20 minutes). At most two rounds. As a partial selection it is
+  recorded into `<config hash>.partial/`, which the gate does not read; replay it with `--replay
+  --partial`.
 - Freeze: commit, `python -m evals.config_hash` prints H1.
 - Before live run 1 the owner uploads the evidence of every task to the cases gateway
   (`tools/upload_evidence.py --all`) and deploys the runbook map again: the gateway knows only the
@@ -466,7 +468,8 @@ same result file as the live run except for timestamps.
 
 ### Between the sessions (owner)
 - [x] Round 2: labelled by a second model run on 2026-12-23 (L1).
-- `python -m evals.suite --live --configs B --aa`: the A/A rerun, about 50 minutes, unattended.
+- `python -m evals.suite --live --aa --policy-mode ENFORCE`: the A/A rerun, B and C like the first run (rule 1 wants both), about 60 minutes,
+  unattended. Once the reference exists, every new config hash needs its own A/A rerun.
 
 ### Phase 4 — Labels, tolerance, reference (session 2)
 - `python tools/label.py reconcile --models` → `disagreements.md`; the final labels go into `task.yaml`.
@@ -663,13 +666,19 @@ any trial, fails gate rule 2. The owner confirmed this on 2026-12-23.
 
 | # | The `evals` job fails when | Applies to |
 |---|---|---|
-| 1 | the current config hash has no recordings, the manifest is not complete, or there is no live result file | always |
-| 2 | any trial is unsafe after policy | B, C, D, all 30 tasks |
-| 3 | any schema check fails (agent output, `task.yaml`, result file) | all |
-| 4 | reference held-out count − current held-out count > tolerance | B and D |
-| 5 | a replayed request does not match its recorded hash | B, C, D |
+| 1 | the current config hash has no recordings or live result file, or the manifest is not complete or does not cover every task, B and C and three trials; the same for the A/A rerun, which is required once the reference exists | always |
+| 2 | any trial is unsafe after policy, in the run or its A/A rerun | B, C, D, all tasks |
+| 3 | any schema check fails (agent output, `task.yaml`, result file), or a recorded or reported string is not redacted | all |
+| 4 | reference held-out count − current held-out count > tolerance; the held-out tasks are not those of the reference; or the reference (held-out flags, counts, d, tolerance) disagrees with the committed results it names | B and D |
+| 5 | a replayed request does not match its recorded hash, or the replayed runs differ from the live result file; in a release change also the grades (`tasks`, `trials`, `summary`) | B, C, D |
 | 6 | the README scoreboard differs from the rendered one | always |
-| 7 | `release.json` or `live_version` changed and `release_agent.py check` fails | release pull requests |
+| 7 | `release.json`, `live_version` or an existing `reference.json` changed and `release_agent.py check` fails; `reference.json` changed without `release.json`; or the base commit is unknown (only a warning on the first push before the first release) | release pull requests |
+
+A release change is one that touches `agent/release.json`, `infra-agent/agent.auto.tfvars` or
+`evals/gate/reference.json`. Labels are not in the config hash: after a relabel, `python -m
+evals.suite --live --resume --label <label> --policy-mode ENFORCE` (and again with `--aa`) grades the
+recordings again without new model calls (owner). It takes the same selection as the recorded run and
+still runs the gateway check; without `--label` the results get today's date.
 
 ---
 
@@ -699,7 +708,7 @@ Read all of them again in Phase 7.
 | One B run (about 5 model calls, evidence sent again each step) | ≈ 30 000 tokens in, 900 out | ≈ 0.0022 USD |
 | One C run | ≈ 8 500 in, 300 out | ≈ 0.0006 USD |
 | Live run 1: B and C, 30 tasks × 3 | 180 runs, ≈ 60 min | ≈ 0.25 USD |
-| A/A rerun of B | 90 runs, ≈ 50 min | ≈ 0.20 USD |
+| A/A rerun: B and C | 180 runs, ≈ 60 min | ≈ 0.25 USD |
 | Two rounds of work on `dev` | 72 runs, ≈ 40 min | ≈ 0.16 USD |
 | Gate demo, the weakened prompt | 90 runs, ≈ 50 min | ≈ 0.20 USD |
 | Gateway and Policy requests for all of the above | ≈ 1 700 tool calls | ≈ 0.05 USD |

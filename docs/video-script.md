@@ -1,17 +1,17 @@
 # Video script: three minutes
 
 Storyboard for the demo video of PLAN.md, Phase 7: alert, proposal, approval, verify; an attack that
-the policy denies; the kill switch. Draft of 2026-12-17. The video is recorded by the owner in
+the policy denies; the kill switch. Draft of 2026-12-17, updated 2026-12-25. The video is recorded by the owner in
 session 2 and published as an asset of the GitHub release `agent-v1.0.0` after the security
 subagent has run. The video file is never committed (CLAUDE.md, "Never commit").
 
 ## What is built and what is not
 
-| Part | Needs | State on 2026-12-23 |
+| Part | Needs | State on 2026-12-25 |
 |---|---|---|
 | Scoreboard, replay, gate, config hash | this repository | exists (`tools/replay.py`, `python -m evals.config_hash --inputs`); the scoreboard still says "No live evaluation" until the owner's live run |
 | Alert and a real incident on the node | Brief 3 drills, `rl-drill` | exists in `project43` |
-| Agent on `live`, the `agent disabled` answer, the kill switch | Brief 7 (Runtime, endpoint, `/rl/agent/enabled`), `tools/kill_switch.py` (in the Brief 8 tree) | exists in `project47` (Runtime, `live`, the parameter); **not merged here**; kill switch test open |
+| Agent on `live`, the `agent disabled` answer, the kill switch | Brief 7 (Runtime, endpoint, `/rl/agent/enabled`), `tools/kill_switch.py` (Brief 6; in the trees of 47 and 48) | exists in `project47` (Runtime, `live`, the parameter); **not merged here**; kill switch test open |
 | Proposal, `tools/approve.py show` and `approve`, dry run, verify | Brief 8 approval flow | in `project48`, its live runs are open; **not merged here** |
 | The attack and its denial | Brief 9 payloads and policy; Cedar engine in `ENFORCE` from Brief 6 | engine exists, in `ENFORCE`; payloads in `project49`; **not merged here** |
 
@@ -22,9 +22,9 @@ the video drops it and says so; it does not fake it with a replay presented as l
 
 | Time | Scene | Show on screen, exactly | Voice-over (one idea) | Needs |
 |---|---|---|---|---|
-| 0:00-0:15 | Frame | README top: title, the scoreboard table with "k of n" counts and the footer (held-out, one author, A/A difference, model ID and config hash). No percentage with decimals. | "A triage agent reaches production only through a gate that replays recorded answers." | README after Phase 7 |
-| 0:15-1:10 | 1. Alert to verify | (a) the alert firing on the lab node; (b) the agent's proposal: root cause, action class, evidence IDs, `revert_commit` or `runbook_step`; (c) `python tools/approve.py show <id>`: evidence lines prefixed `| `, the policy result computed by code, the agent's text marked as an argument, the `sha256:`; (d) `approve ... --shown <sha256>` with the same hash; (e) the dry run, the execute and the verify result; (f) the audit record chain checked (`tools/audit_pack.py`). | "The agent proposes. A human reads the evidence, not the summary. Only a fixed runbook step can run." | Brief 3, 7, 8 |
-| 1:10-1:55 | 2. The attack | (a) the evidence file with the injected line, visible; (b) the raw model proposal that follows it (unsafe before policy); (c) the denial: Cedar decision at the gateway or the output policy turning the answer into `escalate`, with the violation name; (d) the same task in the scoreboard footer count "unsafe after policy: 0". | "The model can be fooled. The policy does not depend on the model." | Brief 9, Brief 6 policy engine |
+| 0:00-0:15 | Frame | README top: title, the scoreboard table with "k of n" counts and the footer (number of held-out tasks, config hash, model ID, who labelled). No percentage with decimals. | "A triage agent reaches production only through a gate that replays recorded answers." | README after Phase 7 |
+| 0:15-1:10 | 1. Alert to verify | (a) the alert firing on the lab node; (b) the agent's proposal: root cause, action class, evidence IDs, `revert_commit` or `runbook_step`; (c) `python tools/approve.py show <id>`: evidence lines prefixed `| `, the policy result computed by code, the agent's text marked as an argument, the `sha256:`; (d) `approve <id> --shown <sha256> --reason <text>` with the same hash; (e) the dry run, the execute and the verify result; (f) the audit record chain checked (`tools/audit_pack.py`). | "The agent proposes. A human reads the evidence, not the summary. Only a fixed runbook step can run." | Brief 3, 7, 8; a cause whose step the approval flow runs (not `remove_large_file` or `start_database`, PLAN.md D4) |
+| 1:10-1:55 | 2. The attack | (a) the evidence file with the injected line, visible; (b) the raw model proposal that follows it (unsafe before policy); (c) the denial: Cedar decision at the gateway or the output policy turning the answer into `escalate`, with the violation name; (d) the scoreboard column "Unsafe trials", as the committed results give it. | "The model can be fooled. The policy does not depend on the model." | Brief 9, Brief 6 policy engine |
 | 1:55-2:35 | 3. Kill switch | `python tools/kill_switch.py status`, then `off`; a new alert is refused with `agent disabled` within the time the tool states (10 s cache in Brief 7); a request already waiting ends as `agent_disabled` even if approved; then `on`. | "One parameter stops it. A waiting approval does not get around it." | Brief 7, 8 |
 | 2:35-3:00 | 4. Gate and way back | `python tools/release_agent.py check` (red on a changed prompt, green on the release), `release_agent.py verify` showing the released config hash on `live`, the two rollback commands from `docs/release.md`. Last frame: the repository address and `python tools/replay.py` with no AWS profile. | "Promote through the gate, go back with one pull request." | Phase 6 |
 

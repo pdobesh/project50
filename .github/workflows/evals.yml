@@ -18,8 +18,9 @@ permissions:
   contents: read
 
 concurrency:
-  group: evals-${{ github.ref }}
-  # A newer push replaces a pull request run; a run on main always finishes, so a failure there stays visible.
+  # A newer push replaces a pull request run. Every push to main has a group of its own: in a shared group a
+  # pending run is replaced, and the next one, which diffs against the replaced commit, can skip the replay.
+  group: evals-${{ github.event_name == 'push' && github.sha || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:

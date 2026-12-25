@@ -30,6 +30,7 @@ import copy
 import importlib.util
 import json
 import re
+import time
 from pathlib import Path
 
 from agent import answer, mcp_client
@@ -141,6 +142,7 @@ class GatewayTools:
         self.endpoint = mcp_client.check_endpoint(endpoint)
         self.profile = profile
         self._stack: contextlib.ExitStack | None = None
+        self._sleep = time.sleep
 
     def __enter__(self) -> GatewayTools:
         from anyio.from_thread import start_blocking_portal
@@ -150,8 +152,9 @@ class GatewayTools:
             connection = self._portal.wrap_async_context_manager(mcp_client.connect(self.endpoint, self.profile))
             self._client = stack.enter_context(connection)
             names = sorted(tool.name for tool in self._portal.call(self._client.list_tools).tools)
-            if names != mcp_client.expected_tools():
-                raise GatewayError(f"the gateway serves {names}, expected {mcp_client.expected_tools()}")
+            problem = mcp_client.tool_list_problem(names)
+            if problem:
+                raise GatewayError(f"the gateway serves {problem}")
             self._stack = stack.pop_all()
         return self
 
@@ -161,13 +164,20 @@ class GatewayTools:
             self._stack = None
 
     def call(self, tool: str, arguments: dict) -> dict:
-        try:
-            result = self._portal.call(self._client.call_tool, f"{mcp_client.TARGET}___{tool}", arguments)
-        except Exception as exc:  # noqa: BLE001 - a JSON-RPC error ends the run; anything else stops it
-            error = mcp_client.rpc_error(exc)
-            if error is None:
-                raise
-            raise GatewayError(mcp_client.mask(f"JSON-RPC error {error[0]}: {error[1]}")) from None
+        retries = 0
+        while True:
+            try:
+                result = self._portal.call(self._client.call_tool, f"{mcp_client.TARGET}___{tool}", arguments)
+                break
+            except Exception as exc:  # noqa: BLE001 - a JSON-RPC error ends the run; anything else stops it
+                error = mcp_client.rpc_error(exc)
+                if error is not None:
+                    raise GatewayError(mcp_client.mask(f"JSON-RPC error {error[0]}: {error[1]}")) from None
+                # Both tools only read, so a call whose connection dropped or timed out is sent again.
+                if retries == len(mcp_client.RETRY_WAIT_S) or not mcp_client.dropped(exc):
+                    raise
+                self._sleep(mcp_client.RETRY_WAIT_S[retries])
+                retries += 1
         try:
             return mcp_client.result_body(result)
         except mcp_client.CheckFailed as exc:
@@ -203,4 +213,6 @@ class ToolRunner:
             self.returned[f"{name}:{key}"] = body["evidence_id"]
             record["evidence_id"] = body["evidence_id"]
         self.calls.append(record)
-        return json.dumps(body, ensure_ascii=False)
+        # A fixed key order: the text is part of the next request, whose hash replay compares, and the
+        # gateway need not send the keys in the order the local tools build them.
+        return json.dumps(body, sort_keys=True, ensure_ascii=False)

@@ -9,7 +9,7 @@ import sys
 import pytest
 
 from evals import config_hash, gate
-from evals.tests.test_gate import ROOT, Tree
+from evals.tests.test_gate import ROOT, Tree, reference
 from tools import release_agent
 
 FULL = config_hash.config_hash()
@@ -24,12 +24,14 @@ class Release(Tree):
         self.release, self.changelog, self.tfvars = base / "release.json", base / "CHANGELOG.md", base / "agent.auto.tfvars"
 
     def ready(self):
-        """A recorded run, the README rendered from it, and the reference moved to this hash."""
+        """A recorded run and its A/A rerun, the README rendered from the run, and the reference moved to this hash."""
         self.live = self.record()
+        rerun = self.record(aa=True)
         self.update_readme()
         self.reference.parent.mkdir(exist_ok=True)
-        self.reference.write_text(json.dumps({"config_hash": FULL, "held_out_passed": {"B": 1, "D": 1},
-                                              "tolerance": {"B": 1, "D": 1}}), encoding="utf-8")
+        run, rerun = (json.loads(p.read_text(encoding="utf-8")) for p in (self.live, rerun))
+        ref = gate.make_reference(run, rerun, tasks_dir=self.tasks, recordings=self.recordings, results=self.results)
+        self.reference.write_text(json.dumps(ref), encoding="utf-8")
         return self
 
     def write_release(self, version="1.0.0", config=FULL, runtime=None, row=True):
@@ -73,8 +75,7 @@ def test_a_failing_gate_rule_blocks_a_release(tree):
 
 
 def test_the_reference_must_name_the_released_hash(tree):
-    tree.reference.write_text(json.dumps({"config_hash": "0" * 64, "held_out_passed": {"B": 1, "D": 1},
-                                          "tolerance": {"B": 1, "D": 1}}), encoding="utf-8")
+    reference(tree, passed=True)  # an earlier release, of another hash
     assert tree.check() == [f"reference.json names another config hash than {SHORT}"]
 
 

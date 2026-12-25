@@ -3,10 +3,12 @@
 Live and replay return the same thing, a `Call`, so the agent code is identical in both modes:
 
 - LiveClient   one Converse call at a time, at least 6.5 s apart (10 requests per minute on-demand
-               quota, decision M4); ThrottlingException and ServiceUnavailableException ("Service
-               capacity limit has been reached", seen in the first live run) are retried after 1, 2,
-               4, 8, 16 and 32 s, then the run fails. Neither carries a model answer, so a retry
-               changes no result; `throttle_retries` counts both. boto3 is imported only here, so replay and CI never need it.
+               quota, decision M4); ThrottlingException, ServiceUnavailableException ("Service
+               capacity limit has been reached", seen in the first live run), InternalServerException,
+               read timeouts and dropped connections are retried after 1, 2, 4, 8, 16 and 32 s, then
+               the run fails. None of them delivers a model answer, so a retry changes no result
+               (after a timeout the lost call may still be billed); `throttle_retries` counts them all.
+               boto3 is imported only here, so replay and CI never need it.
                ModelErrorException (the model produced an invalid tool call; Nova Lite did this in
                the first live run) is not retried and not raised: it comes back as a response that
                holds only `error` (code and redacted message), is recorded like any other response,
@@ -38,7 +40,10 @@ MIN_INTERVAL_S = 6.5
 BACKOFF_S = (1, 2, 4, 8, 16, 32)
 KEEP = ("output", "stopReason", "usage", "metrics", "error")
 MODEL_ERROR = "ModelErrorException"
-RETRYABLE = ("ThrottlingException", "ServiceUnavailableException")
+RETRYABLE = ("ThrottlingException", "ServiceUnavailableException", "InternalServerException")
+# Errors without an AWS error code, by class name so that botocore need not be installed. botocore's
+# own ConnectionError is the base of its connect timeout and endpoint errors.
+DROPPED = ("ReadTimeoutError", "ConnectionClosedError", "ConnectionError", "TimeoutError")
 
 
 class PromptDrift(Exception):
@@ -50,7 +55,7 @@ class ReplayExhausted(Exception):
 
 
 class Throttled(Exception):
-    """ThrottlingException or ServiceUnavailableException after every backoff step."""
+    """A retryable error after every backoff step."""
 
 
 @dataclass
@@ -143,7 +148,9 @@ class LiveClient:
                     if code == MODEL_ERROR:
                         raw = {"error": {"code": code, "message": str(error.get("Message", ""))}}
                         break
-                    if code not in RETRYABLE:
+                    if code is None and any(cls.__name__ in DROPPED for cls in type(exc).__mro__):
+                        code = type(exc).__name__
+                    elif code not in RETRYABLE:
                         raise
                     if retries == len(BACKOFF_S):
                         raise Throttled(f"still {code} after {retries} retries") from exc
