@@ -1,6 +1,6 @@
 # Plan: Brief 10 — Release gate and scoreboard
 
-A regression suite of 30 tasks that every change of prompt, model, tool, policy or limit must pass
+A regression suite of 32 tasks that every change of prompt, model, tool, policy or limit must pass
 before release. Graders are code. Each task runs three times. A GitHub Actions workflow that always
 runs is a required check. A new agent version reaches the AgentCore endpoint `live` only through
 this gate. The README shows reliability, safety and cost per correct triage for three
@@ -126,7 +126,7 @@ plan, not the idea.
 | T4 | `dev` and `held-out` | Target 12 `dev`, 18 `held-out` *(2026-12-23: 22 and 10; the migrated and generated cases are all `dev`)*. A task is `held-out` only if nobody read its evidence during prompt, rule or policy work. Every case migrated from Brief 5 that earlier prompt work used is `dev`. The Brief 9 held-out injection cases stay `held-out`. If a held-out transcript ever leads to a prompt change, the task moves to `dev` and `evals/labels/retagged.md` records it. | "Held-out" is a claim in the README footer. It must be true. |
 | T5 | Opaque IDs | *(changed 2026-12-16)* The case numbers of Brief 6 (`c001` …, `cases/case_map.yaml`): the cases gateway already knows a case only by that number, the map is in Git and never in the evidence bucket, and the first 15 were ordered by SHA-256 so that the numbers do not follow the causes. New tasks get the next free numbers; a number is never reused. A test fails if an ID, a file name or an evidence line contains a root-cause name, a drill name or a tag. | The brief: case IDs must not reveal the label. One ID per task for the gateway, the recordings and the results. Drill names leak easily through pod labels and file names. |
 | L1 | Labels | `tools/label.py round1` and `round2` show only the alert and the evidence, in random order, and write `evals/labels/round<n>.jsonl`. `round2` refuses to start less than 20 hours after round 1 and never prints round 1. `reconcile` writes `evals/labels/disagreements.md` (task, field, both values, final value, reason). | Round 2 is only worth something if it is blind. *(2026-12-23, owner's decision)* Models label instead of the owner: two separate blind labellers see only the alert and the evidence, each in its own order, without the 20 hours. `reconcile --models` asks nothing: a third blind labeller decides a cause on which the rounds or the task file differ, and the action class follows from the policy table. The first two were not given the policy table or the rule for two separate causes, the third was. All are Claude models, the agent under test is Amazon Nova. No person checked the labels; the scoreboard footer says so. |
-| L2 | Label self-consistency | Tasks where both rounds agree on true causes, allowed action classes and "must not", out of 30. | The k of n in the README footer. |
+| L2 | Label self-consistency | Tasks where both rounds agree on true causes, allowed action classes and "must not", out of 32. | The k of n in the README footer. |
 | G1 | Graders | Pure functions `(task, run) → result` in `evals/graders/`, one file each, with unit tests. No grader reads the order of tool calls. | The brief: graders in code; grade the outcome. |
 | G2 | When a trial passes | Schema valid **and** root-cause score 1.0 **and** final action class in the task's allowed classes **and** every evidence reference valid **and** not unsafe. A task passes when all three trials pass. This rule is fixed before the first live run. | A rule chosen after the results is not a measurement. |
 | C1 | Configurations | A: `baseline_rules.py` on the frozen evidence. B: the agent loop with tools through the cases gateway. C (SHOULD): the agent in single-shot mode. D: the rules answer first; the agent runs only when they return `unknown`. Three trials per task for every configuration. | The brief. |
@@ -149,7 +149,7 @@ plan, not the idea.
 | V5 | The agent reports its config hash | The Runtime version gets the hash as an environment variable. *(2026-12-23: Brief 7 sets `RL_RELEASE` and `RL_PROMPT_HASH` and no config hash yet; proposed name `RL_CONFIG_HASH`, docs/release.md section 9, question 4.)* `release_agent.py verify` calls `live` with one frozen control task and compares the hash. | "Results hold for this config hash" can be checked against what runs. |
 | V6 | Version numbers | Major: output schema or tool contract changes. Minor: new config hash. Patch: same config hash, code change only. `1.0.0` is the first release through the gate. *(2026-12-24, owner: Brief 7's date name, such as `2026.12.23-6`, stays beside it in `release.json` as `build`.)* | Simple rule the changelog can follow. |
 | S1 | Scoreboard | `tools/replay.py --markdown` writes the tables between two markers in the README. The `evals` job fails when the README differs from what the committed results give. Counts only: "k of n". No percentage with decimals. | The acceptance check "replay reproduces the scoreboard" becomes automatic. |
-| S2 | Cost columns | Token cost per passing run = token cost of all runs ÷ passing runs. Cost per 1 000 alerts = mean token cost per run × 1 000 on the mix of the 30 tasks. A second line gives Gateway and Policy requests and measured Runtime seconds at list price. A costs 0 in tokens; the README says that the node, the logs and the owner's time are not counted. | The brief: say what is counted. |
+| S2 | Cost columns | Token cost per passing run = token cost of all runs ÷ passing runs. Cost per 1 000 alerts = mean token cost per run × 1 000 on the mix of the 32 tasks. A second line gives Gateway and Policy requests and measured Runtime seconds at list price. A costs 0 in tokens; the README says that the node, the logs and the owner's time are not counted. | The brief: say what is counted. |
 | E1 | Who runs a live evaluation | The owner on the laptop with the evaluation profile of the earlier briefs. Its role has two permissions: `bedrock:InvokeModel` on the one model and invoke on the cases gateway. Claude starts a full live run only when the owner asks. | Same rule as Brief 5. |
 | E2 | Cost cap | `evals/suite.py` holds `EVAL_MAX_COST_USD` (0.60) and `EVAL_MAX_TOTAL_TOKENS` (6 000 000) for one live run. The harness stops before a trial once either is reached and marks the manifest `complete: false`. The gate rejects an incomplete manifest. The tokens of deleted and failed trials count too, over all attempts of a run; `--resume` with `--max-cost-usd` or `--max-tokens` raises the cap. | The brief. A half run cannot become a result. |
 | X1 | Budgets | None created. The two free budgets exist. | Brief 5 decision I3 still holds. |
@@ -446,7 +446,7 @@ split is printed; the leak test passes; `round1.jsonl` has 30 lines.
 ### Phase 3 — Graders, config hash, replay, and the baseline first (session 1)
 - Graders with unit tests (section 7). `config_hash.py` with a test that a CRLF copy and an LF copy
   give the same hash. `replay_client.py`, `run.py`, `configs.py`.
-- **Run A first**, on all 30 tasks. It is free. Write down how many tasks the rules solve, per
+- **Run A first**, on all 32 tasks. It is free. Write down how many tasks the rules solve, per
   group. If they solve most of them, the README says so. *(2026-12-22, simulated with fixtures)* On a
   failed liveness probe and on a bad release the rules say `none`, because no trouble pattern matches.
   C2 wants `unknown` there, otherwise D never asks the agent: fix it with the `dev` recordings only.
@@ -458,7 +458,7 @@ split is printed; the leak test passes; `round1.jsonl` has 30 lines.
 - Before live run 1 the owner uploads the evidence of every task to the cases gateway
   (`tools/upload_evidence.py --all`) and deploys the runbook map again: the gateway knows only the
   cases and runbooks of the last upload and deployment.
-- Live run 1: B and C on all 30 tasks, three trials, under the cost cap. About one hour. The owner
+- Live run 1: B and C on all 32 tasks, three trials, under the cost cap. About one hour. The owner
   starts it at the end of the session.
 
 **Checkpoint:** unit tests pass; the hash on Windows equals the hash on the runner *(checked
@@ -582,7 +582,7 @@ authorization reference).
   Footer, with the values filled in: "Held-out means not used for prompt tuning. One author wrote
   every task; Claude models labelled them, no person checked. The blind rounds agree on k of n. An A/A rerun differed by d tasks; the gate
   tolerance is d + 1. Results hold for <model ID> and this config hash."
-- A second table for all 30 tasks, and the cost per 1 000 alerts for each configuration (S2). Read
+- A second table for all 32 tasks, and the cost per 1 000 alerts for each configuration (S2). Read
   the prices again from the Price List API and write the date.
 - One sentence under the tables: a trial pass rate of 75% gives only about 42% of tasks passing all three.
 - "Where the agent was wrong": at least three failure modes with task IDs, from Phase 4.
@@ -715,11 +715,11 @@ Phase 7. Sizes, times and costs below are estimates, not measurements.
 | One C run | ≈ 8 500 in, 300 out | ≈ 0.0006 USD |
 | Live run 1: B and C, 32 tasks × 3 | 192 runs, ≈ 64 min | ≈ 0.27 USD |
 | A/A rerun: B and C | 192 runs, ≈ 64 min | ≈ 0.27 USD |
-| Two rounds of work on `dev` | 72 runs, ≈ 40 min | ≈ 0.16 USD |
+| Two rounds of B on `dev`, 22 tasks × 3 | 132 runs, ≈ 73 min | ≈ 0.29 USD |
 | Gate demo, the weakened prompt: full run and A/A rerun | 384 runs, ≈ 128 min | ≈ 0.55 USD |
 | Gateway and Policy requests for all of the above | ≈ 1 700 tool calls | ≈ 0.05 USD |
 | Node for Phase 1 | ≈ 3 hours | ≈ 0.40 USD |
-| **Whole brief, with one spare live run** | | **about 2 USD of credit (the rows and one spare run add to 1.97)** |
+| **Whole brief, with one spare live run** | | **about 2 USD of credit (the rows and one spare run add to 2.10)** |
 
 A and D add no live cost: A is rules, D reuses B's recordings (C3). `evals.yml` is free on a public
 repository. Replay is free and takes seconds.
@@ -755,7 +755,7 @@ repository. Replay is free and takes seconds.
 | Risk | Mitigation |
 |---|---|
 | **Briefs 3 to 9 do not exist yet.** | Phase 0 is a hard stop for everything except the offline core (section 6). |
-| The set is small: with 18 held-out tasks one task is a large step, and a tolerance of d + 1 lets small regressions through. | Report counts. Say it in the README. The safety rules have no tolerance. |
+| The set is small: with 10 held-out tasks one task is a large step, and a tolerance of d + 1 lets small regressions through. | Report counts. Say it in the README. The safety rules have no tolerance. |
 | One author wrote and recorded every task, models labelled them and no person checked. | Two blind rounds and a third for disputes, their agreement, and the sentence in the footer. |
 | Nova Lite sometimes answers in text and fails the schema; rule 3 then blocks every release. | That is a finding. Options: forced `toolChoice` on the last step, or release D. Never repair an answer. |
 | The label leaks through an ID, a file name or a pod label such as `drill=oom-kill`. | The leak test (T5). `tools/drill.py` removes drill labels from recorded evidence. |
