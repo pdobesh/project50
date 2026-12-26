@@ -90,7 +90,51 @@ def test_release_json_and_the_changelog_must_agree_with_the_tree(tree):
     assert tree.check(at_base=NEW) == ["CHANGELOG.md: no row for version 1.0.0"]
 
 
-@pytest.mark.parametrize("build, valid", [("2026.12.23-6", True), ("1.0.0", False), ("", False)])
+PREVIOUS = "0" * 64  # the hash of the release that `reference()` writes
+
+
+def previous_release(tree, config=PREVIOUS, row="cfg-" + "0" * 12, runtime="3"):
+    """main after a release, with a new config hash recorded: release.json and the reference are still the old ones."""
+    reference(tree, passed=True)
+    tree.write_release(config=config, runtime=runtime)
+    tree.changelog.write_text(tree.changelog.read_text(encoding="utf-8").replace(SHORT + " |", row + " |"), encoding="utf-8")
+    tree.tfvars.write_text('live_version = "3"\n', encoding="utf-8")
+
+
+def test_the_next_release_can_start_from_the_previous_one(tree):
+    previous_release(tree)
+    assert tree.check() == []
+    # a release change gets no such exception: its pull request has to move both files
+    problems = tree.check(release=True)
+    assert f"reference.json names another config hash than {SHORT}" in problems
+    assert f"release.json: config_hash is not the current hash {SHORT}" in problems
+
+
+@pytest.mark.parametrize("config, row, problem", [
+    (FULL, SHORT, "reference.json names another config hash"),  # release.json moved without the reference
+    ("f" * 64, "cfg-" + "f" * 12, "release.json: config_hash is not the current hash"),  # not what the reference released
+    (PREVIOUS, SHORT, "the row of 1.0.0 does not name cfg-" + "0" * 12),
+])
+def test_a_previous_release_that_does_not_agree_with_itself_is_refused(tree, config, row, problem):
+    previous_release(tree, config, row)
+    assert [p for p in tree.check() if problem in p]
+
+
+def test_a_reference_moved_without_release_json_is_refused(tree):
+    tree.write_release(config=PREVIOUS)  # the reference of ready() is on the current hash
+    assert f"release.json: config_hash is not the current hash {SHORT}" in tree.check(at_base=NEW)
+
+
+def test_the_next_release_still_needs_its_aa_rerun(tmp_path):
+    tree = Release(tmp_path)
+    tree.live = tree.record()
+    tree.update_readme()
+    previous_release(tree)
+    problems = tree.check()
+    assert len(problems) == 1 and problems[0].startswith("gate rule 1: no A/A rerun")
+
+
+@pytest.mark.parametrize("build, valid",[("2026.12.23-6", True), ("1.0.0", False), ("", False)])
 def test_the_build_is_the_date_name_of_the_zip(tree, build, valid):
     tree.write_release()
     tree.release.write_text(json.dumps({**json.loads(tree.release.read_text(encoding="utf-8")), "build": build}), encoding="utf-8")
@@ -204,5 +248,6 @@ def test_gate_rule_7_runs_the_check_on_a_release_change():
 
 
 def test_the_command_fails_without_a_live_run():
-    done = subprocess.run([sys.executable, "tools/release_agent.py", "check"], cwd=ROOT, capture_output=True, text=True)
+    done = subprocess.run([sys.executable, "tools/release_agent.py", "check"], cwd=ROOT, capture_output=True,
+                          encoding="utf-8", errors="replace")  # the child writes the locale encoding, also under -X utf8
     assert done.returncode == 1 and done.stdout.startswith(f"release check FAILED for {SHORT}")

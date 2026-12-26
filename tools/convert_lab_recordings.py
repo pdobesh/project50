@@ -358,7 +358,8 @@ DF_ROW = re.compile(r"\S+\s+\S+\s+\S+\s+(?P<used>\S+)\s+\S+\s+(?P<pct>\d+)%\s+(?
 DU_ROW = re.compile(r"(?P<size>[0-9.]+[KMGT]?)\t(?P<path>/.*)")
 DELETED_ROW = re.compile(r".*\s(?P<size>\d+)\s+0\s+\d+\s+(?P<path>/.*) \(deleted\)")
 STATE_ROW = re.compile(r".*\brestarts=(?P<restarts>\d+) .*\blast=(?P<reason>[^/\s]*)/(?P<code>\d*)/\S*")
-OOM_LINE = "out of memory: Killed process"
+# The kernel writes "Memory cgroup out of memory" for a container and "Out of memory" for the node.
+OOM_LINE = re.compile("out of memory: Killed process", re.I)
 UNITS = {"K": 2**10, "M": 2**20, "G": 2**30, "T": 2**40}
 
 
@@ -445,7 +446,7 @@ def signals(cause: str, alert: str, texts: dict[str, str]) -> dict[str, str | No
             out["no kernel OOM line"] = "none" if kernel == [] else None
         else:
             out["last state OOMKilled, exit code 137"] = "yes" if restarted and (state["reason"], state["code"]) == ("OOMKilled", "137") else None
-            out["kernel OOM line"] = next((line[:80] for line in kernel or [] if OOM_LINE in line), None)
+            out["kernel OOM line"] = next((line[:80] for line in kernel or [] if OOM_LINE.search(line)), None)
 
     elif cause == "bad_release_config":
         target = next((line.split()[2] for line in seen.get(command(SERVICES), []) if line.split()[0] == "app" and len(line.split()) == 3), None)
@@ -475,7 +476,7 @@ def traces(texts: dict[str, str]) -> list[str]:
     out = []
     for pod, lines in _per_pod(seen, STATUS).items():
         out += [f"{pod} has restarted {row['restarts']} times, last state {row['reason']}/{row['code']}" for row in _rows(STATE_ROW, lines) if int(row["restarts"])]
-    if any(OOM_LINE in line for line in seen.get(command(OOM_KILLS), [])):
+    if any(OOM_LINE.search(line) for line in seen.get(command(OOM_KILLS), [])):
         out.append("the kernel log holds an OOM kill")
     fired = sorted({a["alert"] for a in _alerts(seen.get(command(HISTORY))) if a["state"] == "firing"})
     if fired:
@@ -568,18 +569,16 @@ def convert(entry: Entry, recordings: Path, names: list[str]) -> dict[str, str]:
 
 
 def map_lines(mapping: dict[str, Entry], cases_dir: Path = CASES_DIR) -> list[str]:
-    """The lines to append to case_map.yaml, numbered over the whole mapping, so that a case keeps its
-    number whichever recordings exist. A case without its directory is commented out: the map refuses it."""
-    current = {entry.number: case for case, entry in load_case_map(cases_dir).items()}
+    """The lines to append to case_map.yaml. A case that has a number there keeps it; the others get the
+    numbers after the highest one in the map (c021 at the earliest), in the SHA-256 order of their names.
+    A case without its directory is commented out: the map refuses it."""
+    numbered = load_case_map(cases_dir)
+    last = max([FIRST_NUMBER - 1, *(int(entry.number[1:]) for entry in numbered.values())])
+    new = sorted(set(mapping) - set(numbered), key=lambda name: hashlib.sha256(name.encode()).hexdigest())
     lines = []
-    ordered = sorted(mapping, key=lambda name: hashlib.sha256(name.encode()).hexdigest())
-    for n, case in enumerate(ordered, start=FIRST_NUMBER):
-        number = f"c{n:03d}"
-        if current.get(number, case) != case or (case in current.values() and current.get(number) != case):
-            raise ValueError(f"{case} should be {number}, but case_map.yaml says otherwise: a number is never moved")
-        if number not in current:
-            ready = (Path(cases_dir) / case).is_dir()
-            lines.append(f"{'' if ready else '# not converted yet: '}{number}: {{case: {case}, alert: {mapping[case].alert}}}")
+    for n, case in enumerate(new, start=last + 1):
+        ready = (Path(cases_dir) / case).is_dir()
+        lines.append(f"{'' if ready else '# not converted yet: '}c{n:03d}: {{case: {case}, alert: {mapping[case].alert}}}")
     return lines
 
 

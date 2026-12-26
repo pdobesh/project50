@@ -9,7 +9,8 @@ text and the same evidence ID.
 Brief 5 numbered the lines here (decision E3 there). Schema 2 cites a whole result by its evidence
 ID instead (decision S2), so the text has no line numbers.
 
-    python -m agent.corpus --dump .scratch/prompt-dump     # write what the model would see, per case
+    python -m agent.corpus --dump .scratch/prompt-dump     # write what the model would see, per dev case
+    python -m agent.corpus --dump DIR --held-out           # the held-out cases too
 """
 
 from __future__ import annotations
@@ -96,8 +97,10 @@ def find_case(name: str, cases_dir: Path = CASES_DIR) -> Path:
     raise CaseMapError(f"no case {name!r} in {CASE_MAP_FILE}")
 
 
-def _dump(target: Path, cases_dir: Path) -> int:
-    case_ids = sorted(p.name for p in cases_dir.iterdir() if p.is_dir())
+def _dump(target: Path, cases_dir: Path, held_out: bool = False) -> int:
+    from evals.split import is_dev  # the command line only, not the evidence loading
+
+    case_ids = sorted(p.name for p in cases_dir.iterdir() if p.is_dir() and (held_out or is_dev(p)))
     for case_id in case_ids:
         out = target / case_id
         out.mkdir(parents=True, exist_ok=True)
@@ -111,8 +114,9 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--dump", type=Path, required=True, help="directory for the prepared texts")
     parser.add_argument("--cases", type=Path, default=CASES_DIR)
+    parser.add_argument("--held-out", action="store_true", help="the held-out cases too (CLAUDE.md, evaluation rules)")
     args = parser.parse_args(argv)
-    return _dump(args.dump, args.cases)
+    return _dump(args.dump, args.cases, args.held_out)
 
 
 if __name__ == "__main__":

@@ -212,7 +212,7 @@ class Remote(suite.TaskGateway):
 
 def test_the_policy_mode_is_asked_for_and_recorded(tmp_path):
     with pytest.raises(SystemExit, match="--policy-mode"):
-        suite.live("x", ids=TASKS, recordings=tmp_path / "rec", results=tmp_path / "res", endpoint="https://gateway.example.com/mcp")
+        suite.live("2026-12-20", ids=TASKS, recordings=tmp_path / "rec", results=tmp_path / "res", endpoint="https://gateway.example.com/mcp")
     assert not (tmp_path / "rec").exists()
     with pytest.raises(SystemExit, match="only in ENFORCE"):
         run_live(tmp_path, gateway=Remote(tasks.TASKS_DIR), policy_mode="LOG_ONLY")
@@ -297,7 +297,7 @@ def test_a_trial_that_never_replays_aborts_after_a_bounded_number_of_attempts(tm
         return runs(*key)
 
     with pytest.raises(suite.ReplayMismatch, match="after 3 attempts"):
-        suite.live("x", client_for=client_for, gateway=Flaky("unavailable", times=99), policy_mode="ENFORCE",
+        suite.live("2026-12-20", client_for=client_for, gateway=Flaky("unavailable", times=99), policy_mode="ENFORCE",
                    tasks_dir=four_tasks(tmp_path), recordings=tmp_path / "rec", results=tmp_path / "res", log=lambda *_: None)
     manifest = suite.load_manifest(root_of(tmp_path))
     assert (manifest["status"], manifest["error"]) == ("aborted", "ReplayMismatch")
@@ -380,3 +380,103 @@ def test_the_command_line_raises_the_cap_for_a_resume_only(monkeypatch):
     with pytest.raises(SystemExit):
         suite.main(["--live", "--max-cost-usd", "9"])
     assert len(seen) == 1
+
+
+# ---- what must not block or waste a paid run -------------------------------------------------------
+
+def test_the_key_order_of_a_model_answer_does_not_change_the_replay(tmp_path):
+    class Unordered(Runs):
+        def __call__(self, task, config, trial):
+            if (task, config, trial) == ("c005", "C", 1):
+                return Scripted([response(report(summary={"z": "one", "a": "two"}))])
+            return super().__call__(task, config, trial)
+
+    lines = []
+    run_live(tmp_path, Unordered(), log=lines.append)
+    assert not [line for line in lines if "does not replay" in line]
+    replays(tmp_path)
+
+
+class Denies(Remote):
+    """A gateway that always fails the evidence calls of the agent, as a policy engine would."""
+
+    def __init__(self, how):
+        super().__init__(tasks.TASKS_DIR)
+        self.how, self.count = how, 0
+
+    def call(self, tool, arguments):
+        self.count += 1
+        if self.count > PREFLIGHT_CALLS and tool == "get_evidence":
+            if self.how == "rpc":
+                raise tools.GatewayError("JSON-RPC error -32002: denied")
+            if self.how == "invalid":
+                return {"text": "x"}
+            return {"error": "forbidden", "retryable": False}
+        return super().call(tool, arguments)
+
+
+@pytest.mark.parametrize("how", ["rpc", "invalid", "forbidden"])
+@pytest.mark.parametrize("config", ["B", "C"])
+def test_a_repeatable_gateway_failure_is_recorded_and_replays(tmp_path, how, config):
+    run_live(tmp_path, gateway=Denies(how), policy_mode="ENFORCE", config_names=(config,))
+    root = root_of(tmp_path, partial=True)
+    assert suite.load_manifest(root)["status"] == "complete" and list(root.glob("*/*/trial*/gateway.json"))
+    replays(tmp_path, partial=True)
+
+
+def test_a_recorded_gateway_failure_never_serves_a_result(tmp_path):
+    run_live(tmp_path, gateway=Denies("forbidden"), policy_mode="ENFORCE", config_names=("B",))
+    path = sorted(root_of(tmp_path, partial=True).glob("*/*/trial*/gateway.json"))[0]
+    data = json.loads(path.read_text(encoding="utf-8"))
+    data["failures"][0]["body"] = {"text": "made up", "evidence_id": "0" * 64, "truncated": False}
+    path.write_text(json.dumps(data), encoding="utf-8")
+    with pytest.raises(suite.ReplayMismatch, match="other than a gateway failure"):
+        replays(tmp_path, partial=True)
+
+
+def test_resume_of_a_full_run_takes_a_changed_task_set(tmp_path):
+    run_live(tmp_path)
+    shutil.copytree(tasks.TASKS_DIR / "c012", four_tasks(tmp_path) / "c012")
+    CASE_C012 = Runs()
+
+    def client_for(task, config, trial):
+        assert task == "c012", "a recorded trial must not be paid again"
+        CASE_C012.clients[(task, config, trial)] = Scripted([response(report("none", "no_action", ids=[]))])
+        return CASE_C012.clients[(task, config, trial)]
+
+    suite.live("2026-12-20", client_for=client_for, resume=True, tasks_dir=four_tasks(tmp_path),
+               recordings=tmp_path / "rec", results=tmp_path / "res", log=lambda *_: None)
+    manifest = suite.load_manifest(root_of(tmp_path))
+    assert manifest["status"] == "complete" and manifest["tasks"] == [*TASKS, "c012"] and len(CASE_C012.clients) == 6
+    replays(tmp_path)
+
+
+@pytest.mark.parametrize("how", ["gateway", "replay", "cap"])
+def test_a_resume_that_starts_no_live_trial_leaves_a_complete_manifest_alone(tmp_path, how):
+    run_live(tmp_path)
+    path = root_of(tmp_path) / "manifest.json"
+    before = path.read_bytes()
+    if how == "gateway":
+        class Down(suite.TaskGateway):
+            def call(self, *a):
+                raise ConnectionError("network down")
+
+        with pytest.raises(ConnectionError):
+            run_live(tmp_path, resume=True, gateway=Down(four_tasks(tmp_path)))
+    elif how == "replay":
+        step = root_of(tmp_path) / "c009" / "tool" / "trial1" / "step1.json"
+        step.write_text(json.dumps({**json.loads(step.read_text(encoding="utf-8")), "request_sha256": "0" * 64}), encoding="utf-8")
+        with pytest.raises(suite.ReplayMismatch):
+            run_live(tmp_path, resume=True)
+    else:
+        shutil.rmtree(root_of(tmp_path) / "c011" / "single-shot" / "trial3")  # the last of the plan
+        assert run_live(tmp_path, resume=True, max_tokens=1) is None
+    assert path.read_bytes() == before
+
+
+@pytest.mark.parametrize("label", ["x", "2026-12-20 b", "2026-12-20-B", "2026-12-20\n"])
+def test_a_label_the_results_schema_refuses_costs_nothing(tmp_path, label):
+    runs = Runs()
+    with pytest.raises(SystemExit, match="--label"):
+        suite.live(label, client_for=runs, tasks_dir=four_tasks(tmp_path), recordings=tmp_path / "rec", results=tmp_path / "res")
+    assert not runs.clients and not (tmp_path / "rec").exists()

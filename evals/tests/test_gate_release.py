@@ -96,10 +96,12 @@ def test_a_changed_reference_is_a_release_change(tmp_path, monkeypatch):
     reference(t, passed=True)
     monkeypatch.setattr(gate, "_at_base", lambda base, path: True)
     report = t.gate(files=["evals/gate/reference.json"], base="abc")
-    assert failing(report) == {"7"} and "release pull request" in report.text()
+    # rule 4 too: a changed reference is checked against recordings, and this one has none
+    assert failing(report) == {"4", "7"} and "release pull request" in report.text()
     monkeypatch.setattr(gate.subprocess, "run", lambda *a, **k: subprocess.CompletedProcess([], 1, "no release", ""))
     report = t.gate(files=list(BOTH), base="abc")
-    assert failing(report) == {"7"} and "no release" in report.text()
+    # rule 4 too: no recording stands behind this made-up reference
+    assert failing(report) == {"4", "7"} and "no release" in report.text()
 
 
 def test_a_release_change_compares_the_grades_of_the_live_file(tree):
@@ -114,3 +116,77 @@ def test_an_unknown_base_fails_rule_7_except_on_a_first_push_before_the_first_re
     assert "7" in failing(tree.gate(files=None, base="abc123"))
     reference(tree, passed=True)
     assert "7" in failing(tree.gate(files=None, base="0" * 40))
+
+
+# ---- rule 4: a reference needs recordings, and held-out labels stay ---------------------------------
+
+def released_with_reference(tmp_path, held_out=("c011",)):
+    t = Tree(tmp_path, held_out)
+    run, rerun = (json.loads(p.read_text(encoding="utf-8")) for p in (t.record(), t.record(Flaky(), aa=True)))
+    t.update_readme()
+    t.reference.parent.mkdir()
+    t.reference.write_text(json.dumps(gate.make_reference(run, rerun, **where(t))), encoding="utf-8")
+    t.update_readme()
+    return t
+
+
+def rule4(report):
+    return {status for status, rule, _ in report.lines if rule == "4"}
+
+
+def forge(t, names, run_label, rerun_label):
+    """Results files with every trial failed, and a reference that agrees with them."""
+    body = json.loads(next(t.results.rglob("*-live.json")).read_text(encoding="utf-8"))
+    for config in ("B", "D"):
+        for rows in body["trials"][config].values():
+            for row in rows:
+                row["passed"] = False
+    for name, label, aa in ((names[0], run_label, False), (names[1], rerun_label, True)):
+        (t.results / body["config"] / name).write_text(json.dumps({**body, "label": label, "aa": aa}), encoding="utf-8")
+    ref = json.loads(t.reference.read_text(encoding="utf-8"))
+    ref.update(run=run_label, rerun=rerun_label, **gate.reference_values(body, body))
+    t.reference.write_text(json.dumps(ref), encoding="utf-8")
+
+
+def test_a_reference_from_recordings_passes_a_release_change(tmp_path):
+    t = released_with_reference(tmp_path)
+    assert rule4(t.gate()) == {"PASS"}
+    assert rule4(t.gate(files=list(BOTH))) == {"PASS"}
+
+
+def test_a_reference_of_the_current_hash_names_the_recorded_run_and_rerun(tmp_path):
+    t = released_with_reference(tmp_path)
+    forge(t, ("2000-01-01-live.json", "2000-01-01-aa-live.json"), "2000-01-01", "2000-01-01")
+    report = t.gate()
+    assert "4" in failing(report) and "labelled '2026-12-20'" in report.text()
+
+
+def test_a_release_change_checks_the_results_files_the_reference_names(tmp_path):
+    t = released_with_reference(tmp_path)
+    # both named files and the reference agree, but the grades are not what the recordings replay to
+    forge(t, ("2026-12-20-live.json", "2026-12-20-aa-live.json"), "2026-12-20", "2026-12-20")
+    report = t.gate(files=["evals/gate/reference.json"])
+    assert "4" in failing(report) and "release change: cfg-" in report.text()
+
+
+@pytest.mark.parametrize("field, value", [("allowed_action_classes", "escalate"), ("true_root_causes", "database_down")])
+def test_a_relabelled_held_out_task_fails_rule_4(tmp_path, field, value):
+    import yaml
+
+    t = released_with_reference(tmp_path)
+    path = t.tasks / "c011" / "task.yaml"
+    data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    data[field] = sorted({*data[field], value})
+    path.write_text(yaml.safe_dump(data, sort_keys=False), encoding="utf-8")
+    t.update_readme()
+    report = t.gate(files=["evals/tasks/c011/task.yaml"])
+    assert "4" in failing(report) and "labels of held-out task(s) c011" in report.text()
+
+
+def test_rule_5_prints_the_command_that_grades_again(tmp_path):
+    t = released_with_reference(tmp_path)
+    for path in t.results.rglob("*-live.json"):
+        edit(path, lambda b: b["trials"]["B"]["c011"][0].update(cost_usd="9"))
+    text = t.gate(files=["agent/release.json"]).text()
+    assert "--live --resume --policy-mode ENFORCE --label 2026-12-20)" in text
+    assert "--live --resume --policy-mode ENFORCE --label 2026-12-20 --aa)" in text

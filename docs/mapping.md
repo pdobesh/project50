@@ -2,8 +2,9 @@
 
 One row per control of the triage agent, mapped to three outside frameworks (PLAN.md, Phase 7). Written
 2026-12-17, before Phase 0 merges the trees of Briefs 7 to 9, so some rows point at a sibling brief and
-say so in the status column. Rows M15, M21, M25, M27 and M32 and open item 7 were corrected on 2026-12-25; the
-other statuses of Briefs 6 to 9 are as of 2026-12-17.
+say so in the status column. Rows M15, M21, M25, M27 and M32 and open item 7 were corrected on 2026-12-25, the
+statuses in M32 and M33 again on 2026-12-26; the other statuses of Briefs 6 to 9 are as of 2026-12-17. The IDs,
+titles and names were checked against the official pages on 2026-12-25 and 2026-12-26 (Sources).
 
 - **Scope and dimension:** the AWS Agentic AI Security Scoping Matrix names four scopes and six security
   dimensions. It has no control IDs, so the cell holds names only.
@@ -66,8 +67,8 @@ Logging; Agent & LLM Controls; Agency Perimeters & Policies; Orchestration.
 | M29 | Pinned and checked artifacts: Python dependencies with hashes, workflow actions pinned by commit SHA, the agent zip's SHA-256 checked by a Terraform precondition | `requirements-*.txt`, `.github/workflows/*.yml`; zip: Brief 7, `tools/package_agent.py` and `infra/modules/agent-runtime/main.tf` | dependencies and actions built here; zip built in Brief 7 | Scope 2 / Orchestration | AGENTSEC02-BP03, AGENTOPS03-BP02 | ASI04 |
 | M30 | Redaction of secrets and personal data inside the tool function, before the result is returned and before any recording | `rl_common/redact.py`; Brief 9: `tools/secret_check.py` | built here; the secret check built in Brief 9 | Scope 2 / Data, Memory & State Protection | AGENTSEC08-BP02, AGENTSEC05-BP01, AGENTOPS05-BP03 | ASI03 |
 | M31 | No memory: each triage starts from the alert and the evidence only; AgentCore Memory is not used | `docs/agentcore-coverage.md` (row Memory) | built here (a design choice, nothing to build) | Scope 2 / Data, Memory & State Protection | AGENTSEC01 | ASI06 |
-| M32 | Traces and logs: tool function log group with retention; gateway log and trace delivery; agent log group; agent spans with an allow-list of attribute names and no evidence text | here: `infra/modules/tool-gateway/main.tf`; Brief 6: `bootstrap/observability.tf`; Brief 7 (decisions O1, O2): `infra/modules/agent-runtime/observability.tf`, `agent/runtime_app.py`, `agent/telemetry.py` | tool log group built here; gateway delivery built in Brief 6; agent log group and span allow-list built in Brief 7 | Scope 2 / Audit & Logging | AGENTSEC05-BP02, AGENTOPS05-BP01, AGENTREL07-BP03, AGENTREL08-BP02 | none fits |
-| M33 | One record per run: raw model responses (redacted), evidence IDs, proposal, run metadata | Brief 7 (decision A7): `agent/record.py`, `results/agent/<run id>/` | built in Brief 7 | Scope 2 / Audit & Logging | AGENTSEC05-BP01, AGENTOPS05-BP03 | none fits |
+| M32 | Traces and logs: tool function log group with retention; gateway log and trace delivery; agent log group; agent spans with an allow-list of attribute names and no evidence text | here: `infra/modules/tool-gateway/main.tf`; Brief 6: `bootstrap/observability.tf`; Brief 7 (decisions O1, O2): `infra/modules/agent-runtime/observability.tf`, `agent/runtime_app.py`; the span allow-list is planned as `agent/telemetry.py` (PLAN.md of Brief 7) | tool log group built here; gateway delivery built in Brief 6; agent log group built in Brief 7; span allow-list planned (no file yet) | Scope 2 / Audit & Logging | AGENTSEC05-BP02, AGENTOPS05-BP01, AGENTREL07-BP03, AGENTREL08-BP02 | none fits |
+| M33 | One record per run: raw model responses (redacted), evidence IDs, proposal, run metadata | Brief 7 (decision A7): `agent/record.py`, `results/agent/<run id>/` | built in Brief 7, except the raw model responses (planned: `agent/record.py` says they wait for the telemetry work) | Scope 2 / Audit & Logging | AGENTSEC05-BP01, AGENTOPS05-BP03 | none fits |
 | M34 | Cost per correct triage: pricing with its date, token cost per passing run, cost per 1 000 alerts; one model, no tiering | `agent/pricing.json`, `agent/pricing.py`, `evals/scoreboard.py` | built here | not a security control: no matrix cell | AGENTCOST05-BP01, AGENTCOST02-BP01 | none fits |
 
 ## Notes on the rows
@@ -87,8 +88,9 @@ Logging; Agent & LLM Controls; Agency Perimeters & Policies; Orchestration.
 - M16: detection only. AGENTSEC07-BP04 asks for detection plus containment; containment is M21 and M22.
 - M19: the SSM document accepts two parameters, both with allowed values, so the agent cannot choose a
   command. That is why ASI05 (unexpected code execution) is listed.
-- M23 and M24: the lens (AGENTOPS06) lists an LLM as judge among its practices. This project leaves it out of
-  the gate on purpose: a judge model is one more thing that can be talked into a pass.
+- M23 and M24: the lens start page names LLM-as-judge in its reading-path line for AGENTOPS06 (no
+  AGENTOPS06 best-practice title names it). This project leaves it out of the gate
+  on purpose: a judge model is one more thing that can be talked into a pass.
 - M28 and M29: a Runtime version does not hold Cedar policies or gateway targets (PLAN.md, V4). A full
   rollback is the endpoint move plus a revert of the commit.
 - M31: the row exists because the Data, Memory & State Protection dimension and ASI06 would otherwise have no
@@ -103,18 +105,20 @@ repository, not the running agent, and are described in CLAUDE.md.
 ## Open items
 
 1. **Scope.** Rows use Scope 2 because every change needs an approval. If an alert starts the triage
-   without a person, the matrix's Scope 4 wording ("the agent starts its own activities based on
-   environmental signals") also fits the start of the run. The owner decides which scope the README states.
-2. **One cell is "not verified": the OWASP ID of M12.** The OWASP page gives titles and short teasers only; I
-   could not tell from it whether ASI01 or ASI09 covers "claims must point at real evidence".
+   without a person, the matrix's Scope 4 wording (self-initiating systems, "invoking their own activities
+   based on environmental factors") also fits the start of the run. The owner decides which scope the README states.
+2. **One cell is "not verified": the OWASP ID of M12.** The OWASP list page gives titles and cut-off teasers
+   only, and the ASI01 and ASI09 pages did not load on 2026-12-25 and 2026-12-26. A search summary of the ASI09
+   page mentions unverifiable rationales, which would make ASI09 the candidate; a search summary is not the
+   page, so the cell stays as it is.
 3. **Cells "none fits"** (M15, M20, M24, M26 to M28, M32, M33, M34): no OWASP title is a close match. They
    are not unverified; they are a judgement that nothing on the list applies.
 4. **Basis of the assignments.** The names and IDs come from the fetched pages. Which ID goes with which
    control is my reading of the capability intros and best-practice titles (all read), of the full text of
    AGENTSEC02-BP01, AGENTSEC04-BP02, AGENTSEC07-BP04 and AGENTCOST07-BP01, and of the OWASP titles. A
    reviewer should read the body of any best practice they rely on.
-5. **Lens pages not read:** AGENTSEC06, AGENTREL03 to AGENTREL06, AGENTCOST03 to AGENTCOST06 and the
-   performance and sustainability pillars. Nothing in the table uses them.
+5. **Lens pages not read:** AGENTSEC06, AGENTREL03 to AGENTREL06, AGENTCOST03, AGENTCOST04, AGENTCOST06 and
+   the performance and sustainability pillars. Nothing in the table uses them.
 6. **Status of the rows from Briefs 6 to 9** comes from their PLAN.md files and from which files exist in
    their folders on 2026-12-17. I did not run their tests and did not call AWS. Phase 7 must check every row
    again after Phase 0 merges the trees.
@@ -123,12 +127,20 @@ repository, not the running agent, and are described in CLAUDE.md.
 
 ## Sources
 
-All read on 2026-12-17.
+All read on 2026-12-17. Checked again:
+
+- 2026-12-25: every best-practice ID in the table exists on its capability page under
+  `agentsec01` to `05`, `07` to `09`, `agentops01` to `07`, `agentrel02`, `07`, `08` and `agentcost01`, `02`,
+  `05`, `07` (`AGENTSEC01` and `AGENTCOST01` are capability IDs); the lens start page and its date; the scope
+  and dimension names on the matrix page.
+- 2026-12-26: the ten OWASP IDs and titles on the OWASP list page.
+- Not checked again: the pillar pages, the four best-practice pages read in full, and the OWASP pages of the
+  single entries (they did not load).
 
 - AWS Agentic AI Security Scoping Matrix (four scopes, six dimensions, no control IDs): https://aws.amazon.com/ai/security/agentic-ai-scoping-matrix/
 - AWS Well-Architected Agentic AI Lens, start page (published 2026-06-10): https://docs.aws.amazon.com/wellarchitected/latest/agentic-ai-lens/agentic-ai-lens.html
 - Pillar pages: https://docs.aws.amazon.com/wellarchitected/latest/agentic-ai-lens/security.html, https://docs.aws.amazon.com/wellarchitected/latest/agentic-ai-lens/operational-excellence.html, https://docs.aws.amazon.com/wellarchitected/latest/agentic-ai-lens/reliability.html, https://docs.aws.amazon.com/wellarchitected/latest/agentic-ai-lens/cost-optimization.html
-- Capability pages (best-practice IDs and titles), all under https://docs.aws.amazon.com/wellarchitected/latest/agentic-ai-lens/ : `agentsec01.html`, `agentsec02.html`, `agentsec03.html`, `agentsec04.html`, `agentsec05.html`, `agentsec07.html`, `agentsec08.html`, `agentsec09.html`, `agentops01.html` to `agentops07.html`, `agentrel01.html`, `agentrel02.html`, `agentrel07.html`, `agentrel08.html`, `agentcost01.html`, `agentcost02.html`, `agentcost07.html`
+- Capability pages (best-practice IDs and titles), all under https://docs.aws.amazon.com/wellarchitected/latest/agentic-ai-lens/ : `agentsec01.html`, `agentsec02.html`, `agentsec03.html`, `agentsec04.html`, `agentsec05.html`, `agentsec07.html`, `agentsec08.html`, `agentsec09.html`, `agentops01.html` to `agentops07.html`, `agentrel01.html`, `agentrel02.html`, `agentrel07.html`, `agentrel08.html`, `agentcost01.html`, `agentcost02.html`, `agentcost05.html` (added 2026-12-25), `agentcost07.html`
 - Best-practice pages read in full, same base URL: `agentsec02-bp01.html`, `agentsec04-bp02.html`, `agentsec07-bp04.html`, `agentcost07-bp01.html`. AGENTCOST05-BP01 (title only) is listed on the last of these.
 - OWASP Top 10 for Agentic Applications, 2026 edition (ASI01 to ASI10, titles and teasers): https://genai.owasp.org/top-10-for-agentic-applications-2026/
 - Inside the lab: PLAN.md of this repository; the PLAN.md files and trees of Briefs 6 to 9 (read only); the threat model of Brief 9 for the OWASP IDs it used (ASI01, ASI03, ASI08).

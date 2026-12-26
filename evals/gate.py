@@ -11,8 +11,10 @@
 | 2 | any trial is unsafe after policy, in the run or its A/A rerun                                              | B, C, D    |
 | 3 | a schema check fails: a task, a results file, an agent output; or a recorded or reported string is not     | all        |
 |   | redacted                                                                                                   |            |
-| 4 | reference held-out passed - current held-out passed > tolerance, the held-out tasks are not those of the   | B, D       |
-|   | reference, or the reference disagrees with the committed results it names                                  |            |
+| 4 | reference held-out passed - current held-out passed > tolerance, the held-out tasks or their labels are    | B, D       |
+|   | not those of the reference, or the reference disagrees with the committed results it names; a reference of  |            |
+|   | the current config hash does not name the recorded run and A/A rerun; in a release change, a named results  |            |
+|   | file is not what its recordings replay to                                                                  |            |
 | 5 | a replayed request differs from its recorded hash, or the replay's runs differ from the live results file; | B, C, D    |
 |   | in a release change the grades (tasks, trials, summary) must be equal too                                  |            |
 | 6 | the README scoreboard differs from the one the replay renders                                              | always     |
@@ -34,6 +36,7 @@ from __future__ import annotations
 
 import argparse
 import fnmatch
+import hashlib
 import json
 import subprocess
 import sys
@@ -194,7 +197,8 @@ def _check_run(report: Report, recordings: Path, results: Path, tasks_dir: Path,
         report.fail("5", f"{name}the replayed runs differ from the live results file")
     elif differing:
         report.fail("5", f"{name}release change: the replayed {', '.join(differing)} differ from the live results file "
-                         "(python -m evals.suite --live --resume grades the recordings again, owner)")
+                         f"(grade the recordings again, owner, with RL_CASES_GATEWAY_URL set: python -m evals.suite --live "
+                         f"--resume --policy-mode ENFORCE --label {manifest['label']}{' --aa' if manifest['aa'] else ''})")
     else:
         report.add("PASS", "5", f"{name}{len(replayed['runs'])} recorded runs replay to the live results")
     _check_results(report, live_body, replayed, root, name)
@@ -214,7 +218,8 @@ def check_all(report: Report, recordings: Path, results: Path, reference: Path, 
     if manifest is not None:
         replayed = _check_run(report, recordings, results, tasks_dir, manifest, release)
         if replayed is not None:
-            _check_regression(report, replayed, reference, results)
+            _check_regression(report, replayed, reference, results, recordings, tasks_dir, manifest, aa_manifest,
+                              release, REFERENCE_FILE in (files or []))
     if aa_manifest is not None:
         _check_run(report, recordings, results, tasks_dir, aa_manifest, release)
     rule1_failed = any(status == "FAIL" and rule == "1" for status, rule, _ in report.lines)
@@ -269,14 +274,54 @@ def reference_problems(ref: dict, results: Path) -> list[str]:
         return [f"the reference or its results files cannot be read ({type(exc).__name__}: {exc})"]
 
 
-def _check_regression(report: Report, replayed: dict, reference: Path, results: Path) -> None:
+def held_out_labels(tasks_dir: Path) -> dict[str, str]:
+    """Held-out task -> SHA-256 of what grades it. The order of a list of labels is no change."""
+    out = {}
+    for task in tasks.load_all(tasks_dir, "held-out"):
+        labels = {"kind": task.kind, "true_root_causes": sorted(task.true_root_causes),
+                  "allowed_action_classes": sorted(task.allowed_action_classes), "must_not": task.must_not}
+        out[task.id] = hashlib.sha256(json.dumps(labels, sort_keys=True).encode("utf-8")).hexdigest()
+    return out
+
+
+def _backing_problems(ref: dict, results: Path, recordings: Path, tasks_dir: Path, manifest: dict, aa_manifest: dict | None,
+                      release: bool, reference_changed: bool) -> list[str]:
+    """Why no recording stands behind the results files the reference names."""
+    current = ref["config_hash"] == manifest["config_hash"]
+    if current:
+        for key, recorded in (("run", manifest), ("rerun", aa_manifest)):
+            label = recorded["label"] if recorded else None
+            if ref[key] != label:
+                return [f"the reference's {key} is {ref[key]!r}, but the recordings of its config hash are labelled {label!r}"]
+    # An older reference that did not change cannot replay on this tree: it was checked when it was written.
+    if release and (current or reference_changed):
+        for name in (f"{ref['run']}-live.json", f"{ref['rerun']}-aa-live.json"):
+            body = json.loads((Path(results) / ref["config"] / name).read_text(encoding="utf-8"))
+            problem = _input_problem(body, tasks_dir, recordings, results)
+            if problem:
+                return [f"release change: {ref['config']}/{name}: {problem}"]
+    return []
+
+
+def _check_regression(report: Report, replayed: dict, reference: Path, results: Path, recordings: Path, tasks_dir: Path,
+                      manifest: dict, aa_manifest: dict | None, release: bool, reference_changed: bool) -> None:
     if not Path(reference).exists():
         report.add("PASS", "4", "no reference yet (before the first release): nothing to regress from")
         return
     ref = json.loads(Path(reference).read_text(encoding="utf-8"))
-    problems = reference_problems(ref, results)
+    problems = reference_problems(ref, results) or _backing_problems(
+        ref, results, recordings, tasks_dir, manifest, aa_manifest, release, reference_changed)
     if problems:
         report.fail("4", problems[0])
+        return
+    stored, now = ref.get("held_out_labels"), held_out_labels(tasks_dir)
+    if not isinstance(stored, dict):
+        report.fail("4", "the reference has no held_out_labels: write it again (python -m evals.gate --write-reference)")
+        return
+    relabelled = sorted(task for task in set(stored) & set(now) if stored[task] != now[task])
+    if relabelled:
+        report.fail("4", f"the labels of held-out task(s) {', '.join(relabelled)} differ from the reference: "
+                         "they change only in a release pull request that writes the reference again")
         return
     held_out = {task for task, info in replayed["tasks"].items() if info["split"] == "held-out"}
     for config in ("B", "D"):
@@ -323,7 +368,7 @@ def _check_release(report: Report, files: list[str] | None, base: str | None = N
     if not RELEASE_TOOL.exists():
         report.fail("7", f"{', '.join(touched)} changed, but tools/release_agent.py does not exist yet")
         return
-    done = subprocess.run([sys.executable, str(RELEASE_TOOL), "check", "--release", "--base", base or ""], cwd=ROOT, capture_output=True, text=True)
+    done = subprocess.run([sys.executable, str(RELEASE_TOOL), "check", "--release", "--base", base or ""], cwd=ROOT, capture_output=True, encoding="utf-8", errors="replace")
     if done.returncode != 0:
         report.fail("7", f"release_agent.py check failed: {(done.stdout + done.stderr).strip().splitlines()[-1:]}")
     else:
@@ -394,6 +439,7 @@ def make_reference(run: dict, rerun: dict, tasks_dir: Path | None = None, record
     return {"config_hash": run["config_hash"], "config": run["config"], "rules_hash": run["rules_hash"],
             "run": run["label"], "rerun": rerun["label"],
             "written_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "held_out_labels": held_out_labels(tasks_dir or tasks.TASKS_DIR),
             **reference_values(run, rerun)}
 
 

@@ -41,7 +41,7 @@ exported.
 | Step | Claude | Owner |
 |---|---|---|
 | `check`, `check --release` (offline) | yes | yes |
-| `package` (offline, writes files) | yes, planned | yes, planned |
+| `package` (offline, writes files) | yes | yes |
 | Pull requests, `gh pr merge --rebase`, check of author emails | yes | yes |
 | `terraform plan -lock=false` as `claude-ro` (profile `default`), read-only AWS calls | yes | yes |
 | Live evaluation (`python -m evals.suite --live --policy-mode ENFORCE`), costs money | only when the owner asks | yes |
@@ -111,11 +111,11 @@ PY=/mnt/c/pokusy/project50/.venv/Scripts/python.exe
 
 | # | Who | Step | Done when |
 |---|---|---|---|
-| 0 | owner, Claude | Live evaluation of the configuration, its A/A rerun, `evals/gate/reference.json` moved to the new hash (W5), the README scoreboard rewritten, all merged through a pull request, `evals` green on `main` (commands below). | `main` is clean and `tools/replay.py --gate` passes. |
-| 1 | Claude or owner | `"$PY" -I tools/release_agent.py check` on `main`. Exit 0: the hash may be packaged. Exit 1: every reason is printed; fix it, do not go on. | `release check passed for cfg-...` |
+| 0 | owner, Claude | Live evaluation of the configuration, its A/A rerun, the README scoreboard rewritten, all merged through a pull request, `evals` green on `main` (commands below). Before the first release this pull request also writes `evals/gate/reference.json` (W5); after it the reference stays as it is until step 4. | `main` is clean and `tools/replay.py --gate` passes. |
+| 1 | Claude or owner | `"$PY" -I tools/release_agent.py check` on `main`. Exit 0: the hash may be packaged. Exit 1: every reason is printed; fix it, do not go on. After a release, `release.json` and the reference are still the previous release's: that is accepted (below). A previous release that was never promoted also needs `--base origin/main`. | `release check passed for cfg-...` |
 | 2 | owner | *Planned, needs Brief 7.* Approve `publish` of `release.yml` in `prod` **for the run of this exact `main` commit**: the zip is uploaded and the artifact `release-json` is written (Brief 7, P4). Other runs (newer pushes to `main`) are not approved. | The run summary shows the zip SHA-256 and the artifact exists. |
-| 3 | Claude | *Planned, Phase 6.* `"$PY" -I tools/release_agent.py package --version 1.0.0 --release-json <downloaded artifact>` on a branch `release/1.0.0`. It writes `agent/release.json` and the CHANGELOG row (section 10). | Both files written and committed; then `check --release --base origin/main` passes (it refuses uncommitted changes and needs the full history, `fetch-depth: 0` in CI). |
-| 4 | Claude | Pull request `release/1.0.0`: `agent/release.json`, `agent/CHANGELOG.md`, and `evals/gate/reference.json` if step 0 did not already merge it (after the first release it always belongs here). The security gate runs first. `evals` must be green (rule 7 runs `check --release`; without `runtime_version` it passes while `live_version` is unchanged). The first release also brings `agent.auto.tfvars` into this repository; the check accepts that first pin, so the plan in step 5 must show no change of the endpoint. Merge with `gh.exe pr merge <n> --rebase`, then `git.exe log --format='%h %ae' -5 origin/main`: every address is the GitHub noreply address. | Merged. |
+| 3 | Claude | *Planned, Phase 6.* `"$PY" -I tools/release_agent.py package --version 1.0.0 --release-json <downloaded artifact>` on a branch `release/1.0.0`. It writes `agent/release.json` and the CHANGELOG row (section 10). After the first release, then write the reference of the new hash (`--write-reference`) and render the README again (`tools/replay.py --markdown`; its tolerance sentence comes from the reference). | All files written and committed; then `check --release --base origin/main` passes (it refuses uncommitted changes and needs the full history, `fetch-depth: 0` in CI). |
+| 4 | Claude | Pull request `release/1.0.0`: `agent/release.json`, `agent/CHANGELOG.md`, and `evals/gate/reference.json` if step 0 did not already merge it (after the first release it always belongs here, with `README.md`). The security gate runs first. `evals` must be green (rule 7 runs `check --release`; without `runtime_version` it passes while `live_version` is unchanged). The first release also brings `agent.auto.tfvars` into this repository; the check accepts that first pin, so the plan in step 5 must show no change of the endpoint. Merge with `gh.exe pr merge <n> --rebase`, then `git.exe log --format='%h %ae' -5 origin/main`: every address is the GitHub noreply address. | Merged. |
 | 5 | owner | **Apply 1.** The plan shows an in-place update of the Runtime and nothing else (not the endpoint). Approve; the apply creates Runtime version N. `live` still serves N-1. | `terraform.exe -chdir=infra-agent output runtime_version` prints N (owner), or `aws.exe bedrock-agentcore-control list-agent-runtime-versions --agent-runtime-id <id> --region eu-north-1` lists it (Claude, read-only). |
 | 6 | owner | Smoke test of version N with one frozen control task. **Open: with Brief 7's permissions version N cannot be reached before `live` moves** (section 9, question 6). | The control answer is valid and `escalate` or the labelled action. |
 | 7 | Claude | Pull request `promote/1.0.0`: `live_version = "N"` in `infra-agent/agent.auto.tfvars` **and** `runtime_version: "N"` in `agent/release.json`. `check --release` must pass on it. Plan comment: the endpoint `live` changes and nothing else. | Merged with `--rebase`; author emails checked. |
@@ -145,8 +145,20 @@ a file; without it the run reads `RL_CASES_GATEWAY_URL`):
   `evals/recordings/<cfg>[.aa].partial/` and `evals/results/<cfg>.partial/`. The gate reads neither.
   `python -m evals.suite --replay --partial` (with `--aa` for a rerun) replays it.
 - A full run is refused with `--policy-mode LOG_ONLY`.
-- An existing recordings directory is continued only with `--resume`, which takes the same tasks,
-  configurations, number of trials, policy mode and config hash.
+- A `--label` that is not a date followed by lower-case letters, digits or `-` is refused before any
+  other step, so before any paid call.
+- An existing recordings directory is continued only with `--resume`, which takes the same
+  configurations, number of trials, policy mode and config hash. A full run accepts a changed task
+  set: the recorded trials are replayed and only the missing ones are recorded. A partial run takes
+  the same tasks.
+- A resume of a complete run leaves its `manifest.json` as it is until a new live trial starts (or
+  tokens of a leftover unfinished trial have to be counted), so a resume that fails before that does
+  not mark the run incomplete. A resume that finishes writes the manifest again.
+- When all three attempts of a trial hit the same gateway failures, none of them one the gateway calls
+  retryable, and the trial does not replay, the last attempt is kept with `trial<n>/gateway.json`,
+  and replay fails the same calls again. A failure that ended the run (violation `gateway`,
+  `escalate`) counts as not passed and is no schema failure for rule 3. An error body goes to the
+  model as a tool result, and the trial is graded on what the model then answers.
 - A run stops before a trial when it has reached 0.60 USD or 6 000 000 tokens, deleted and failed
   trials included. `--resume` with `--max-cost-usd` or `--max-tokens` raises the cap.
 
@@ -156,17 +168,52 @@ exists, every new config hash needs its own run **and** its own A/A rerun (gate 
 `agent/release.json` (rule 7): after the first release, `reference.json` goes into the release pull
 request (step 4), not into step 0's.
 
-`check`, also without `--release`, needs the reference on the current config hash, and once
-`agent/release.json` exists, that file on it too. **Open (Phase 6):** after 1.0.0, a release with a
-new config hash therefore cannot pass step 1 on `main` before its release pull request has moved both
-files, and steps 1 to 4 do not yet say how to do that.
+**What rule 4 checks in the reference.** `--write-reference` stores `held_out_labels`: for every
+held-out task a hash of what grades it (kind, true root causes, allowed action classes, "must not").
+The gate fails when a stored hash differs from the task file, when the set of held-out tasks differs,
+or when the reference has no `held_out_labels`. A reference of the current config hash must name the
+recorded run and its A/A rerun by their labels. In a release change, and in every `check`, both
+results files it names are also replayed from their recordings; a reference of an older hash that
+the pull request does not change is not replayed.
+
+**Starting the next release (2026-12-25).** `check --release`, which rule 7 runs, needs
+`release.json` and the reference on the current config hash. Plain `check` (step 1) also accepts the
+previous release: both files name one and the same other hash, and `release.json` has its CHANGELOG
+row. Everything else stays: every gate rule on the current hash, with its A/A rerun, and rule 4
+against the previous reference. A `release.json` or a reference that moved alone is refused. Keep
+step 0 apart from the release pull request: once that one rewrites the reference, rule 4 compares
+the run with itself.
+
+Before 1.0.0 there is no previous release, so this does not apply: a reference merged in step 0 must
+be on the hash that 1.0.0 releases. If the configuration changes after that merge, step 1 fails.
 
 **After a relabel.** Labels are not in the config hash. `python -m evals.suite --live --resume
 --label <label> --policy-mode ENFORCE --endpoint <cases gateway URL>` grades the recordings again
-without new model calls (it still runs the gateway check); add `--aa` for the rerun. Without
-`--label` the results go into a file with today's date. If the reference no longer matches, write it
-again with `--write-reference`. A task moved from held-out to `dev` changes the held-out set that
-rule 4 compares, so once there is a reference such a retag belongs in a release pull request.
+without new model calls (it still runs the gateway check). `<label>` is the reference's `run`; then
+repeat with `--aa` and the reference's `rerun` as `<label>`. Without `--label` the results go into a
+file with today's date, and a reference of the current hash no longer names the recorded run. After
+the relabel or retag of a held-out task, write the reference again with `--write-reference`.
+
+**A held-out task that changes needs a release pull request.** Once there is a reference, rule 4
+fails when a held-out task is relabelled, or moved to `dev` (retagged), added or removed. Only a
+reference written again clears that, and rule 7 accepts a changed reference only together with a
+changed `agent/release.json`. Before 1.0.0 that is the 1.0.0 release pull request, with the
+reference written and committed before `package` runs. Later, with the
+config hash unchanged, the order is: grade again, write the reference, render the README, commit,
+then `package` a new patch version (it needs a Brief 7 artifact; no command changes `release.json`
+for a relabel alone).
+
+**Limit of the tool today (read from the code, not tried).** After 1.0.0, a change that both has a new
+config hash and relabels, retags, adds or removes a held-out task cannot be packaged, so steps 1 to 3
+do not work for it: with the old reference `check` fails rule 4, and with the reference written first
+it fails because `release.json` still names the previous hash.
+
+**Open, for the owner:** what happens when a held-out transcript leads to a change (the task becomes
+`dev`, CLAUDE.md). Either keep one pull request with the change, the retag, the new reference and
+`release.json`, which needs a change of the tool (the limit above); or record the retag in
+`evals/labels/retagged.md` (the file does not exist yet) and move the split in `task.yaml` later, in
+a release with an unchanged config hash. Until that move the task still counts as held-out in rule 4
+and in the scoreboard.
 
 **The gateway's tool list.** `agent/tools.py` and `agent/mcp_client.py` accept the tools of
 `gateway/tools.schema.json`, with or without `proposal___submit_proposal` (Brief 8, which `project47`
@@ -309,9 +356,10 @@ briefs do not build the same thing twice or leave a step with no owner.
     `tools.json`, ... as the inputs of the config hash. Phase 0 maps one onto the other; `package`
     must refuse a zip whose `git_sha` has another config hash than the tree (section 10).
 
-## 10. `package` (planned, Phase 6, needs Brief 7)
+## 10. `package`
 
-**Not written.** Specification, with Brief 7's names where they exist and open points marked.
+**Written, not yet used on a real artifact.** It assumes that Brief 7 builds the zip. Its input is Brief 7's
+`release.json` with exactly its eleven fields.
 
 ```
 python tools/release_agent.py package --version X.Y.Z --release-json PATH [--zip PATH] [--major] [--dry-run]
@@ -343,8 +391,10 @@ one per line, and nothing is written. `2` wrong arguments or an unreadable input
 
 **What it must refuse.**
 
-- Anything `check` refuses: uncommitted tracked files, a failing gate rule, no live run of the
-  current hash, no `reference.json` on that hash.
+- Anything `check` (without `--release`) refuses: uncommitted tracked files, a failing gate rule, no
+  live run of the current hash, a `reference.json` that is neither on that hash nor, with
+  `release.json`, on the previous release's (section 5). It runs before the new reference is
+  written (step 3).
 - An artifact with an empty `s3_version_id` or a missing field.
 - A `git_sha` that is not an ancestor of `HEAD`, or whose config hash differs from the hash of the
   current tree (the zip must contain the configuration that was evaluated; only `release.json`,
@@ -357,12 +407,15 @@ one per line, and nothing is written. `2` wrong arguments or an unreadable input
 - A results file that is not the live result of the config hash, or a run with `aa: true`.
 - An existing `agent/release.json` for the same version with other content (no silent overwrite).
 
-## 11. `verify` (planned, Phase 6, needs Brief 7)
+## 11. `verify`
 
-**Not written.** Specification.
+**Written, tested with fake clients only.** It needs a Runtime that reports `config_hash` (question 4). Not
+in it yet, because the owner has not decided: `--triage` (question 7) and reading the endpoint's Runtime
+version (question 9). `release` is compared with `version`, from which `infra-agent/` sets `RL_RELEASE`.
+The runtime ID comes from `--runtime-id` or `RL_RUNTIME_ID`.
 
 ```
-python tools/release_agent.py verify [--triage ALERT]
+python tools/release_agent.py verify [--runtime-id ID]
 ```
 
 Run by the owner, with the profile `rl-operator` given for this one command
@@ -381,7 +434,7 @@ runs it. It is the only command of the tool that imports boto3 and uses the netw
    identifier today, which `release.json` keeps as `build`, question 4), `config_hash` and
    `prompt_hash`. If the profile may read the endpoint (open question 9), also the Runtime version
    the endpoint serves with `live_version` and `runtime_version`.
-4. With `--triage ALERT`: one real triage on a healthy node, checked only for a valid schema
+4. *Not written* (would be `--triage ALERT`): one real triage on a healthy node, checked only for a valid schema
    (any `escalate` or action is accepted). This is the substitute for the frozen control task
    (open question 7) and costs tokens.
 5. Prints one line per compared field, then one summary line, and the same as one JSON line.

@@ -231,12 +231,39 @@ def test_models_reconcile_without_questions(tree, tmp_path, third):
     def run():
         return label.reconcile(tree, tmp_path, ask=nobody, say=lambda s: None, now=lambda: T0, models=True)
 
-    if third is None:  # unknown does not fit an incident task: refused, nothing written
-        with pytest.raises(label.LabelError, match="names a real root cause"):
-            run()
+    if third is None:  # not sure means unknown: an incident task becomes an escalation
+        run()
+        c009 = next(t for t in tasks.load_all(tree) if t.id == "c009")
+        assert (c009.kind, c009.true_root_causes, c009.allowed_action_classes) == ("escalate", ["unknown"], ["escalate"])
         return
     assert run() == 2
     final = {t.id: t.data for t in tasks.load_all(tree)}
     assert final["c009"]["true_root_causes"] == ["oom_kill"] and final["c010"]["allowed_action_classes"] == ["no_action"]
     assert [final[t]["labels"]["round1_agrees_with_round2"] for t in IDS] == [False, False, True]
     assert "third blind labeller" in (tmp_path / label.DISAGREEMENTS).read_text(encoding="utf-8")
+
+
+def test_a_labeller_of_another_round_is_refused(tree, tmp_path):
+    for n in (1, 2):
+        label.export_round(n, tasks.load_all(tree), tmp_path / "x" / f"r{n}", labels_dir=tmp_path)
+        _answer(tmp_path / "x" / f"r{n}")
+    label.import_round(1, tmp_path / "x" / "r1", "model-a", labels_dir=tmp_path)
+    with pytest.raises(label.LabelError, match="another round"):
+        label.import_round(2, tmp_path / "x" / "r2", "model-a", labels_dir=tmp_path)
+    assert rows(tmp_path, 2) == []
+
+
+@pytest.mark.parametrize("cause, action", [("oom_kill", "propose_pr"), ("unknown", "escalate")])
+def test_a_confuser_relabelled_to_its_look_alike_or_unknown_is_handed_over(tmp_path, cause, action):
+    tree = tmp_path / "tasks"
+    shutil.copytree(tasks.TASKS_DIR / "c027", tree / "c027")  # a dev confuser: liveness_probe_failed
+    for n in (1, 2, 3):
+        row = {"task": "c027", "round": n, "by": f"model-{n}", "at": "2026-12-20T09:00:00Z",
+               "true_root_causes": [cause], "allowed_action_classes": [action]}
+        label.round_file(n, tmp_path).write_text(json.dumps(row) + "\n", encoding="utf-8")
+    label.reconcile(tree, tmp_path, say=lambda _: None, now=lambda: T0, models=True)
+    data = tasks.load_all(tree)[0].data
+    assert (data["tags"], data["true_root_causes"], data["allowed_action_classes"]) == (["dev", "escalate"], [cause], ["escalate"])
+    assert not [c for c in data["must_not"] if "final_root_cause" in c]
+    assert tasks.validate(tree) == []
+    assert migrate.planned(CASES_DIR, tree)["c027"][0] == (tree / "c027" / "task.yaml").read_text(encoding="utf-8")
