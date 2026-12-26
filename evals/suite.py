@@ -26,7 +26,13 @@ The results file has two parts:
 Before the first model call a live run compares every evidence profile and the runbook of every
 selected task between the gateway and TaskGateway, which replay uses. Each live trial is recorded into
 trial<n>.tmp, replayed against TaskGateway and only then renamed. A trial that does not replay (for
-example after a transient gateway error) is deleted and run again, TRIAL_ATTEMPTS times in all.
+example after a transient gateway error) is deleted and run again, TRIAL_ATTEMPTS times in all. When the
+gateway failed the same way in every attempt (and did not call the failure retryable), the last attempt
+is kept: trial<n>/gateway.json records the failed calls, and replay fails them again. It records
+failures only; every evidence and runbook text of a replay still comes from TaskGateway.
+
+--resume of a full run also takes a changed task set: recorded trials are replayed, new ones recorded.
+A complete manifest is left as it is until a new live trial starts.
 
 Cost cap (E2): a live run stops before a live trial when the tokens or the cost so far reached the
 cap; the manifest then says complete: false, and the gate rejects it. The tokens of deleted and failed
@@ -40,6 +46,7 @@ from __future__ import annotations
 import argparse
 import contextlib
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -48,7 +55,7 @@ from datetime import datetime, timezone
 from decimal import Decimal
 from pathlib import Path
 
-from agent import answer, bedrock, pricing, tools
+from agent import answer, bedrock, mcp_client, pricing, tools
 from agent import local as agent
 from agent.bedrock import Recorder, ReplayClient
 from agent.corpus import CaseEntry, load_case
@@ -56,12 +63,15 @@ from evals import baseline_rules, config_hash, configs, graders
 from evals.tasks import EVIDENCE, SPLITS, TASKS_DIR, Task, load_all, task_dirs
 from rl_common.errors import is_error
 from rl_common.evidence import PROFILES
+from rl_common.redact import redact
 
 ROOT = Path(__file__).resolve().parents[1]
 RECORDINGS = ROOT / "evals" / "recordings"
 RESULTS = ROOT / "evals" / "results"
 AGENT_MODES = {"B": "tool", "C": "single-shot"}
 RESULT_SCHEMA_VERSION = 1
+RESULT_SCHEMA = ROOT / "evals" / "result.schema.json"
+GATEWAY_FAILURES = "gateway.json"  # in a trial directory, next to step<k>.json
 EVAL_MAX_COST_USD = Decimal("0.60")
 EVAL_MAX_TOTAL_TOKENS = 6_000_000
 RUN_FIELDS = ("final", "violation", "detail", "raw_proposal", "unknown_tool_requested", "calls",
@@ -90,6 +100,80 @@ class TaskGateway(tools.LocalGateway):
         self._cases = {p.name: f"{p.name}/{EVIDENCE}" for p in task_dirs(tasks_dir)}
         self._schemas = tool_input.load_tools()
         self._runbooks = None
+
+
+class _WatchedGateway:
+    """The gateway of one live trial. It notes every answer that replay would not give by itself: a
+    GatewayError, a body that is neither a result nor an expected error, and an expected error that
+    TaskGateway does not answer. A result that merely differs is not noted: it must fail the replay."""
+
+    def __init__(self, gateway, checker):
+        self.gateway, self.checker, self.calls, self.failures = gateway, checker, 0, []
+
+    @property
+    def endpoint(self) -> str:
+        return self.gateway.endpoint
+
+    def call(self, tool: str, arguments: dict) -> dict:
+        failure = {"call": self.calls, "tool": tool, "arguments": arguments}
+        self.calls += 1
+        try:
+            body = self.gateway.call(tool, arguments)
+        except tools.GatewayError as exc:
+            message = redact(str(exc))[0]
+            self.failures.append({**failure, "raised": message})
+            raise tools.GatewayError(message) from None
+        if is_error(body):
+            if body != self.checker.call(tool, arguments):
+                self.failures.append({**failure, "body": body})
+        else:
+            try:
+                mcp_client.check_body(body)
+            except mcp_client.CheckFailed as exc:
+                # agent.tools.ToolRunner raises the same text for this body
+                message = redact(f"{tool}: {exc}")[0]
+                self.failures.append({**failure, "raised": message})
+                raise tools.GatewayError(message) from None
+        return body
+
+    def signature(self) -> str:
+        return json.dumps(self.failures, sort_keys=True)
+
+    def may_be_recorded(self) -> bool:
+        return bool(self.failures) and all(_recordable(f) for f in self.failures)
+
+
+def _recordable(failure: dict) -> bool:
+    """A failure replay may serve: a raised GatewayError, or an error body the gateway does not call
+    retryable. Never a result, which would reach the model without the check against the evidence."""
+    if "body" not in failure:
+        return isinstance(failure.get("raised"), str)
+    body = failure["body"]
+    return is_error(body) and body.get("retryable") is False
+
+
+class _RecordedFailures:
+    """TaskGateway, except that the recorded calls of a trial fail as they did live."""
+
+    def __init__(self, gateway, directory: Path):
+        path = Path(directory) / GATEWAY_FAILURES
+        recorded = json.loads(path.read_text(encoding="utf-8"))["failures"] if path.exists() else []
+        if not all(_recordable(f) for f in recorded):
+            raise ReplayMismatch(f"{path.parent.name}/{path.name}: holds something other than a gateway failure; re-record")
+        self.gateway, self.calls = gateway, 0
+        self.pending = {f["call"]: f for f in recorded}
+        self.endpoint = gateway.endpoint
+
+    def call(self, tool: str, arguments: dict) -> dict:
+        failure = self.pending.pop(self.calls, None)
+        self.calls += 1
+        if failure is None:
+            return self.gateway.call(tool, arguments)
+        if (failure["tool"], failure["arguments"]) != (tool, arguments):
+            raise ReplayMismatch(f"call {self.calls}: not the tool call whose gateway failure was recorded; re-record")
+        if "body" in failure:
+            return failure["body"]
+        raise tools.GatewayError(failure["raised"])
 
 
 def entry_of(task: Task) -> CaseEntry:
@@ -269,6 +353,7 @@ def plan(task_ids: list[str], config_names: list[str], n: int):
 
 def _replay_one(directory: Path, task: Task, config: str, trial: int, gateway) -> dict:
     client = ReplayClient(directory)
+    gateway = _RecordedFailures(gateway, directory)
     try:
         trace = agent.MODES[AGENT_MODES[config]](client, task.path, gateway=gateway, entry=entry_of(task))
     except bedrock.PromptDrift as exc:
@@ -277,6 +362,8 @@ def _replay_one(directory: Path, task: Task, config: str, trial: int, gateway) -
         raise ReplayMismatch(f"{exc}; re-record") from exc
     if client.remaining:
         raise ReplayMismatch(f"{task.id}/{AGENT_MODES[config]}/trial{trial}: {client.remaining} recorded calls left unused; re-record")
+    if gateway.pending:
+        raise ReplayMismatch(f"{task.id}/{AGENT_MODES[config]}/trial{trial}: a recorded gateway failure was not reached; re-record")
     return agent_run(task, config, trial, trace)
 
 
@@ -363,6 +450,10 @@ def live(label: str | None = None, config_names: tuple[str, ...] = ("B", "C"), i
          max_cost_usd: Decimal = EVAL_MAX_COST_USD, max_tokens: int = EVAL_MAX_TOTAL_TOKENS, log=print) -> Path | None:
     """One live evaluation. Returns the results file, or None when the cost cap stopped it."""
     label = label or datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    # Before any paid call: the gate rejects a results file whose label breaks its schema.
+    pattern = json.loads(RESULT_SCHEMA.read_text(encoding="utf-8"))["properties"]["label"]["pattern"]
+    if not re.fullmatch(pattern, label):
+        raise SystemExit(f"--label {label!r} does not match {pattern}: a date, then lower-case letters, digits or -")
     unknown = [c for c in config_names if c not in AGENT_MODES]
     if unknown:
         raise SystemExit(f"only B and C are recorded; A and D are computed (got {unknown})")
@@ -407,6 +498,7 @@ def live(label: str | None = None, config_names: tuple[str, ...] = ("B", "C"), i
         # As the person who started the run gave it; None for local tools. The gate wants ENFORCE.
         "gateway_policy_mode": None if gateway.endpoint == "local" else policy_mode,
     }
+    untouched = False  # a complete manifest of an earlier run stays until a new live trial starts
     if resume and (root / "manifest.json").exists():
         before = json.loads((root / "manifest.json").read_text(encoding="utf-8"))
         if before.get("config_hash") != full:
@@ -414,7 +506,8 @@ def live(label: str | None = None, config_names: tuple[str, ...] = ("B", "C"), i
         if before.get("gateway_policy_mode") != manifest["gateway_policy_mode"]:
             raise SystemExit(f"{root.name} was recorded with the policy mode {before.get('gateway_policy_mode')}")
         differing = [key for key, same in (
-            ("tasks", before.get("tasks") == manifest["tasks"]),
+            # A full run follows the task set: recorded trials are replayed, new tasks are recorded.
+            ("tasks", not partial or before.get("tasks") == manifest["tasks"]),
             ("configs", set(before.get("configs", [])) == set(config_names)),
             ("trials", before.get("trials") == n)) if not same]
         if differing:
@@ -422,6 +515,7 @@ def live(label: str | None = None, config_names: tuple[str, ...] = ("B", "C"), i
         manifest["discarded"] = before.get("discarded", {"input_tokens": 0, "output_tokens": 0})
         attempt = {k: before.get(k) for k in ("started_at", "stopped_at", "status", "error", "git")}
         manifest["attempts"] = before.get("attempts", []) + [attempt]
+        untouched = before.get("status") == "complete" and before.get("complete") is True
     discarded = manifest.setdefault("discarded", {"input_tokens": 0, "output_tokens": 0})
     by_id = {t.id: t for t in tasks}
     checker = TaskGateway(tasks_dir)
@@ -432,20 +526,25 @@ def live(label: str | None = None, config_names: tuple[str, ...] = ("B", "C"), i
     todo = list(plan([t.id for t in tasks], list(config_names), n))
     stack = contextlib.ExitStack()
 
+    def save() -> None:
+        if not untouched:
+            _write_json(root / "manifest.json", manifest)
+
     def discard(input_tokens: int, output_tokens: int) -> None:
-        nonlocal tokens, cost
+        nonlocal tokens, cost, untouched
+        untouched = untouched and not (input_tokens or output_tokens)
         discarded["input_tokens"] += input_tokens
         discarded["output_tokens"] += output_tokens
         tokens += input_tokens + output_tokens
         cost += pricing.cost_usd(prices, input_tokens, output_tokens)
-        _write_json(root / "manifest.json", manifest)
+        save()
 
     try:
         if connect:
             stack.enter_context(gateway)
         # Before anything is written or paid: a difference here would make every trial unreplayable.
         check_gateway(gateway, checker, tasks)
-        _write_json(root / "manifest.json", manifest)
+        save()
         discard(*_drop_unfinished(root))
         for i, (task_id, config, trial) in enumerate(todo, start=1):
             task = by_id[task_id]
@@ -454,27 +553,40 @@ def live(label: str | None = None, config_names: tuple[str, ...] = ("B", "C"), i
                 record, how = _replay_one(directory, task, config, trial, checker), "replayed"
             else:
                 unfinished = directory.with_name(directory.name + ".tmp")
+                failed: list[str] = []  # the gateway failures of each attempt
                 for attempt in range(1, TRIAL_ATTEMPTS + 1):
                     if tokens >= max_tokens or cost >= max_cost_usd:
                         manifest.update(status="stopped_at_cap", stopped_at=_now(),
                                         totals={"input_tokens": None, "output_tokens": None, "total_tokens": tokens,
                                                 "cost_usd": money(cost)})
-                        _write_json(root / "manifest.json", manifest)
+                        save()
                         log(f"STOPPED at the cost cap after {i - 1} of {len(todo)} runs: {tokens} tokens, {cost} USD; "
                             "complete: false (--resume with --max-cost-usd or --max-tokens raises the cap)")
                         return None
                     if attempt > 1:
                         _wait(attempt)
                     meter = _Meter(client_for(task_id, config, trial))
+                    watched = _WatchedGateway(gateway, checker)
+                    untouched = False
+                    save()
                     try:
                         trace = agent.MODES[AGENT_MODES[config]](meter, task.path, Recorder(unfinished),
-                                                                 gateway=gateway, entry=entry_of(task))
+                                                                 gateway=watched, entry=entry_of(task))
                         record = agent_run(task, config, trial, trace)
                         try:
                             same = _replay_one(unfinished, task, config, trial, checker) == record
                             problem = None if same else "the replay gives another run"
                         except ReplayMismatch as exc:
                             problem = str(exc)
+                        failed.append(watched.signature())
+                        if (problem is not None and attempt == TRIAL_ATTEMPTS and len(set(failed)) == 1
+                                and watched.may_be_recorded()):
+                            # It will fail the same way again: record the failure, so the trial replays.
+                            _write_json(unfinished / GATEWAY_FAILURES, {"failures": watched.failures})
+                            if _replay_one(unfinished, task, config, trial, checker) == record:
+                                problem = None
+                                log(f"[{i}/{len(todo)}] {task_id} {config} trial{trial}: the gateway failed the same way in "
+                                    f"{TRIAL_ATTEMPTS} attempts, recorded in {GATEWAY_FAILURES}")
                         if problem is None:
                             # A run without a model call leaves no directory and never replays.
                             unfinished.replace(directory)
@@ -502,7 +614,7 @@ def live(label: str | None = None, config_names: tuple[str, ...] = ("B", "C"), i
     except BaseException as exc:
         # Only the class name: an AWS error message can hold the caller ARN, and the manifest is committed.
         # A run that failed before its first write (the gateway check) leaves nothing behind.
-        if (root / "manifest.json").exists() and not isinstance(exc, GatewayMismatch):
+        if (root / "manifest.json").exists() and not untouched and not isinstance(exc, GatewayMismatch):
             manifest.update(status="aborted", stopped_at=_now(), error=type(exc).__name__)
             _write_json(root / "manifest.json", manifest)
         raise

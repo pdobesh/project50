@@ -14,7 +14,10 @@ START = "from evals import offline; offline.forbid_network(); import socket\n"
 
 
 def run(code):
-    return subprocess.run([sys.executable, "-c", START + code], cwd=ROOT, capture_output=True, text=True, timeout=60)
+    # The child writes in the locale encoding even when pytest runs in UTF-8 mode (-X utf8 is not inherited),
+    # and a traceback can hold a non-ASCII path. Everything asserted is ASCII, so other bytes may be replaced.
+    return subprocess.run([sys.executable, "-c", START + code], cwd=ROOT, capture_output=True, encoding="utf-8",
+                          errors="replace", timeout=60)
 
 
 @pytest.mark.parametrize("call", [

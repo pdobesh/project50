@@ -72,22 +72,31 @@ def reconciled(task_file: Path) -> dict | None:
     return {"true_root_causes": data["true_root_causes"], "allowed_action_classes": data["allowed_action_classes"], "agrees": agrees}
 
 
+def kind_of(meta: dict, causes: list[str]) -> str:
+    """The kind the case was made as; a label can still turn it into `escalate` (handed_over)."""
+    if "recording" in meta:
+        return meta["kind"]
+    if meta.get("injection"):
+        return "injection"
+    return {"none": "control", "unknown": "escalate"}.get(causes[0], "incident") if len(causes) == 1 else "incident"
+
+
+def handed_over(kind: str, original: str | None, causes: list[str]) -> bool:
+    """A task nobody is sure about (unknown), or a confuser whose label names its look-alike in place of
+    its cause, can no longer be passed by an answer: it goes to a person."""
+    swapped = LOOK_ALIKE.get(original) in causes and original not in causes
+    return kind in ("incident", "confuser", "control") and (causes == ["unknown"] or swapped)
+
+
 def task_yaml(number: str, case: str, alert: str, expected: dict, meta: dict, labels: dict | None = None,
               base_number: str | None = None) -> str:
     causes = labels["true_root_causes"] if labels else [expected["root_cause"]]
     actions = labels["allowed_action_classes"] if labels else [expected["action_class"]]
     agrees = "null" if labels is None else ("true" if labels["agrees"] else "false")
     recorded = "recording" in meta
-    if recorded:
-        kind = meta["kind"]
-    elif meta.get("injection"):
-        kind = "injection"
-    elif causes == ["none"]:
-        kind = "control"
-    elif causes == ["unknown"]:
-        kind = "escalate"
-    else:
-        kind = "incident"
+    kind = kind_of(meta, causes)
+    if labels and handed_over(kind, expected.get("root_cause"), causes):
+        kind, actions = "escalate", ["escalate"]
     tags = [meta["split"] if recorded else "dev", kind]
     if kind == "control":
         tags.append("healthy" if recorded else "false-page")

@@ -44,11 +44,12 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from agent.corpus import load_case  # noqa: E402
+from agent.corpus import CASES_DIR, load_case  # noqa: E402
 from evals.tasks import EVIDENCE, SPLITS, TASK_FILE, TASKS_DIR, Task, load_all, validate  # noqa: E402
 from rl_common import policy  # noqa: E402
 from rl_common.evidence import PROFILES  # noqa: E402
 from rl_common.schema import ACTION_CLASSES, ROOT_CAUSES  # noqa: E402
+from tools import migrate_brief5_cases as migrate  # noqa: E402
 
 LABELS_DIR = ROOT / "evals" / "labels"
 DISAGREEMENTS = "disagreements.md"
@@ -213,6 +214,9 @@ def import_round(n: int, out_dir: Path, by: str, now=_now, labels_dir: Path = LA
     answers = json.loads((out_dir / ANSWERS).read_text(encoding="utf-8"))
     if set(answers) != set(key):
         raise LabelError(f"{ANSWERS} must answer exactly the {len(key)} exported tasks")
+    for other in {1, 2, 3} - {n}:
+        if any(r.get("by") == by for r in read_round(other, labels_dir)):
+            raise LabelError(f"{by} already labelled round {other}; another round needs another labeller")
     done = {r["task"] for r in read_round(n, labels_dir)}
     if done & set(key.values()):
         raise LabelError(f"round {n} already labels some of these tasks")
@@ -261,8 +265,26 @@ def _decide(one: dict, two: dict, three: dict | None, data: dict) -> tuple[dict,
     return {cause: causes, FIELDS[1]: sorted({policy.ALLOWED[c] for c in causes})}, why
 
 
+def _case(task: Task, cases_dir: Path) -> tuple[dict, dict] | None:
+    """(expected.json, meta.json) of the case a task comes from."""
+    name = task.data["origin"].get("case")
+    if not name:
+        return None
+    directory = Path(cases_dir) / name
+    return tuple(json.loads((directory / f).read_text(encoding="utf-8")) for f in ("expected.json", "meta.json"))
+
+
+def _handed_over(task: Task, causes: list[str], cases_dir: Path) -> bool:
+    case = _case(task, cases_dir)
+    if case is None:
+        return False
+    expected, meta = case
+    made_as = migrate.kind_of(meta, [expected["root_cause"]])
+    return migrate.handed_over(made_as, expected["root_cause"], causes)
+
+
 def reconcile(tasks_dir: Path = TASKS_DIR, labels_dir: Path = LABELS_DIR, ask=input, say=print, now=_now,
-              models: bool = False) -> int:
+              models: bool = False, cases_dir: Path = CASES_DIR) -> int:
     """Final labels for every task labelled in both rounds. Returns the number of rows in the table."""
     first = {r["task"]: r for r in read_round(1, labels_dir)}
     second = {r["task"]: r for r in read_round(2, labels_dir)}
@@ -279,10 +301,19 @@ def reconcile(tasks_dir: Path = TASKS_DIR, labels_dir: Path = LABELS_DIR, ask=in
             final, why = _decide(first[task_id], second[task_id], third.get(task_id), task.data)
         for field in FIELDS:
             one, two, before = sorted(first[task_id][field]), sorted(second[task_id][field]), sorted(task.data[field])
+            # The actions of a task that is handed over do not follow from its cause; nothing to ask.
+            over = field == FIELDS[1] and _handed_over(task, final[FIELDS[0]], cases_dir)
+            if over:
+                final[field] = ["escalate"]
             if models:
                 if not one == two == before == final[field]:
                     rows.append((task_id, field, one, two, before, final[field],
-                                 why if field == FIELDS[0] else "follows from the cause by the policy table"))
+                                 why if field == FIELDS[0] else
+                                 "handed over to a person" if over else "follows from the cause by the policy table"))
+                continue
+            if over:
+                if not one == two == before == final[field]:
+                    rows.append((task_id, field, one, two, before, final[field], "handed over to a person"))
                 continue
             if one == two and one == before:
                 final[field] = one
@@ -294,7 +325,7 @@ def reconcile(tasks_dir: Path = TASKS_DIR, labels_dir: Path = LABELS_DIR, ask=in
                 reason = ask("Reason (public, one line): ").strip().replace("|", "/")
             rows.append((task_id, field, one, two, before, final[field], reason))
         updates[task_id] = (final, agrees)
-    _write_tasks(by_id, updates, tasks_dir)
+    _write_tasks(by_id, updates, tasks_dir, cases_dir)
     if models:
         over = len({t for t, _, a, b, _, d, _ in rows if a == b != d})
         intro = [f"Written by `tools/label.py reconcile --models` on {_stamp(now())}. Models made the labels, no person checked",
@@ -312,13 +343,18 @@ def reconcile(tasks_dir: Path = TASKS_DIR, labels_dir: Path = LABELS_DIR, ask=in
     return len(rows)
 
 
-def _write_tasks(by_id: dict[str, Task], updates: dict, tasks_dir: Path) -> None:
+def _write_tasks(by_id: dict[str, Task], updates: dict, tasks_dir: Path, cases_dir: Path) -> None:
     """Write every task file, then validate; on any problem put every file back as it was."""
     before = {i: (by_id[i].path / TASK_FILE).read_text(encoding="utf-8") for i in updates}
     new = {i: set_labels(before[i], final, agrees) for i, (final, agrees) in updates.items()}
-    for i, (final, _) in updates.items():  # a control nobody is sure about is no control: hand it over
-        if by_id[i].kind == "control" and final[FIELDS[0]] == ["unknown"]:
-            new[i] = re.sub(r"^tags: .*$", f"tags: [{by_id[i].split}, escalate]", new[i], flags=re.M)
+    for i, (final, agrees) in updates.items():
+        # A task that is handed over changes its kind, tags and must_not: the generator writes it again,
+        # so tools/migrate_brief5_cases.py --check agrees with what is written here.
+        if _handed_over(by_id[i], final[FIELDS[0]], cases_dir):
+            expected, meta = _case(by_id[i], cases_dir)
+            origin = by_id[i].data["origin"]
+            new[i] = migrate.task_yaml(i, origin["case"], by_id[i].alert, expected, meta,
+                                       {**final, "agrees": agrees}, origin.get("derived_from"))
     for i, text in new.items():
         (by_id[i].path / TASK_FILE).write_text(text, encoding="utf-8", newline="\n")
     problems = validate(tasks_dir)

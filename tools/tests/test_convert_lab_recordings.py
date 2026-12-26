@@ -17,7 +17,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-from evals import tasks
+from evals import baseline_rules, tasks
 from rl_common import policy
 from rl_common.evidence import LIMIT_CHARS, PROFILES, prepare
 from tools import convert_lab_recordings as lab
@@ -538,15 +538,15 @@ def test_numbers_start_at_c021_in_the_sha256_order_of_the_names(tmp_path):
     assert lines == [f"# not converted yet: c{n:03}: {{case: {name}, alert: {mapping[name].alert}}}" for n, name in enumerate(names, start=21)]
 
 
-def test_a_number_in_the_map_is_kept_and_a_moved_one_is_refused(tmp_path):
+def test_a_number_in_the_map_is_kept_and_never_given_twice(tmp_path):
     mapping = lab.load_mapping()
     first, second = [line.split("yet: ")[1] for line in lab.map_lines(mapping, corpus(tmp_path))][:2]
     case = yaml.safe_load(first)["c021"]["case"]
     assert lab.map_lines(mapping, corpus(tmp_path, first, cases=(case,)))[0].endswith(second)
-    with pytest.raises(ValueError, match="a number is never moved"):
-        lab.map_lines(mapping, corpus(tmp_path, first.replace("c021", "c040"), cases=(case,)))
-    with pytest.raises(ValueError, match="a number is never moved"):
-        lab.map_lines(mapping, corpus(tmp_path, "c021: {case: old-01, alert: AppPodRestarting}"))
+    moved = lab.map_lines(mapping, corpus(tmp_path, first.replace("c021", "c040"), cases=(case,)))
+    assert "c041: " in moved[0] and not any(case in line for line in moved), "kept, and the others come after it"
+    other = lab.map_lines(mapping, corpus(tmp_path, "c021: {case: old-01, alert: AppPodRestarting}"))
+    assert "c022: " in other[0] and len(other) == len(mapping)
 
 
 # --- the command line and the way to the tasks (decision 1) -----------------------------------------
@@ -669,3 +669,65 @@ def test_preview_shows_what_the_model_reads(tmp_path, capsys):
     assert all(prepare(text).text.rstrip("\n") in out for text in texts.values())
     assert "===== a conversion would accept it =====" in out and "injector-pod 2" in out
     assert lab.main(["--recordings", str(tmp_path), "--preview", "2026-12-20-other-1"]) == 1
+
+
+# --- numbers kept, node-level OOM, the converter's columns, labels that hand a task over -------------
+
+
+def test_a_new_mapping_entry_does_not_move_the_numbers_in_the_map(tmp_path):
+    mapping = lab.load_mapping()
+    lines = [line.split("yet: ")[1] for line in lab.map_lines(mapping, corpus(tmp_path))]
+    directory = corpus(tmp_path, *lines, cases=tuple(mapping))
+    more = {f"new-{n:02}": lab.Entry(f"new-{n:02}", None, "AppPodRestarting", "oom_kill", "incident", "dev") for n in range(8)}
+    got = lab.map_lines(mapping | more, directory)
+    names = sorted(more, key=lambda name: hashlib.sha256(name.encode()).hexdigest())
+    assert got == [f"# not converted yet: c{n:03}: {{case: {name}, alert: AppPodRestarting}}" for n, name in enumerate(names, start=33)]
+
+
+NODE_OOM = "[Sun Dec 20 10:12:42 2026] Out of memory: Killed process 5857 (python) total-vm:171284kB, anon-rss:130412kB"
+
+
+def test_a_node_level_oom_kill_counts(tmp_path):
+    data = recorded("oom-kill")
+    data["node"]["oom-kills"] = ("0", NODE_OOM)
+    assert converted(tmp_path / "a", "oom-kill", data)
+    healthy = recorded("healthy")
+    healthy["node"]["oom-kills"] = ("0", NODE_OOM)
+    assert "the kernel log holds an OOM kill" in refusal(tmp_path / "b", "healthy", healthy)
+
+
+def _case(root: Path, files: dict[str, str]) -> Path:
+    directory = root / "one"
+    directory.mkdir(parents=True)
+    for name, text in files.items():
+        (directory / name).write_text(text, encoding="utf-8")
+    return directory
+
+
+def test_the_rules_see_a_node_level_oom_kill(tmp_path):
+    data = recorded("oom-kill")
+    data["node"]["oom-kills"] = ("0", NODE_OOM)
+    case = _case(tmp_path, converted(tmp_path / "rec", "oom-kill", data))
+    assert baseline_rules.triage(case)["root_cause"] == "oom_kill"
+
+
+@pytest.mark.parametrize("created, ready, cause", [
+    ("2026-12-20T10:01:00Z", "<none>", "bad_release_config"),
+    ("2026-12-20T10:01:00Z", "0", "bad_release_config"),
+    ("2026-12-18T10:01:00Z", "<none>", "unknown"),
+])
+def test_the_release_rule_reads_the_columns_the_converter_writes(tmp_path, created, ready, cause):
+    data = recorded("bad-release")
+    data["cluster"]["flux"] = ("0", "Kustomization   app           False\nHelmRelease     kps           True")
+    data["changes"]["replicasets"] = ("0", f"app-6d8f9c7b5a      {created}   1     {ready}     ghcr.io/example/lab@sha256:{'cd' * 32}")
+    for name in ("pod-1", "pod-2"):
+        data[name]["status"] = ("0", status("false", 3).replace('"running"', '"waiting":{"reason":"CrashLoopBackOff"},"was"'))
+    case = _case(tmp_path, converted(tmp_path / "rec", "bad-release", data))
+    assert baseline_rules.triage(case)["root_cause"] == cause
+
+
+def test_a_recorded_control_labelled_unknown_is_an_escalation_and_not_healthy():
+    meta = {"recording": "2026-12-20-healthy-1", "kind": "control", "split": "held-out", "synthetic": False}
+    labels = {"true_root_causes": ["unknown"], "allowed_action_classes": ["escalate"], "agrees": False}
+    text = migrate.task_yaml("c099", "x-01", "AppPodRestarting", {"root_cause": "none", "action_class": "no_action"}, meta, labels)
+    assert yaml.safe_load(text)["tags"] == ["held-out", "escalate"]

@@ -87,7 +87,8 @@ def test_the_packed_handler_runs_alone_without_third_party_packages(built, tmp_p
         "body = lambda_handler({'source': 'case:c001', 'alert': 'DatabaseBackupStale'}, ctx)\n"
         "print(json.dumps(body))\n"
     )
-    done = subprocess.run([sys.executable, "-I", "-c", code], capture_output=True, text=True, check=False, cwd=tmp_path)
+    done = subprocess.run([sys.executable, "-I", "-c", code], capture_output=True, encoding="utf-8", errors="replace",
+                          check=False, cwd=tmp_path)  # -I: the child writes the locale encoding; what is asserted is ASCII
     assert done.returncode == 0, done.stderr
     body = json.loads(done.stdout.strip().splitlines()[-1])
     assert set(body) == {"text", "evidence_id", "truncated"}

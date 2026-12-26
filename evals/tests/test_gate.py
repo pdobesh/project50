@@ -218,7 +218,8 @@ def reference(tree, passed: bool):
     tree.reference.parent.mkdir(exist_ok=True)
     values = gate.reference_values(body, body)
     tree.reference.write_text(json.dumps({"config_hash": body["config_hash"], "config": body["config"], "run": body["label"],
-                                          "rerun": body["label"], "d": {}, **values}), encoding="utf-8")
+                                          "rerun": body["label"], "d": {}, "held_out_labels": gate.held_out_labels(tree.tasks),
+                                          **values}), encoding="utf-8")
 
 
 def released(tmp_path, held_out=(HELD_OUT,)) -> Tree:

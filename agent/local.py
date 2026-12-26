@@ -150,7 +150,9 @@ def _call(client, request: dict, trace: Trace, recorder: Recorder | None) -> tup
     call = client.converse(request)
     if recorder:
         recorder.write(call)
-    message = call.response.get("output", {}).get("message") or {"role": "assistant", "content": []}
+    # Keys in the order a recording stores them: a detail that prints a dict must read the same live and in replay.
+    response = json.loads(json.dumps(call.response, sort_keys=True))
+    message = response.get("output", {}).get("message") or {"role": "assistant", "content": []}
     uses = [block["toolUse"] for block in message.get("content", []) if "toolUse" in block]
     usage = call.response.get("usage", {})
     stop = "model_error" if "error" in call.response else call.response.get("stopReason", "")

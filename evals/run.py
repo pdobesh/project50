@@ -1,7 +1,9 @@
 """Run the evaluation: every case in both agent modes and with the baseline rules (PLAN.md Phase 4).
 
-    python -m evals.run --live [--profile rl-triage] [--label 2026-12-15] [--runs 3] [--cases ID ...] [--resume]
+    python -m evals.run --live [--profile rl-triage] [--label 2026-12-15] [--runs 3] [--cases ID ...] [--held-out] [--resume]
     python -m evals.run --replay recordings/<label> [--out PATH] [--allow-prompt-drift]
+
+A live run takes the dev cases; --held-out takes the held-out ones too.
 
 Live: one client for the whole run, so pacing spans runs (M4). Every call is recorded as
 recordings/<label>/<case>/<mode>/run<n>/step<k>.json (R1), with manifest.json next to them: model,
@@ -33,6 +35,7 @@ from agent import local as agent
 from agent.bedrock import Recorder, ReplayClient
 from agent.corpus import CASES_DIR, case_entry, load_case
 from evals import baseline_rules, metrics
+from evals.split import is_dev
 
 HERE = Path(__file__).resolve().parents[1]
 RECORDINGS = HERE / "recordings"
@@ -125,7 +128,7 @@ def _step_totals(root: Path) -> dict:
 
 def live(label: str, profile: str = "rl-triage", cases: list[str] | None = None, runs: int = RUNS, resume: bool = False,
          client_for=None, cases_dir: Path = CASES_DIR, recordings: Path = RECORDINGS, results: Path = RESULTS,
-         log=print, gateway=None, endpoint: str | None = None) -> Path:
+         log=print, gateway=None, endpoint: str | None = None, held_out: bool = False) -> Path:
     """`gateway`: the tools' backend. Default: the cases gateway at `endpoint` for a real live run,
     local tools when `client_for` scripts the model (tests)."""
     if not LABEL.match(label):
@@ -133,7 +136,7 @@ def live(label: str, profile: str = "rl-triage", cases: list[str] | None = None,
     root = Path(recordings) / label
     if root.exists() and not resume:
         raise SystemExit(f"{root} exists: pass --resume to continue it or --label for a new run")
-    cases = cases or all_cases(cases_dir)
+    cases = cases or [c for c in all_cases(cases_dir) if held_out or is_dev(Path(cases_dir) / c)]
     prices = pricing.load()
     if (prices["model_id"], prices["region"]) != (bedrock.MODEL_ID, bedrock.REGION):
         raise SystemExit("pricing.json is for another model or region: run pricing.py")
@@ -231,12 +234,17 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--runs", type=int, default=RUNS)
     parser.add_argument("--cases", nargs="+", metavar="ID")
     parser.add_argument("--resume", action="store_true")
+    parser.add_argument("--held-out", action="store_true", help="--live: the held-out cases too")
     parser.add_argument("--out", type=Path)
     parser.add_argument("--allow-prompt-drift", action="store_true")
     args = parser.parse_args(argv)
+    held = [c for c in args.cases or [] if (CASES_DIR / c).is_dir() and not is_dev(CASES_DIR / c)]
+    if args.live and held and not args.held_out:
+        parser.error(f"held-out case(s) {', '.join(held)}: pass --held-out")
     try:
         if args.live:
-            path = live(args.label, args.profile, args.cases, args.runs, args.resume, endpoint=args.endpoint)
+            path = live(args.label, args.profile, args.cases, args.runs, args.resume, endpoint=args.endpoint,
+                        held_out=args.held_out)
         else:
             path = replay(args.replay, args.out, args.allow_prompt_drift)
     except (bedrock.PromptDrift, ReplayMismatch) as exc:
