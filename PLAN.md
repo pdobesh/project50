@@ -239,7 +239,7 @@ in `agent/` and `gateway/`, not `prompt.md`, `config.yaml`, `limits.yaml`; the l
 │   ├── gate.py  changed.py  relevant_paths.txt  scoreboard.py
 │   ├── gate/reference.json
 │   ├── recordings/<config hash>/   results/<config hash>/
-│   ├── requirements-replay.txt   # jsonschema, pyyaml; pinned with hashes; no boto3
+│   ├── requirements-ci.txt       # jsonschema, pyyaml, pytest; pinned with hashes; no boto3
 │   └── tests/
 ├── tools/
 │   ├── drill.py                  # from Brief 3; + three confusers
@@ -501,7 +501,7 @@ jobs:
     steps:
       - uses: actions/checkout@<40-hex sha>     # fetch-depth: 0, persist-credentials: false
       - uses: actions/setup-python@<40-hex sha> # 3.12
-      - run: pip install --require-hashes -r evals/requirements-replay.txt
+      - run: pip install --require-hashes --no-deps -r requirements-ci.txt
       - run: python -m evals.gate --recordings-exist          # always
       - id: scope
         env:                                    # base of the pull request, or the previous commit on main
@@ -695,7 +695,7 @@ what this means for a retag after a prompt change is open (`docs/release.md`, se
 | Scoreboard shows A, B and D with the footer filled in | README; rule 6 keeps it equal to the results |
 | `evals` is a required check; the two demo runs are linked | ruleset JSON from `gh api`; links in the README |
 | 1.0.0 was promoted to `live` through the gate | `release_agent.py verify` output; `CHANGELOG.md`; `docs/agent-card.md` |
-| `python tools/replay.py` reproduces the scoreboard without AWS | fresh clone, only `requirements-replay.txt` installed, no AWS profile |
+| `python tools/replay.py` reproduces the scoreboard without AWS | fresh clone, only `requirements-ci.txt` installed, no AWS profile |
 | At least three failure modes with task IDs | README, "Where the agent was wrong" |
 | Cost of the full live run recorded | `manifest.json` and the README |
 

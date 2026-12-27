@@ -480,3 +480,27 @@ def test_a_label_the_results_schema_refuses_costs_nothing(tmp_path, label):
     with pytest.raises(SystemExit, match="--label"):
         suite.live(label, client_for=runs, tasks_dir=four_tasks(tmp_path), recordings=tmp_path / "rec", results=tmp_path / "res")
     assert not runs.clients and not (tmp_path / "rec").exists()
+
+
+def test_local_tools_serve_a_part_of_the_work_without_a_gateway(tmp_path, monkeypatch):
+    runs = Runs()
+    monkeypatch.setattr(tools, "GatewayTools", None)  # any use of the gateway would fail
+    path = run_live(tmp_path, runs, local_tools=True, ids=TASKS[:2])
+    root = suite.recordings_root(tmp_path / "rec", partial=True)
+    manifest = suite.load_manifest(root)
+    assert path.parent.name.endswith(".partial") and manifest["partial"] is True
+    assert manifest["tools"] == "local" and manifest["gateway_policy_mode"] is None
+
+
+def test_local_tools_are_refused_for_a_full_run(tmp_path):
+    runs = Runs()
+    with pytest.raises(SystemExit, match="a part of the work"):
+        run_live(tmp_path, runs, local_tools=True)
+    assert not runs.clients and not (tmp_path / "rec").exists()
+
+
+@pytest.mark.parametrize("extra", [["--replay"], ["--live", "--policy-mode", "ENFORCE"], ["--live", "--endpoint", "x"]])
+def test_local_tools_go_with_live_only_and_name_no_gateway(extra, capsys):
+    with pytest.raises(SystemExit) as stopped:
+        suite.main([*extra, "--tools", "local"])
+    assert stopped.value.code == 2 and "--tools local" in capsys.readouterr().err

@@ -145,6 +145,9 @@ a file; without it the run reads `RL_CASES_GATEWAY_URL`):
   `evals/recordings/<cfg>[.aa].partial/` and `evals/results/<cfg>.partial/`. The gate reads neither.
   `python -m evals.suite --replay --partial` (with `--aa` for a rerun) replays it.
 - A full run is refused with `--policy-mode LOG_ONLY`.
+- `--tools local` serves the tools from `evals/tasks/` instead of the cases gateway, without
+  `--endpoint` and `--policy-mode`; the model calls still cost money. It is for a part of the work
+  only (a `--split dev` round, one task): a full run is refused.
 - A `--label` that is not a date followed by lower-case letters, digits or `-` is refused before any
   other step, so before any paid call.
 - An existing recordings directory is continued only with `--resume`, which takes the same
