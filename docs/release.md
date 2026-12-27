@@ -4,13 +4,16 @@ How a version of the triage agent goes live, how it is taken back, and who may r
 Decisions V1 to V6 of PLAN.md are the reason for every rule here; Phase 6 is where this procedure is
 used for the first time (release 1.0.0).
 
-**Status on 2026-12-25.** `check` and `check --release` exist and are tested
-(`tools/release_agent.py`, `tools/tests/test_release_agent.py`), with the two-step release of
-section 5 (owner's decision of 2026-12-24). `package` and `verify` do **not**
-exist: they need Brief 7's package, Runtime and `infra-agent/`. Those exist in `project47` (which
-records on 2026-12-23 that `live` serves version 3) but are not merged into this repository yet. Their sections below are specifications, marked *planned, Phase 6, needs Brief 7*. Section 9
-lists what Brief 7 has to settle before they can be written. The rehearsal record (section 8) is
-empty until the rehearsal has been done.
+**Status on 2026-12-27.** `check`, `check --release`, `package` and `verify` are all written in
+`tools/release_agent.py` and have tests (`tools/tests/test_release_agent.py`,
+`tools/tests/test_release_package_verify.py`; the tests were not run for this update). `check` and
+`check --release` include the two-step release of section 5 (owner's decision of 2026-12-24).
+`package` has not been used on a real artifact, and `verify` has only met fake clients. Neither can
+serve a release yet: the package, the Runtime and `infra-agent/` of Brief 7 are in `project47`, not
+merged into this repository; its release pull request does not call `package`; and its Runtime reports
+no config hash (section 9, questions 3 and 4). `project47` has `live_version = "5"` on `main` (read on
+2026-12-27; what AWS serves is not verified). The rehearsal record (section 8) is empty until the
+rehearsal has been done.
 
 ## 1. The rules in one place
 
@@ -26,7 +29,7 @@ empty until the rehearsal has been done.
 - **V4.** A Runtime version holds the code, the prompt and the environment. It does **not** hold the
   Cedar policies or the gateway targets (section 7).
 - **V5.** The Runtime reports its config hash; `verify` compares it with `agent/release.json`.
-  *Planned:* Brief 7's Runtime does not report a config hash yet (section 9, question 4).
+  *Not yet:* Brief 7's Runtime does not report a config hash (section 9, question 4).
 - **V6.** Version numbers: **major** when the output schema or the tool contract changes; **minor**
   when the config hash changes; **patch** when the config hash is the same and only code changed.
   `1.0.0` is the first release through the gate.
@@ -113,14 +116,14 @@ PY=/mnt/c/pokusy/project50/.venv/Scripts/python.exe
 |---|---|---|---|
 | 0 | owner, Claude | Live evaluation of the configuration, its A/A rerun, the README scoreboard rewritten, all merged through a pull request, `evals` green on `main` (commands below). Before the first release this pull request also writes `evals/gate/reference.json` (W5); after it the reference stays as it is until step 4. | `main` is clean and `tools/replay.py --gate` passes. |
 | 1 | Claude or owner | `"$PY" -I tools/release_agent.py check` on `main`. Exit 0: the hash may be packaged. Exit 1: every reason is printed; fix it, do not go on. After a release, `release.json` and the reference are still the previous release's: that is accepted (below). A previous release that was never promoted also needs `--base origin/main`. | `release check passed for cfg-...` |
-| 2 | owner | *Planned, needs Brief 7.* Approve `publish` of `release.yml` in `prod` **for the run of this exact `main` commit**: the zip is uploaded and the artifact `release-json` is written (Brief 7, P4). Other runs (newer pushes to `main`) are not approved. | The run summary shows the zip SHA-256 and the artifact exists. |
-| 3 | Claude | *Planned, Phase 6.* `"$PY" -I tools/release_agent.py package --version 1.0.0 --release-json <downloaded artifact>` on a branch `release/1.0.0`. It writes `agent/release.json` and the CHANGELOG row (section 10). After the first release, then write the reference of the new hash (`--write-reference`) and render the README again (`tools/replay.py --markdown`; its tolerance sentence comes from the reference). | All files written and committed; then `check --release --base origin/main` passes (it refuses uncommitted changes and needs the full history, `fetch-depth: 0` in CI). |
+| 2 | owner | *Needs Brief 7's pipeline in this repository.* Approve `publish` of `release.yml` in `prod` **for the run of this exact `main` commit**: the zip is uploaded and the artifact `release-json` is written (Brief 7, P4). Other runs (newer pushes to `main`) are not approved. | The run summary shows the zip SHA-256 and the artifact exists. |
+| 3 | Claude | *Phase 6; `package` is written, not yet used.* `"$PY" -I tools/release_agent.py package --version 1.0.0 --release-json <downloaded artifact>` on a branch `release/1.0.0`. It writes `agent/release.json` and the CHANGELOG row (section 10). After the first release, then write the reference of the new hash (`--write-reference`) and render the README again (`tools/replay.py --markdown`; its tolerance sentence comes from the reference). | All files written and committed; then `check --release --base origin/main` passes (it refuses uncommitted changes and needs the full history, `fetch-depth: 0` in CI). |
 | 4 | Claude | Pull request `release/1.0.0`: `agent/release.json`, `agent/CHANGELOG.md`, and `evals/gate/reference.json` if step 0 did not already merge it (after the first release it always belongs here, with `README.md`). The security gate runs first. `evals` must be green (rule 7 runs `check --release`; without `runtime_version` it passes while `live_version` is unchanged). The first release also brings `agent.auto.tfvars` into this repository; the check accepts that first pin, so the plan in step 5 must show no change of the endpoint. Merge with `gh.exe pr merge <n> --rebase`, then `git.exe log --format='%h %ae' -5 origin/main`: every address is the GitHub noreply address. | Merged. |
 | 5 | owner | **Apply 1.** The plan shows an in-place update of the Runtime and nothing else (not the endpoint). Approve; the apply creates Runtime version N. `live` still serves N-1. | `terraform.exe -chdir=infra-agent output runtime_version` prints N (owner), or `aws.exe bedrock-agentcore-control list-agent-runtime-versions --agent-runtime-id <id> --region eu-north-1` lists it (Claude, read-only). |
 | 6 | owner | Smoke test of version N with one frozen control task. **Open: with Brief 7's permissions version N cannot be reached before `live` moves** (section 9, question 6). | The control answer is valid and `escalate` or the labelled action. |
 | 7 | Claude | Pull request `promote/1.0.0`: `live_version = "N"` in `infra-agent/agent.auto.tfvars` **and** `runtime_version: "N"` in `agent/release.json`. `check --release` must pass on it. Plan comment: the endpoint `live` changes and nothing else. | Merged with `--rebase`; author emails checked. |
 | 8 | owner | **Apply 2.** Approve; the endpoint `live` moves to N. | The apply output shows the endpoint update only. |
-| 9 | owner | *Planned, needs Brief 7.* `verify` (section 11). Use a new session: a running session keeps the code it started with. | `verify` exits 0; copy its output line into the README and into section 8's record. |
+| 9 | owner | *Needs a Runtime that reports `config_hash`.* `verify` (section 11). Use a new session: a running session keeps the code it started with. | `verify` exits 0; copy its output line into the README and into section 8's record. |
 | 10 | owner, Claude | Rollback rehearsal (section 8), once, before 1.0.0 is called released. | Both commands and their output are in section 8. |
 
 Step 0, with the shape the commands take. `<cfg>` is the short config hash, `<label>` the date of the
@@ -254,7 +257,7 @@ applies. It takes a pull request and an approval, so it is minutes, not seconds.
 Change only those two numbers. `check` requires `config_hash` and `results` of `release.json` to be
 those of the current tree, so an older `release.json` passes only when the tree is reverted to its
 config hash too. `check` cannot tell which release a Runtime version belongs to: after such a
-rollback `release.json` still names the newer version and hash, and `verify` (planned) would report
+rollback `release.json` still names the newer version and hash, and `verify` would report
 the difference.
 
 **Faster than a pull request.** The kill switch (`tools/agent_switch.py off`, Brief 7) stops the
@@ -299,9 +302,10 @@ happened.
 
 ## 9. Open questions for Brief 7
 
-*(2026-12-24: questions 1, 2, 5, 8 and 10 are answered. The owner decided 2 and 5 on 2026-12-24: the
-semantic `version`, with Brief 7's date as `build`; and option (a), which `check` now does. States and proofs in
-`docs/takeover.md`, section 4. The text below is of 2026-12-17.)*
+*(2026-12-27: questions 1, 2, 5, 8 and 10 are settled; 9 is settled in the code, where `verify` does not
+read the endpoint; 3, 4, 6 and 7 are open. The owner decided 2 and 5 on 2026-12-24: the semantic
+`version`, with Brief 7's date as `build`; and option (a), which `check` now does. States and proofs in
+`docs/takeover.md`, section 4. The text below is of 2026-12-17, kept as asked then.)*
 
 Brief 7 (`project47`, read on 2026-12-17, its tree is not final) already has most of the packaging.
 These names and facts decide how `package` and `verify` are written. They are listed so that the two
@@ -365,7 +369,7 @@ briefs do not build the same thing twice or leave a step with no owner.
 `release.json` with exactly its eleven fields.
 
 ```
-python tools/release_agent.py package --version X.Y.Z --release-json PATH [--zip PATH] [--major] [--dry-run]
+python tools/release_agent.py package --version X.Y.Z --release-json PATH [--zip PATH] [--major] [--dry-run] [--base REF]
 ```
 
 | Argument | Meaning |
@@ -375,6 +379,7 @@ python tools/release_agent.py package --version X.Y.Z --release-json PATH [--zip
 | `--zip` | Optional local copy of the zip; when given, its SHA-256 must equal `zip_sha256`. |
 | `--major` | Says the output schema or the tool contract changed (V6); the tool cannot see that. Without it a major bump is refused. |
 | `--dry-run` | Prints what would be written; writes nothing. |
+| `--base` | As for `check`: needed when the previous release was never promoted. |
 
 **What it does.** Runs the same code as `check` (not a copy), then writes, with LF line ends, sorted
 keys and a trailing newline:
@@ -414,7 +419,7 @@ one per line, and nothing is written. `2` wrong arguments or an unreadable input
 
 **Written, tested with fake clients only.** It needs a Runtime that reports `config_hash` (question 4). Not
 in it yet, because the owner has not decided: `--triage` (question 7) and reading the endpoint's Runtime
-version (question 9). `release` is compared with `version`, from which `infra-agent/` sets `RL_RELEASE`.
+version (question 9; `verify` says "not compared"). `release` is compared with `version`, from which `infra-agent/` sets `RL_RELEASE`.
 The runtime ID comes from `--runtime-id` or `RL_RUNTIME_ID`.
 
 ```
@@ -428,15 +433,15 @@ runs it. It is the only command of the tool that imports boto3 and uses the netw
 
 **What it does.**
 
-1. Reads `agent/release.json` and `live_version` from `infra-agent/agent.auto.tfvars`: the expected
-   `version`, `config_hash`, `prompt_hash` and Runtime version.
+1. Reads `agent/release.json`: the expected `version`, `config_hash`, `prompt_hash` and `model_id`; the
+   Region is fixed to `eu-north-1`. It does not read `agent.auto.tfvars`.
 2. Calls the endpoint `live` (qualifier `live`, nothing else) with `{"mode": "info"}` in a new
    session (`rl-verify-<uuid4 hex>`, more than 33 characters, as Brief 7's T8), and stops the
    session in a `finally` block (`StopRuntimeSession`), so no session is left billing.
-3. Compares the answer with `release.json`: the version (`release`; Brief 7 sets it from its date
-   identifier today, which `release.json` keeps as `build`, question 4), `config_hash` and
-   `prompt_hash`. If the profile may read the endpoint (open question 9), also the Runtime version
-   the endpoint serves with `live_version` and `runtime_version`.
+3. Compares the answer with `release.json`: the version (`release`; `infra-agent/` sets it from the
+   `version` of `release.json`, which is Brief 7's date identifier until `package` has written the
+   semantic one), `config_hash`, `prompt_hash`, `model_id` and `region`. It does not compare the Runtime
+   version that the endpoint serves.
 4. *Not written* (would be `--triage ALERT`): one real triage on a healthy node, checked only for a valid schema
    (any `escalate` or action is accepted). This is the substitute for the frozen control task
    (open question 7) and costs tokens.
@@ -452,7 +457,7 @@ field is missing from the answer, wrong arguments. `2` is never read as a pass.
 **What it must refuse (exit 2, nothing called).**
 
 - A qualifier other than `live`, and `DEFAULT` in any form.
-- A missing `agent/release.json`, or one without `config_hash`.
+- A missing `agent/release.json`, or one without `version`, `config_hash`, `prompt_hash` or `model_id`.
 - A caller that is not `rl-operator` (it reads `sts get-caller-identity` and compares the role
   name); it must never run as an admin profile.
 - A dirty working tree, because the expected values come from files that may differ from `main`.
