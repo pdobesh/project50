@@ -12,7 +12,7 @@ import pytest
 
 from agent.tests.fakes import evidence_use, report, response, tool_use
 from evals import changed, config_hash, gate, offline, scoreboard, suite, tasks
-from evals.tests.test_suite import Runs
+from evals.tests.test_suite import Remote, Runs
 from tools import replay as replay_tool
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -36,7 +36,7 @@ class Tree:
 
     def record(self, runs=None, aa=False, label="2026-12-20") -> Path:
         return suite.live(label, client_for=runs or Runs(), aa=aa, tasks_dir=self.tasks, recordings=self.recordings,
-                          results=self.results, log=lambda *_: None)
+                          results=self.results, log=lambda *_: None, gateway=Remote(self.tasks), policy_mode="ENFORCE")
 
     @property
     def root(self) -> Path:
@@ -195,9 +195,19 @@ def test_an_incomplete_manifest_or_a_missing_live_file_fails_rule_1(tree):
 def test_a_live_evaluation_counts_only_with_the_policy_engine_in_enforce(tree, mode, counts):
     manifest = tree.root / "manifest.json"
     data = json.loads(manifest.read_text(encoding="utf-8"))
-    manifest.write_text(json.dumps({**data, "tools": "cases gateway (MCP, SigV4)", "gateway_policy_mode": mode}), encoding="utf-8")
+    manifest.write_text(json.dumps({**data, "gateway_policy_mode": mode}), encoding="utf-8")
     text = tree.gate().text()
     assert ("counts only in ENFORCE" not in text) is counts
+
+
+@pytest.mark.parametrize("backend", ["local", None, "something else"])
+def test_a_full_run_that_did_not_go_through_the_cases_gateway_fails_rule_1(tree, backend):
+    manifest = tree.root / "manifest.json"
+    data = json.loads(manifest.read_text(encoding="utf-8"))
+    assert data["tools"] == suite.GATEWAY_TOOLS
+    manifest.write_text(json.dumps({**data, "tools": backend, "gateway_policy_mode": "ENFORCE"}), encoding="utf-8")
+    report = tree.gate()
+    assert "1" in failing(report) and "only through the cases gateway" in report.text()
 
 
 # ---- rule 4: regression against the reference ------------------------------------------------------

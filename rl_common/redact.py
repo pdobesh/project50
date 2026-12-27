@@ -35,7 +35,7 @@ _RULES: list[tuple[str, re.Pattern[str], int]] = [
     ),
     ("aws-key-id", re.compile(r"\b(?:AKIA|ASIA|ABIA|ACCA)[0-9A-Z]{16}\b"), 0),
     ("aws-secret", re.compile(r"(?i)\baws_secret_access_key" + _VALUE), 1),
-    ("bearer", re.compile(r"(?i)\bBearer[ \t]+((?!\[REDACTED)[A-Za-z0-9._~+/=-]{8,})"), 1),
+    ("bearer", re.compile(r"(?i)\bBearer[ \t]+((?!\[REDACTED)[A-Za-z0-9._~+/=%-]{8,})"), 1),
     ("credential", re.compile(r"(?i)(?<![A-Za-z0-9_.-])(?:" + _NAME + r"|pwd)" + _VALUE), 1),
     ("url-password", re.compile(r"\b[A-Za-z][A-Za-z0-9+.-]*://[^\s:/@]+:((?!\[REDACTED)[^\s@/]+)@"), 1),
     # "(?!~)" keeps systemd journal files such as system@0005f1...-7e8f....journal~ readable.

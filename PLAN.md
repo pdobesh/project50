@@ -6,9 +6,9 @@ runs is a required check. A new agent version reaches the AgentCore endpoint `li
 this gate. The README shows reliability, safety and cost per correct triage for three
 configurations: rules only (A), the agent (B) and a hybrid (D).
 
-Status (2026-12-23, details in the progress notes): the tasks and their labels are complete (32), the
+Status (2026-12-27, details in the progress notes): the tasks and their labels are complete (32), the
 offline core is ready, no live evaluation has run. Brief 7's Runtime exists and `live` serves
-version 3 (as `project47` records it);
+version 5 (read from AWS on 2026-12-27);
 Briefs 7 to 9 still have live runs ahead and their trees are not merged here (`docs/takeover.md`).
 
 Status on 2026-12-16: the public repository `pdobesh/project50` exists. The root commit `9b4f246`
