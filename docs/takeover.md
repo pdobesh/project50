@@ -1,6 +1,8 @@
-# Takeover of Briefs 7 to 9 into project50: dry run, 2026-12-22
+# Takeover of Briefs 7 to 9 into project50: dry run of 2026-12-22, state of 2026-12-27
 
-**Nothing is merged yet.** This is what a trial merge in a scratch clone showed, and the order of work for Phase 0. Section 7, step 1 lists what the owner has to decide first.
+**Nothing is merged yet.** This is what a trial merge in a scratch clone showed, and the order of work for Phase 0. Section 7, step 1 lists what the owner had to decide first (all decided).
+
+**State of 2026-12-27.** Sections 4, 5, 6 and 9 were read again against 47 `01ae8ad`, 48 `e66b108` and 49 `68a764a` (`main` of each on GitHub). Sections 1, 2, 3, 7 and 8 are the record of the dry runs: no merge and no test was run again, so their counts hold for the commits they name. Where a statement there was found to be wrong or overtaken, a note says so.
 
 "47" means project47, and so on. **(V)** = checked with a command in the scratch clone or read in the code; **(I)** = a conclusion. No AWS call was made; facts about AWS come from the plans.
 Read at `origin/main` as last fetched: 47 `ad8d37d`, 48 `03e2462`, 49 `d0fdbab` (all 12-22, evening), 50 `04bd39e` (12-17). Line numbers refer to these commits. The same evening 47 moved to `852376d` (answer tool, 6 files) and 48 to `0b6def1` (2 documents); their merges, repeated, have the same conflicts. The three risks below were read again at 47 `852376d`.
@@ -48,13 +50,13 @@ Numbers: files added/modified since the common base, and files 50 changed itself
 
 The hash stays `cfg-3adcaebd08ee` through all three merges. With inputs that name the Runtime's files, five of the six change (all but `output_policy`). (V)
 
-**D4 fits 47:** prompt, schema and `report_triage` accept the three causes and both steps, also at `852376d`. **D4 does not fit 48:** `rl_common/runbook.py` L16-26, `infra-approval/ssm/rl-runbook.yaml` L18-20 and `gateway/functions/proposal/tool.json` L39 know only the two old steps. 48 refuses the new ones: safe, but a correct answer cannot be approved. (V)
+**D4 fits 47 only after the merge** (corrected on 2026-12-27): `report_triage` takes its values from `rl_common.schema`, so it follows 50's `rl_common`, but 47's own `ROOT_CAUSES` and `RUNBOOK_STEPS` and its `agent/prompts/system.md` have neither the three causes nor the two new steps (read at `01ae8ad`). The prompt lines have to be moved by hand. **D4 does not fit 48:** `rl_common/runbook.py` L16-26, `infra-approval/ssm/rl-runbook.yaml` L18-20 and `gateway/functions/proposal/tool.json` L39 know only the two old steps. 48 refuses the new ones: safe, but a correct answer cannot be approved. (V) Unchanged at 48 `e66b108`. It matters more now: 47's agent can submit a checked proposal to that workflow (`agent/submit.py`, when the operator sends `"submit": true`).
 
 ## 3. Can `evals/suite.py` still drive the agent?
 
 **The old loop: yes.** After the merge of 47 all evals tests pass, replay and the live path with a fake client included. A real live run no longer waits for 47's files: both gateways now serve `proposal___submit_proposal` too, and since 2026-12-25 50's `agent/tools.py` and `agent/mcp_client.py` accept that one extra tool. (V in code, not run live) At the merge Brief 7's `agent/tools.py` and `agent/mcp_client.py` replace these two files. 47's `tools.py` at `269af12` has the same tool-list check, but it does not send a dropped tool call again and does not sort the keys of a tool result: carry both over by hand, or recordings made before the merge may no longer replay. (V in code; the effect on replay is I)
 
-**The new core: no.** These parts are missing (V):
+**The new core: no.** These parts were missing (V). On 2026-12-27 one has changed: `run_triage` now takes a `recorder` that gets every model response. It still has no case folder and no single-shot mode, and 47's `agent/local.py` still runs its own loop, not the core. 47's `agent/tools.py` still sends no dropped call again and sorts no keys.
 
 | `suite.py` needs | New core |
 |---|---|
@@ -66,44 +68,47 @@ The hash stays `cfg-3adcaebd08ee` through all three merges. With inputs that nam
 
 ## 4. The ten questions of docs/release.md, section 9
 
-3 answered, 1 half, 6 open. Files are 47's unless marked.
+As of 2026-12-27: 6 settled (1, 2, 5, 8, 9 as far as the code goes, 10), 4 open (3, 4, 6, 7). Files are 47's at `01ae8ad` unless marked. "Settled" means read in the code; nothing here was tried against AWS.
 
-| # | Question | State | Proof |
+| # | Question | State | Proof, and what is left |
 |---|---|---|---|
-| 1 | Who builds the zip | answered: 47 | `tools/package_agent.py` L317, `release.yml` L31-73 |
-| 2 | Fields, form of `version` | half: run ID is `published_by_run`, the version is still a date | `tools/publish_zip.py` L130, `tools/release_json.py` L20; 50 `tools/release_agent.py` L41 |
-| 3 | Who writes `config_hash`, `results`, changelog | open | `tools/release_pr.py` L37, L122; `tools/release_json.py` L40 refuses extra keys |
-| 4 | `RL_CONFIG_HASH` | open | `agent/runtime_app.py` L40-45, `infra-agent/tests/agent.tftest.hcl` L99-100 |
-| 5 | Rule 7 and `runtime_version` | open, 50's own | 50 `tools/release_agent.py` L113-117, `evals/gate.py` L45 |
-| 6 | Smoke test before `live` moves | open: only `live` is allowed | `bootstrap/policies/parts/rl-operator-agent.json.tftpl` L10-13; PLAN L139-140 |
-| 7 | Frozen control task | open: the source is always live | `agent/runtime_app.py` L50, L114 |
-| 8 | Names | answered | `infra-agent/agent.auto.tfvars` L8, `infra-agent/outputs.tf` L6 |
-| 9 | Profile of `verify` | open: may only invoke and stop | the file of question 6, L7-8 |
-| 10 | Agent files | answered; mapping them in `config_inputs.yaml` is 50's work | `tools/package_agent.py` L61-71 |
+| 1 | Who builds the zip | **settled:** 47 | `tools/package_agent.py`, `.github/workflows/release.yml`. 50's `package` builds no zip |
+| 2 | Fields, form of `version` | **settled** (owner, 2026-12-24): semantic `version`, 47's date as `build` | 47's `tools/release_json.py` still writes the date as `version`, in eleven fields. 50's `tools/release_agent.py package` takes exactly those eleven, renames `version` to `build` and adds `version`, `config_hash`, `results`. The run ID is `published_by_run` in both |
+| 3 | Who writes `config_hash`, `results`, changelog | **open** (the wiring) | 50's `package` writes all three. 47's `tools/release_pr.py` does not call it: it commits the eleven-field artifact as `agent/release.json`. With 50's gate that pull request would fail rule 7 (the version is a date, `config_hash` is missing). `release_json.validate` also refuses the extra fields |
+| 4 | `RL_CONFIG_HASH` | **open** | `agent/runtime_app.py`, `RELEASE_VARIABLES`: release, prompt hash, model ID, Region, no config hash. `infra-agent/tests/agent.tftest.hcl` asserts the set of variable names. 50's `verify` ends with exit 2 against such a Runtime |
+| 5 | Rule 7 and `runtime_version` | **settled** (owner, option (a)) | 50 `tools/release_agent.py`, `live_version_problems`. 47's release has no `runtime_version` |
+| 6 | Smoke test before `live` moves | **open** | `bootstrap/policies/parts/rl-operator-agent.json.tftpl` allows the runtime and the endpoint `live` only, the same in 48. `infra/modules/agent-runtime/` has no second endpoint of its own |
+| 7 | Frozen control task | **open** | `agent/runtime_app.py`: `triage` uses the live gateway with `source = "live"`; the request modes are `info`, `triage`, `selfcheck` |
+| 8 | Names | **settled** | `infra-agent/agent.auto.tfvars` (`live_version`), output `runtime_version` in `infra-agent/outputs.tf`, `tools/release_pr.py` and `triage.py` (both now written) |
+| 9 | Profile of `verify` | **settled in the code, the decision is open** | `rl-operator` may invoke and stop, and read and write the kill switch; it has no `GetAgentRuntimeEndpoint` (47 and 48). 50's `verify` does not read the endpoint and says "not compared". Adding the permission is the owner's choice |
+| 10 | Agent files | **settled** | `tools/package_agent.py`, `AGENT_MODULES` (now with `submit.py`) and `DATA_FILES`. Mapping them in `config_inputs.yaml` is 50's work (section 7, step 6) |
 
 ## 5. Wait for, or take now
 
-**Wait for**
-- 47, steps 10b to 12: first model run on the Runtime, kill switch, rollback.
-- 47, step 15: `agent/local.py` on the new core and raw responses saved. Decision A7 (PLAN L369) saves them for Brief 10's replay, but the step is a SHOULD after all live drills. Ask to move it up.
-- 48: `bootstrap/` (5 commits since 12-21) and the six live runs.
-- 49: eleven cases recorded again, the freeze, the held-out run, and decision DF1. DF1 can switch field abstraction on by default; that changes the evidence text and so every recording of 50 (I).
+**Wait for** (state of 2026-12-27, as the repositories record it; AWS not verified)
+
+| Brief | Done since the dry runs | Still open |
+|---|---|---|
+| 47 | First model runs on the Runtime (12-23), kill switch test (12-24, `results/killswitch/`), rollback test (12-26, `results/rollback/`: 12 s after the apply started, 701 s after the merge). Raw model responses are recorded (`agent/record.py`, pull request 49). The code submits a checked proposal on request (pull request 55). Release `2026.12.26-9` is in `agent/release.json` and `live_version` is `"5"`; that AWS serves version 5 is not verified | The check of step 13 on a node and the drills of step 14 (`results/agent/` holds no drill run). `agent/local.py` on the new core. Pull request 59 is newer than the released zip. Pull requests 50 (run book `agent-degraded.md`) and 51 (`log_check`) are open. Step 17, the teardown |
+| 48 | Pre-flight fixes for Phase 6 (pull requests 47, 48). Its PLAN.md records `bootstrap/` and `infra-approval/` as applied (not verified) | Phase 6, the six runs: not started per its PLAN.md (status of 12-25); `results/approval/` holds no run. Its open point 17 (the agent does not submit) has code in 47 since pull request 55; no live try of it is recorded in what was read |
+| 49 | Cases recorded again, freeze, held-out run, DF1 (D3 on, D2 off, so the evidence text does not change). Loop drill tools reviewed and fixed (pull requests 33 to 36) | Phases 7 and 8 live: loop drill, kill switch, secret check on the Runtime (README: not run). `RuntimeRunner` in `tools/loop_drill.py` is not wired (`wired = False`). The documents of its Phase 9 |
+
+**Changed since the second dry run:** 47 14 commits and 26 files since `269af12`; 48 5 and 9 since `ac9f960`; 49 6 and 18 since `88065ac`. The merges were not tried again, so the conflicts of section 8 are not confirmed for these commits.
 
 **Take now, without doing it twice**
 - In 50 alone: the ten stop reasons, the Cedar patterns, `gateway_policy_mode` (`suite.py` L307), rule 7, the documents of section 6. **Done** on 2026-12-23, rule 7 on 2026-12-24. The line numbers in sections 2, 3 and 6 are from before that.
-- 47 at `852376d`. The next merge uses that commit as its base and brings only what is new. Tried from `ad8d37d` to `852376d`: 2 conflicts, both in documents where 50 keeps its side. (V)
-- But apply nothing from 50 before 48 is merged. 47 and 48 share the state `project47/bootstrap`, and a plan from 47's `bootstrap/` destroys the 16 resources of Brief 8 (47 PLAN, "Shared state with `project48`"). Proposal S1 there: until the handover `bootstrap/` is applied only from 48, `infra/` and `infra-agent/` only from 47. (V)
+- 47 at `852376d` was not taken (nothing is merged), so the bases of section 7 stay. Tried from `ad8d37d` to `852376d`: 2 conflicts, both in documents where 50 keeps its side. (V)
+- Apply nothing from 50 before 48 is merged. 47 and 48 share the state `project47/bootstrap`, and a plan from 47's `bootstrap/` destroys the resources of Brief 8 (47 PLAN, "Shared state with `project48`"). Since 2026-12-24 `bootstrap/` is applied only from 48 (48 PLAN, open point 18; 47 pull request 46). That is a written rule: nothing stops a plain apply elsewhere. (V)
 
 ## 6. Out of date in project50, and the teardown
 
-- **"Not built yet":** PLAN.md L9-27, L66-69, L85-86, L353-356; docs/release.md L7-12, L189-190; docs/video-script.md L10-19; docs/agent-card.md L27, L41-43, L56, L91-93; docs/agentcore-coverage.md L13-14. The Runtime exists and `live` serves version 3 (47 PLAN L41 at `269af12`).
-- **Policy mode:** docs/mapping.md L43, L77-79; docs/agentcore-coverage.md L15; docs/agent-card.md L38; docs/buy-or-build.md L10-14. Both gateways are in `ENFORCE` since 12-18 (47 PLAN L38, L290-293).
-- **Source of the takeover:** PLAN.md L175-176 copies "the final Brief 9 tree". 49 holds 99 files and is not the sum of the others.
-- **Names:** PLAN.md L140-144, L517, L524; docs/release.md L71-76, L233-235. `release.auto.tfvars`, `latest_version`, `CONFIG_HASH`, `AGENT_VERSION`, `git_dirty` and `zip_bytes` do not exist in 47's release.
-- **Hash and files:** PLAN.md L291 (`cfg-c36a22e78b2a`), L206-243 (layout), L368-369 (Cedar comes from 47, not 49); docs/mapping.md L68 (`agent/telemetry.py` exists).
-- **State keys:** `backend.hcl.example` L4 in `bootstrap/` and `infra/` says `project46/`. The merge of 47 corrects it.
+The list of 2026-12-22 ("not built yet", policy mode, names, `release.auto.tfvars`) was worked through on 2026-12-23 (section 5). Found on 2026-12-27, not an exhaustive review:
 
-**Teardown: yes, it would remove what 1.0.0 needs.** 47's last step (17, "End") destroys the Runtime with `live`, and a bootstrap pull request in 48 then removes both CI roles and `rl-operator`; release, `verify`, rollback rehearsal and video need them. 48 (PLAN L319) removes the approval flow that the video shows. Even if the CI roles stay, they trust only workflows of project47 (`bootstrap/roles.tf` L129-135), so 50's pipeline cannot use them. (V)
+- PLAN.md says `live` serves version 3, and docs/agentcore-coverage.md gives 4 as the latest version (read on 12-25). 47 has merged `live_version = "5"` since.
+- docs/mapping.md, M32 and M33, call the span allow-list and the raw model responses planned. Both have files in 47 (`agent/telemetry.py`, `agent/record.py`), not merged here.
+- **State keys:** `backend.hcl.example` in `bootstrap/` and `infra/` still says `project46/`. The merge of 47 corrects it.
+
+**Teardown: it would still remove what 1.0.0 needs.** 47's last step (17, "End") destroys the Runtime with `live`, and a bootstrap pull request in 48 then removes both CI roles and `rl-operator`; release, `verify`, rollback rehearsal and video need them. The step is unchanged in 47's PLAN.md, which does not record 50's decision that it waits (section 7, step 1 (a)). The CI roles trust only workflows of project47 (`bootstrap/variables.tf`, `github_repo`, in 47 and 48), so 50's pipeline cannot use them until that changes. 48's PLAN.md also removes its lab at the end ("Remove the lab"), with the approval flow that the video shows. (V)
 
 ## 7. Procedure
 
@@ -164,3 +169,20 @@ Same method and merge bases, in a fresh scratch clone, on 50 `f91cd03` with 47 `
 | 2 | step map of 48 (D4, and the inline SSM document of 49) |
 
 The three policy-engine test files were run with `cedarpy` and pass (152 tests). The environment of 50 does not have it: add it to `requirements-ci.in` in the takeover.
+
+## 9. Third dry run, 2026-12-27
+
+Merged in scratch clones: 47 at `01ae8ad`, 48 at `e66b108`, 49 at `68a764a`. Targeted tests only, not the full suite.
+
+- **Conflicts:** 12 with 47, 15 with 48, 14 with 49.
+- **`agent/mcp_client.py` merges without a conflict and is wrong:** `OPTIONAL_TOOLS` and `tool_list_problem` end up defined twice, and the older copy of 50 wins. Remove it.
+- **`rl_common/redact.py`:** differs between 47 and 49. Reconcile both at the merge.
+- **Config hash:** `cfg-3f005b7dcee3` after the merges (47 changed one word of the prompt for its rollback test).
+- **49's merge base `d0fd16f` is not on GitHub.** The owner's copy is a bundle outside this repository; keep it until the merge is done.
+- **Not run:** the full suite, Terraform, CI, anything live. The deny-rule tests fail until the owner adds the rules.
+
+Read in the code, not merged and not run:
+
+- **The release path of 47 and the release tool of 50 do not fit yet** (section 4, question 3). To settle before or during step 3 (a proposal): `release_pr.py` calls `release_agent.py package`, and `release_json.py` accepts the added fields.
+- **47's agent can submit a proposal** (`agent/submit.py`, only with `"submit": true`). The model is not offered the tool. It needs the `submit` method of 47's `agent/tools.py`; take that file and carry over the retry and the sorted keys of 50 (section 3).
+- **47's `agent/mcp_client.py` also masks instance IDs, node names and IP addresses** in what it records. Keep that part in the merge.
