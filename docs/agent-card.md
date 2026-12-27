@@ -1,6 +1,6 @@
 # Agent card: the triage agent
 
-One page, written 2026-12-17 as a first draft and updated 2026-12-25 (PLAN.md, Phase 7). Status words: **exists** = in this
+One page, written 2026-12-17 as a first draft and updated 2026-12-25 and 2026-12-27 (PLAN.md, Phase 7). Status words: **exists** = in this
 repository today; **planned (Brief N)** = comes with the tree of that brief in Phase 0, or later;
 `<placeholder>` = filled in Phase 7 from the named file. Nothing marked planned or placeholder is a
 claim that it works.
@@ -96,14 +96,14 @@ guards against a changed request, not a changed response.
 - **Kill switch:** the SSM parameter `/rl/agent/enabled`; any value but `true` refuses new
   proposals, and a request already waiting ends with no action even after an approval. Owner only:
   `tools/agent_switch.py off` (Brief 7, as `rl-operator`) or `tools/kill_switch.py off` (Brief 6, as
-  `rl-apply`). The parameter exists in AWS; the tools are in sibling trees, not here, and the live
-  test is open. Measured time to take effect: `<from the Phase 7 demo>`.
-- **Quarantine** (deny model and gateway calls for `rl-agent`): planned (Brief 9, SHOULD).
+  `rl-apply`). The parameter exists in AWS; the tools are in sibling trees, not here. `project47` tested
+  the switch live on 2026-12-24 (`results/killswitch/` there). Measured time to take effect: `<from the Phase 7 demo>`.
+- **Quarantine** (deny model and gateway calls for `rl-agent`): in `project49` (Brief 9, SHOULD), not merged here; its live measurement is open.
 - **Go back (PLAN.md V3):** set `live_version` in `infra-agent/agent.auto.tfvars` to N-1 in a pull
   request and apply. Emergency: `update-agent-runtime-endpoint` by hand, then fix the tfvars the
   same day, or the next apply moves `live` forward again. The endpoint pin exists in `project47`
-  (Brief 7), not here; rehearsal not done, to be recorded in
-  `docs/release.md`: `<Phase 6>`.
+  (Brief 7), not here; `project47` ran its own rollback test on 2026-12-26. The rehearsal for this
+  release is not done, to be recorded in `docs/release.md`: `<Phase 6>`.
 
 ## Who approves
 

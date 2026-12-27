@@ -1,7 +1,7 @@
 # Video script: three minutes
 
 Storyboard for the demo video of PLAN.md, Phase 7: alert, proposal, approval, verify; an attack that
-the policy denies; the kill switch. Draft of 2026-12-17, updated 2026-12-25. The video is recorded by the owner in
+the policy denies; the kill switch. Draft of 2026-12-17, updated 2026-12-25 and 2026-12-27. The video is recorded by the owner in
 session 2 and published as an asset of the GitHub release `agent-v1.0.0` after the security
 subagent has run. The video file is never committed (CLAUDE.md, "Never commit").
 
@@ -11,7 +11,7 @@ subagent has run. The video file is never committed (CLAUDE.md, "Never commit").
 |---|---|---|
 | Scoreboard, replay, gate, config hash | this repository | exists (`tools/replay.py`, `python -m evals.config_hash --inputs`); the scoreboard still says "No live evaluation" until the owner's live run |
 | Alert and a real incident on the node | Brief 3 drills, `rl-drill` | exists in `project43` |
-| Agent on `live`, the `agent disabled` answer, the kill switch | Brief 7 (Runtime, endpoint, `/rl/agent/enabled`), `tools/kill_switch.py` (Brief 6; in the trees of 47 and 48) | exists in `project47` (Runtime, `live`, the parameter); **not merged here**; kill switch test open |
+| Agent on `live`, the `agent disabled` answer, the kill switch | Brief 7 (Runtime, endpoint, `/rl/agent/enabled`), `tools/kill_switch.py` (Brief 6; in the trees of 47 and 48) | exists in `project47` (Runtime, `live`, the parameter); **not merged here**; kill switch tested live there on 2026-12-24 (checked 2026-12-27) |
 | Proposal, `tools/approve.py show` and `approve`, dry run, verify | Brief 8 approval flow | in `project48`, its live runs are open; **not merged here** |
 | The attack and its denial | Brief 9 payloads and policy; Cedar engine in `ENFORCE` from Brief 6 | engine exists, in `ENFORCE`; payloads in `project49`; **not merged here** |
 

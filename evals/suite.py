@@ -440,6 +440,7 @@ def _drop_unfinished(root: Path) -> tuple[int, int]:
 
 
 POLICY_MODES = ("ENFORCE", "LOG_ONLY")
+GATEWAY_TOOLS = "cases gateway (MCP, SigV4)"  # the manifest's "tools" of a run the gate can count
 
 
 def live(label: str | None = None, config_names: tuple[str, ...] = ("B", "C"), ids: list[str] | None = None,
@@ -497,7 +498,7 @@ def live(label: str | None = None, config_names: tuple[str, ...] = ("B", "C"), i
         "eval_caps": {"max_cost_usd": money(max_cost_usd), "max_total_tokens": max_tokens},
         "tasks": [t.id for t in tasks], "configs": list(config_names), "trials": n, "pricing": prices,
         # Never the URL: the manifest is committed, and the URL names the gateway's ID.
-        "tools": "local" if gateway.endpoint == "local" else "cases gateway (MCP, SigV4)",
+        "tools": "local" if gateway.endpoint == "local" else GATEWAY_TOOLS,
         # As the person who started the run gave it; None for local tools. The gate wants ENFORCE.
         "gateway_policy_mode": None if gateway.endpoint == "local" else policy_mode,
     }

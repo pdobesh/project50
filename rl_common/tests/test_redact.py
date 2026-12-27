@@ -22,6 +22,7 @@ API_KEY = fake("9f8e7d", "6c5b4a")
 CLIENT_SECRET = fake("Zx81", "-qq")
 JWT = ".".join([fake("eyJhbGciOi", "JIUzI1NiJ9"), fake("eyJzdWIiOi", "JiYWNrdXAifQ"), fake("c2lnbmF0", "dXJl")])
 URL_PASSWORD = fake("Summer", "1999!")
+ENCODED_TOKEN = fake("Qm9v", "%2Fc2Vj", "%3D%3D")
 BASE64_VALUE = fake("dGhpcyBpcyBhIGxvbmcgYmFzZTY0IH", "NlY3JldCB2YWx1ZSAxMjM0NQ==")
 PEM_RSA = "-----BEGIN " + "RSA PRIVATE KEY-----\nMIIEpAIBAAKCAQEA0Z3VS5JJcds3xfn\nabc\n-----END " + "RSA PRIVATE KEY-----"
 PEM_OPENSSH = "-----BEGIN " + "OPENSSH PRIVATE KEY-----\nb3BlbnNzaC1rZXktdjEAAAAA\n(cut)"
@@ -41,6 +42,7 @@ POSITIVE = [
     (f"api_key: {API_KEY}", API_KEY, "credential"),
     (f"client_secret={CLIENT_SECRET}", CLIENT_SECRET, "credential"),
     (f"Authorization: Bearer {JWT}", JWT, "bearer"),
+    (f"Authorization: Bearer {ENCODED_TOKEN}", ENCODED_TOKEN, "bearer"),
     (f"DATABASE_URL: postgres://checkout:{URL_PASSWORD}@orders-db.shop.svc:5432/checkout", URL_PASSWORD, "url-password"),
     ("notify dba-oncall@example.com when done", "dba-oncall@example.com", "email"),
     (PEM_RSA, "MIIEpAIBAAKCAQEA0Z3VS5JJcds3xfn", "private-key"),
@@ -92,6 +94,10 @@ def test_idempotent(text):
 def test_name_is_kept_value_is_replaced():
     assert redact_text(f"password={PASSWORD}") == "password=[REDACTED:credential]"
     assert redact_text(f"AWS_SECRET_ACCESS_KEY={EXAMPLE_SECRET}") == "AWS_SECRET_ACCESS_KEY=[REDACTED:aws-secret]"
+
+
+def test_a_percent_encoded_bearer_token_goes_whole():
+    assert redact_text(f"Authorization: Bearer {ENCODED_TOKEN}") == "Authorization: Bearer [REDACTED:bearer]"
 
 
 def test_value_on_the_next_line_is_not_taken():

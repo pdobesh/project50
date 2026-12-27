@@ -122,7 +122,10 @@ def _recordings_problem(root: Path, results: Path, tasks_dir: Path, full: str, a
         return None, f"{root.name}/manifest.json names another config hash"
     if manifest.get("aa") is not aa:
         return None, f"{root.name}/manifest.json has aa: {manifest.get('aa')!r}"
-    if manifest.get("tools") != "local" and manifest.get("gateway_policy_mode") != "ENFORCE":
+    if manifest.get("tools") != suite.GATEWAY_TOOLS:
+        return None, (f"{root.name} was recorded with the tools {manifest.get('tools')!r}: "
+                      "a full evaluation counts only through the cases gateway")
+    if manifest.get("gateway_policy_mode") != "ENFORCE":
         return None, (f"{root.name} was recorded with the gateway policy mode {manifest.get('gateway_policy_mode')}: "
                       "a live evaluation counts only in ENFORCE")
     every = {p.name for p in tasks.task_dirs(tasks_dir)}
