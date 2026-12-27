@@ -30,9 +30,12 @@ data, a real secret or a public IP address.
 ## Reproduce the numbers
 
 No AWS account is needed. Until the first live evaluation there are no recordings: the replay says
-so, and the gate passes with a warning. Python 3.12:
+so, and the gate passes with a warning. Python 3.12, in a fresh clone:
 
 ```bash
+git clone https://github.com/pdobesh/project50 && cd project50
+python3.12 -m venv .venv
+. .venv/bin/activate               # Windows: .venv\Scripts\activate
 python -m pip install --require-hashes --no-deps -r requirements-ci.txt
 python -m evals.tasks validate     # the tasks: schema, files, leak test
 python tools/replay.py             # replay the recordings of the current config hash, print the scoreboard

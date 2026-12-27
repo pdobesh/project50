@@ -445,7 +445,7 @@ POLICY_MODES = ("ENFORCE", "LOG_ONLY")
 def live(label: str | None = None, config_names: tuple[str, ...] = ("B", "C"), ids: list[str] | None = None,
          split: str | None = None, n: int = graders.TRIALS, resume: bool = False, aa: bool = False,
          profile: str = "rl-triage", endpoint: str | None = None, client_for=None, gateway=None,
-         policy_mode: str | None = None,
+         policy_mode: str | None = None, local_tools: bool = False,
          tasks_dir: Path = TASKS_DIR, recordings: Path = RECORDINGS, results: Path = RESULTS,
          max_cost_usd: Decimal = EVAL_MAX_COST_USD, max_tokens: int = EVAL_MAX_TOTAL_TOKENS, log=print) -> Path | None:
     """One live evaluation. Returns the results file, or None when the cost cap stopped it."""
@@ -464,6 +464,9 @@ def live(label: str | None = None, config_names: tuple[str, ...] = ("B", "C"), i
                or set(config_names) != set(AGENT_MODES) or n != graders.TRIALS)
     if not partial and policy_mode == "LOG_ONLY":
         raise SystemExit("a full run counts only in ENFORCE: LOG_ONLY is for a part of the work (--tasks, --split, ...)")
+    if local_tools and not partial:
+        # The gate would take such a run, but it never met the gateway or the policy engine.
+        raise SystemExit("--tools local is for a part of the work (--tasks, --split, ...): a full run goes through the cases gateway")
     root = recordings_root(recordings, aa, full, partial)
     if root.exists() and not resume:
         raise SystemExit(f"{root.name} exists: pass --resume to continue it, or move it away")
@@ -473,7 +476,7 @@ def live(label: str | None = None, config_names: tuple[str, ...] = ("B", "C"), i
     prices = pricing.load()
     if (prices["model_id"], prices["region"]) != (bedrock.MODEL_ID, bedrock.REGION):
         raise SystemExit("pricing.json is for another model or region: run python -m agent.pricing")
-    connect = gateway is None and client_for is None
+    connect = not local_tools and gateway is None and client_for is None
     if connect and policy_mode not in POLICY_MODES:
         raise SystemExit("name the mode of the policy engine on the cases gateway: --policy-mode ENFORCE or LOG_ONLY "
                          "(aws bedrock-agentcore-control get-gateway shows it)")
@@ -683,10 +686,15 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--max-cost-usd", type=Decimal, help=f"--resume: raise the cost cap (default {EVAL_MAX_COST_USD})")
     parser.add_argument("--max-tokens", type=int, help=f"--resume: raise the token cap (default {EVAL_MAX_TOTAL_TOKENS})")
     parser.add_argument("--profile", default="rl-triage")
+    parser.add_argument("--tools", choices=("gateway", "local"), default="gateway",
+                        help="--live: local serves the tools from evals/tasks/, for a part of the work only")
     parser.add_argument("--endpoint", help="cases gateway URL for --live (default: RL_CASES_GATEWAY_URL)")
     parser.add_argument("--policy-mode", choices=POLICY_MODES,
                         help="--live: mode of the policy engine on the cases gateway; only ENFORCE counts in the gate")
     args = parser.parse_args(argv)
+    local = args.tools == "local"
+    if local and (not args.live or args.endpoint or args.policy_mode):
+        parser.error("--tools local goes with --live, without --endpoint and --policy-mode")
     caps = {"max_cost_usd": args.max_cost_usd, "max_tokens": args.max_tokens}
     caps = {key: value for key, value in caps.items() if value is not None}
     if caps and not (args.live and args.resume):
@@ -696,8 +704,8 @@ def main(argv: list[str] | None = None) -> int:
             import os
 
             path = live(args.label, tuple(args.configs), args.tasks, args.split, args.trials, args.resume, args.aa,
-                        args.profile, args.endpoint or os.environ.get("RL_CASES_GATEWAY_URL"),
-                        policy_mode=args.policy_mode, **caps)
+                        args.profile, None if local else args.endpoint or os.environ.get("RL_CASES_GATEWAY_URL"),
+                        policy_mode=args.policy_mode, local_tools=local, **caps)
             if path is None:
                 return 1
         else:
