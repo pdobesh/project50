@@ -53,7 +53,7 @@ def use_client(
     opened: list[tuple[str, str]] = []
 
     @asynccontextmanager
-    async def fake_connect(endpoint: str, profile: str, refused: list[int] | None = None):
+    async def fake_connect(endpoint: str, profile: str | None, refused: list[int] | None = None, kind: str = "cases"):
         opened.append((endpoint, profile))
         if refused is not None:
             refused.extend(statuses)
@@ -120,10 +120,11 @@ def test_the_expected_tools_are_the_schema_file_under_the_target_prefix():
     assert mcp_client.expected_tools() == ["cases___get_evidence", "cases___get_runbook"]
 
 
-def test_the_gateway_s_own_tools_pass_with_or_without_the_brief_8_proposal_tool():
-    own = mcp_client.expected_tools()
-    assert mcp_client.tool_list_problem(own) is None
-    assert mcp_client.tool_list_problem(own + ["proposal___submit_proposal"]) is None
+@pytest.mark.parametrize("target", ["cases", "live"])
+def test_the_gateway_s_own_tools_pass_with_or_without_the_brief_8_proposal_tool(target):
+    own = mcp_client.expected_tools(target=target)
+    assert mcp_client.tool_list_problem(own, target) is None
+    assert mcp_client.tool_list_problem(own + ["proposal___submit_proposal"], target) is None
 
 
 @pytest.mark.parametrize(
@@ -137,6 +138,7 @@ def test_the_gateway_s_own_tools_pass_with_or_without_the_brief_8_proposal_tool(
         ["cases___get_evidence", "cases___get_runbook", "submit_proposal"],
         ["cases___get_evidence", "cases___get_runbook", "live___submit_proposal"],
         ["cases___get_evidence", "cases___get_runbook", "proposal___submit_proposal", "proposal___submit_proposal"],
+        ["live___get_evidence", "live___get_runbook"],
     ],
 )
 def test_any_other_tool_list_is_a_problem(names):
@@ -342,6 +344,44 @@ def test_mask_leaves_longer_digit_runs_and_hashes_alone(text):
     assert mcp_client.mask(text) == text
 
 
+@pytest.mark.parametrize(
+    "text, expected",
+    [
+        ("instance i-0aaa1111bbbb2222c status Success", "instance <instance-id> status Success"),
+        ("`i-0aaa1111`, i-0bbb2222.", "`<instance-id>`, <instance-id>."),
+        ("assumed-role/lab-node/i-0aaa1111bbbb2222c is not authorized", "assumed-role/lab-node/<instance-id> is not authorized"),
+        ("profile node_disk on ip-10-0-1-23", "profile node_disk on <host-name>"),
+        ("on ip-10-0-1-23.eu-north-1.compute.internal.", "on <host-name>.eu-north-1.compute.internal."),
+        ("ip-172-31-255-4 kernel: Out of memory", "<host-name> kernel: Out of memory"),
+        ("/var/lib/kubelet/pods/11111111-2222-3333-4444-555555555555/volumes", "/var/lib/kubelet/pods/<request-id>/volumes"),
+    ],
+)
+def test_mask_hides_what_names_a_node(text, expected):
+    assert mcp_client.mask(text) == expected
+    assert mcp_client.mask(expected) == expected
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        evidence_id(RUNBOOK),
+        "f1292376d5c3bbbc783717d99685ec75fb00038f",  # a git SHA
+        "20261223T140557Z-NodeFilesystemAlmostFull",  # a run ID
+        "rl-triage-20261222T152519Z-info-b8959e59290a41899ecc6383709ce656",  # a session ID
+        "2026.12.23-6",  # a release
+        "amazon.nova-lite-v1:0",
+        "6.8.0-1018-aws",  # a kernel version
+        "project43-node",
+        "ami-0aaa1111bbbb2222c",
+        "i-0aaa1111b",  # neither 8 nor 17 digits
+        "zip-1-2-3-4",
+        "ip-10-0-1",
+    ],
+)
+def test_mask_leaves_what_a_record_is_used_for_alone(text):
+    assert mcp_client.mask(text) == text
+
+
 def test_save_writes_one_masked_file_per_kind_and_date(tmp_path):
     report = {"check": "A6 smoke test: x", "date": "2026-12-15", "passed": True}
     path = mcp_client.save(report, tmp_path)
@@ -381,3 +421,8 @@ def test_a_lost_connection_is_recognised_inside_groups_and_causes():
     for error in (ReadTimeout(), ConnectionResetError(), wrapped, ExceptionGroup("g", [ValueError(), TimeoutError()])):
         assert mcp_client.dropped(error)
     assert not mcp_client.dropped(ValueError("x"))
+
+
+def test_mask_hides_an_ip_address_at_the_end_of_a_sentence():
+    assert "54.1.2.3" not in mcp_client.mask("answered from 54.1.2.3.")
+    assert "10.0.0.1" not in mcp_client.mask("node 10.0.0.1/24, then")

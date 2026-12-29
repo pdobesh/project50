@@ -11,6 +11,7 @@ import subprocess
 import pytest
 
 from tools import release_agent
+from tools.release_json import validate_committed
 from tools.tests.test_release_agent import FULL, NEW, ROOT, SHORT, Release
 
 ZIP = b"a zip"
@@ -58,6 +59,13 @@ def test_package_writes_what_check_accepts(tree):
     assert b"\r" not in tree.release.read_bytes() + tree.changelog.read_bytes()
     assert tree.check(release=True, at_base=NEW) == []
     assert "already has a row" in package(tree)[0][0]
+
+
+def test_what_package_writes_is_what_release_pr_commits(tree):
+    """tools/release_json.py (47's release path) accepts the file, also after the promotion."""
+    release = package(tree)[1]
+    assert validate_committed(release) == []
+    assert validate_committed({**release, "runtime_version": "4"}) == []
 
 
 def test_a_dry_run_and_a_refusal_write_nothing(tree):

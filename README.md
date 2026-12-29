@@ -27,6 +27,14 @@ No live evaluation of the current configuration yet.
 The evidence of every task is synthetic or comes from drills on a lab node; no task holds customer
 data, a real secret or a public IP address.
 
+<!-- cost_report:start (written by tools/cost_report.py, do not edit by hand) -->
+
+## Agent, live
+
+Not written yet: `python tools/cost_report.py --readme` writes this part from the run records.
+
+<!-- cost_report:end -->
+
 ## Reproduce the numbers
 
 No AWS account is needed. Until the first live evaluation there are no recordings: the replay says

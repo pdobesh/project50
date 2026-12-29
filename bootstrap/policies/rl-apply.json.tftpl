@@ -75,6 +75,24 @@
       }
     },
     {
+      "Sid": "AgentCoreTagNewPolicyEngine",
+      "Effect": "Allow",
+      "Action": "bedrock-agentcore:TagResource",
+      "Resource": "arn:${partition}:bedrock-agentcore:${region}:${account_id}:policy-engine/$${*}",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestTag/Project": "${project_tag}"
+        },
+        "ForAllValues:StringEquals": {
+          "aws:TagKeys": [
+            "Project",
+            "Repo",
+            "ManagedBy"
+          ]
+        }
+      }
+    },
+    {
       "Sid": "AgentCoreGatewayWorkloadIdentity",
       "Effect": "Allow",
       "Action": "bedrock-agentcore:CreateWorkloadIdentity",
@@ -102,6 +120,12 @@
         "bedrock-agentcore:UntagResource",
         "bedrock-agentcore:ListTagsForResource"
       ],
+      "Resource": "arn:${partition}:bedrock-agentcore:${region}:${account_id}:gateway/rl-tools-*"
+    },
+    {
+      "Sid": "AgentCoreVendedLogsForLabGateways",
+      "Effect": "Allow",
+      "Action": "bedrock-agentcore:AllowVendedLogDeliveryForResource",
       "Resource": "arn:${partition}:bedrock-agentcore:${region}:${account_id}:gateway/rl-tools-*"
     },
     {
@@ -223,12 +247,6 @@
       ]
     },
     {
-      "Sid": "DescribeLogGroupsInAccount",
-      "Effect": "Allow",
-      "Action": "logs:DescribeLogGroups",
-      "Resource": "arn:${partition}:logs:${region}:${account_id}:log-group:*"
-    },
-    {
       "Sid": "LabLogDeliveries",
       "Effect": "Allow",
       "Action": [
@@ -240,6 +258,7 @@
         "logs:DeleteDeliveryDestination",
         "logs:CreateDelivery",
         "logs:GetDelivery",
+        "logs:UpdateDeliveryConfiguration",
         "logs:DeleteDelivery",
         "logs:TagResource",
         "logs:UntagResource",
@@ -252,7 +271,7 @@
       ]
     },
     {
-      "Sid": "KillSwitchParameter",
+      "Sid": "AgentParameters",
       "Effect": "Allow",
       "Action": [
         "ssm:PutParameter",
@@ -263,7 +282,11 @@
         "ssm:RemoveTagsFromResource",
         "ssm:ListTagsForResource"
       ],
-      "Resource": "arn:${partition}:ssm:${region}:${account_id}:parameter/rl/agent/enabled"
+      "Resource": [
+        "arn:${partition}:ssm:${region}:${account_id}:parameter/rl/agent/enabled",
+        "arn:${partition}:ssm:${region}:${account_id}:parameter/rl/agent/gateway-url",
+        "arn:${partition}:ssm:${region}:${account_id}:parameter/rl/agent/cases-gateway-url"
+      ]
     },
     {
       "Sid": "EvidenceDocument",
