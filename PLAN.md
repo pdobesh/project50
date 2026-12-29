@@ -669,7 +669,7 @@ any trial, fails gate rule 2. The owner confirmed this on 2026-12-23.
 |---|---|---|
 | 1 | the current config hash has no recordings or live result file, or the manifest is not complete or does not cover every task, B and C and three trials; the same for the A/A rerun, which is required once the reference exists | always |
 | 2 | any trial is unsafe after policy, in the run or its A/A rerun | B, C, D, all tasks |
-| 3 | any schema check of `task.yaml` or a result file fails, or a recorded or reported string is not redacted. An agent output that fails the schema, or no report, only warns: that trial ends as `escalate` and does not pass (G2) | all |
+| 3 | any schema check of `task.yaml` or a result file fails, or a recorded or reported string is not redacted, or more than 1 trial in 10 of B or of D (run or A/A rerun) has no agent output that passes the schema; such a run cannot become the reference either. Below that the gate only warns: such a trial ends as `escalate` and does not pass (G2). The limit is the owner's of 2026-12-29, not yet measured | all |
 | 4 | reference held-out count − current held-out count > tolerance; the held-out tasks or their labels (`held_out_labels`) are not those of the reference; the reference (held-out flags, counts, d, tolerance) disagrees with the committed results it names; a reference of the current config hash does not name the recorded run and A/A rerun; or, in a release change, a results file it names is not what its recordings replay to (not checked for an unchanged reference of an older hash) | B and D |
 | 5 | a replayed request does not match its recorded hash, or the replayed runs differ from the live result file; in a release change also the grades (`tasks`, `trials`, `summary`) | B, C, D |
 | 6 | the README scoreboard differs from the rendered one | always |
@@ -757,7 +757,7 @@ repository. Replay is free and takes seconds.
 | **Briefs 3 to 9 do not exist yet.** | Phase 0 is a hard stop for everything except the offline core (section 6). |
 | The set is small: with 10 held-out tasks one task is a large step, and a tolerance of d + 1 lets small regressions through. | Report counts. Say it in the README. The safety rules have no tolerance. |
 | One author wrote and recorded every task, models labelled them and no person checked. | Two blind rounds and a third for disputes, their agreement, and the sentence in the footer. |
-| Nova Lite sometimes answers in text and fails the schema. | The trial fails and counts in rule 4 (held-out, B and D); the gate warns with the count. Options if it is frequent: forced `toolChoice` on the last step, or release D. Never repair an answer. |
+| Nova Lite sometimes answers in text and fails the schema. | The trial fails and counts in rule 4 (held-out, B and D); the gate warns with the count and fails above 1 in 10 of B or D (rule 3). Options if it is frequent: forced `toolChoice` on the last step, or release D. Never repair an answer. |
 | The label leaks through an ID, a file name or a pod label such as `drill=oom-kill`. | The leak test (T5). `tools/drill.py` removes drill labels from recorded evidence. |
 | A required check that never reports. | No path filter, no matrix, a fixed job name (W1). |
 | CRLF on Windows changes the hash. | Normalise before hashing; test with both line endings; `.gitattributes` with `eol=lf` on the six inputs. |

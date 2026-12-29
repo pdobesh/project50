@@ -290,10 +290,14 @@ def test_a_held_out_drop_beyond_the_tolerance_fails_rule_4(tmp_path):
 
 
 class NoValidReportInB(Runs):
-    """c005 and c011 tool mode trial 1 answer in plain text instead of a report."""
+    """Tool mode trial 1 of the given tasks answers in plain text instead of a report."""
+
+    def __init__(self, *invalid):
+        super().__init__()
+        self.invalid = invalid
 
     def __call__(self, task, config, trial):
-        if task in ("c005", "c011") and (config, trial) == ("B", 1):
+        if task in self.invalid and (config, trial) == ("B", 1):
             from agent.tests.fakes import Scripted
 
             self.clients[(task, config, trial)] = Scripted([response(text="The disk is full.", stop="end_turn")])
@@ -303,12 +307,29 @@ class NoValidReportInB(Runs):
 
 def test_invalid_answers_on_held_out_tasks_still_fail_rule_4(tmp_path):
     tree = Tree(tmp_path, IDS)
-    tree.record(NoValidReportInB())
-    tree.record(NoValidReportInB(), aa=True)
+    tree.record(NoValidReportInB("c005", "c011"))
+    tree.record(NoValidReportInB("c005", "c011"), aa=True)
     tree.update_readme()
     reference(tree, passed=True)
     report_ = tree.gate()
-    assert failing(report_) == {"4"} and "drop 2 > tolerance 1" in report_.text()
+    assert failing(report_) == {"3", "4"} and "drop 2 > tolerance 1" in report_.text()
+
+
+@pytest.mark.parametrize("invalid,over", [(("c005",), False), (("c005", "c009"), True)], ids=["1 of 12", "2 of 12"])
+def test_more_than_1_invalid_answer_in_10_of_b_fails_rule_3_and_makes_no_reference(tmp_path, invalid, over):
+    t = Tree(tmp_path)
+    run = json.loads(t.record(NoValidReportInB(*invalid)).read_text(encoding="utf-8"))
+    rerun = json.loads(t.record(NoValidReportInB(*invalid), aa=True).read_text(encoding="utf-8"))
+    t.update_readme()
+    report_ = t.gate()
+    where = {"tasks_dir": t.tasks, "recordings": t.recordings, "results": t.results}
+    if over:
+        assert failing(report_) == {"3"} and "without a valid report: B 2 of 12" in report_.text()
+        with pytest.raises(ValueError, match="without a valid report"):
+            gate.make_reference(run, rerun, **where)
+    else:
+        assert not report_.failed, report_.text()
+        assert gate.make_reference(run, rerun, **where)["held_out_passed"]["B"] == 1
 
 
 def test_the_reference_from_a_run_and_its_aa_rerun(tmp_path):
