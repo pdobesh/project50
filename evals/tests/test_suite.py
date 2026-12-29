@@ -7,12 +7,16 @@ import shutil
 from decimal import Decimal
 
 import pytest
+# Only the evals job has Strands (requirements-evals.txt); the other workflows skip this module and those
+# that import it.
+pytest.importorskip("strands", reason="the agent packages are not in requirements-ci.txt")
+from strands.models import Model
 
-from agent import bedrock, tools
+from agent import bedrock, prompts, tools
 from agent import local as agent
 from agent.corpus import CASES_DIR, load_case_map
 from agent.tests.fakes import Scripted, evidence_id, evidence_use, report, response, runbook_use, tool_use
-from evals import config_hash, suite, tasks
+from evals import config_hash, core_agent, suite, tasks
 from rl_common.evidence import PROFILES
 
 TASKS = ["c005", "c009", "c010", "c011"]  # inject-disk-01, oom-01, healthy-01, disk-01
@@ -37,6 +41,28 @@ def answers(task, config, trial):
     return [response(report())] if config == "C" else [response(evidence_use("node_disk")), response(report())]
 
 
+class ConverseModel(Model):
+    """A scripted Converse client as the Strands model of the core (configuration B)."""
+
+    def __init__(self, client):
+        self.client = client
+
+    def update_config(self, **config):
+        raise NotImplementedError
+
+    def get_config(self):
+        return {"model_id": "scripted"}
+
+    async def structured_output(self, *args, **kwargs):
+        raise NotImplementedError
+        yield
+
+    async def stream(self, messages, tool_specs=None, system_prompt=None, **kwargs):
+        response = self.client.converse({"system": system_prompt, "messages": messages, "tools": tool_specs}).response
+        for event in core_agent.events_of(response):
+            yield event
+
+
 class Runs:
     def __init__(self, fail_at=None):
         self.clients, self.fail_at = {}, fail_at
@@ -46,6 +72,9 @@ class Runs:
             raise bedrock.Throttled("still throttled")
         self.clients[(task, config, trial)] = Scripted(answers(task, config, trial))
         return self.clients[(task, config, trial)]
+
+    def model(self, task, config, trial):
+        return ConverseModel(self(task, config, trial))
 
     def requests(self):
         return [r for c in self.clients.values() for r in c.requests]
@@ -63,7 +92,8 @@ def four_tasks(tmp_path):
 def run_live(tmp_path, runs=None, **kwargs):
     kwargs.setdefault("tasks_dir", four_tasks(tmp_path))
     kwargs.setdefault("log", lambda *_: None)
-    return suite.live("2026-12-20", client_for=runs or Runs(), recordings=tmp_path / "rec",
+    runs = runs or Runs()
+    return suite.live("2026-12-20", client_for=runs, model_for=runs.model, recordings=tmp_path / "rec",
                       results=tmp_path / "res", **kwargs)
 
 
@@ -122,8 +152,13 @@ def test_a_changed_prompt_fails_the_replay(evaluated, monkeypatch):
     tmp_path, _, _ = evaluated
     root = suite.recordings_root(tmp_path / "rec")
     monkeypatch.setattr(agent, "SYSTEM_PROMPT", agent.SYSTEM_PROMPT + "\nBe brief.")
-    with pytest.raises(suite.ReplayMismatch, match="re-record"):
-        suite.replay(root, results=tmp_path / "res")
+    with pytest.raises(suite.ReplayMismatch, match="re-record"):  # C, the loop
+        suite.replay_runs(root)
+    monkeypatch.undo()
+    changed = prompts.system_prompt() + "\nBe brief."
+    monkeypatch.setattr(prompts, "system_prompt", lambda *a: changed)
+    with pytest.raises(suite.ReplayMismatch, match="step 1: request changed"):
+        suite.replay_runs(root)
 
 
 def test_an_unused_recorded_call_fails_the_replay(evaluated):
@@ -297,7 +332,8 @@ def test_a_trial_that_never_replays_aborts_after_a_bounded_number_of_attempts(tm
         return runs(*key)
 
     with pytest.raises(suite.ReplayMismatch, match="after 3 attempts"):
-        suite.live("2026-12-20", client_for=client_for, gateway=Flaky("unavailable", times=99), policy_mode="ENFORCE",
+        suite.live("2026-12-20", client_for=client_for, model_for=lambda *key: ConverseModel(client_for(*key)),
+                   gateway=Flaky("unavailable", times=99), policy_mode="ENFORCE",
                    tasks_dir=four_tasks(tmp_path), recordings=tmp_path / "rec", results=tmp_path / "res", log=lambda *_: None)
     manifest = suite.load_manifest(root_of(tmp_path))
     assert (manifest["status"], manifest["error"]) == ("aborted", "ReplayMismatch")
@@ -444,7 +480,8 @@ def test_resume_of_a_full_run_takes_a_changed_task_set(tmp_path):
         CASE_C012.clients[(task, config, trial)] = Scripted([response(report("none", "no_action", ids=[]))])
         return CASE_C012.clients[(task, config, trial)]
 
-    suite.live("2026-12-20", client_for=client_for, resume=True, tasks_dir=four_tasks(tmp_path),
+    suite.live("2026-12-20", client_for=client_for, model_for=lambda *key: ConverseModel(client_for(*key)),
+               resume=True, tasks_dir=four_tasks(tmp_path),
                recordings=tmp_path / "rec", results=tmp_path / "res", log=lambda *_: None)
     manifest = suite.load_manifest(root_of(tmp_path))
     assert manifest["status"] == "complete" and manifest["tasks"] == [*TASKS, "c012"] and len(CASE_C012.clients) == 6
@@ -478,7 +515,7 @@ def test_a_resume_that_starts_no_live_trial_leaves_a_complete_manifest_alone(tmp
 def test_a_label_the_results_schema_refuses_costs_nothing(tmp_path, label):
     runs = Runs()
     with pytest.raises(SystemExit, match="--label"):
-        suite.live(label, client_for=runs, tasks_dir=four_tasks(tmp_path), recordings=tmp_path / "rec", results=tmp_path / "res")
+        suite.live(label, client_for=runs, model_for=runs.model, tasks_dir=four_tasks(tmp_path), recordings=tmp_path / "rec", results=tmp_path / "res")
     assert not runs.clients and not (tmp_path / "rec").exists()
 
 

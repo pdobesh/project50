@@ -7,7 +7,7 @@
 
 The network is forbidden before anything else is imported (evals/offline.py), so a replay that tried to
 reach AWS fails instead of reaching it. This code never imports boto3; a library may. The replay serves each recorded model answer only when the
-request rebuilt by the current code has the recorded SHA-256 (agent.bedrock.ReplayClient).
+request rebuilt by the current code has the recorded SHA-256 (evals.core_agent, agent.bedrock.ReplayClient).
 """
 
 from __future__ import annotations

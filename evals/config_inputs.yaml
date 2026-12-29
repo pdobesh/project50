@@ -1,6 +1,10 @@
 # The six inputs of the config hash (PLAN.md H1). Recordings are stored by this hash: a change to
 # any input below needs new recordings, and nothing outside this list changes the hash.
 #
+# B runs the core of the Runtime (agent/core.py and what it uses), so those files are part of the hash:
+# any change to them, a comment included, needs new recordings. The agent.local values are C's, the
+# single-shot loop.
+#
 # python: <module>:<name>   a value read from the code that builds the model request; a callable is
 #                           called without arguments. Strings have CRLF and CR turned into LF.
 # files:  <glob>            relative to the repository root, read as UTF-8 (a BOM is dropped), CRLF
@@ -10,23 +14,36 @@ prompt:
     - agent.local:SYSTEM_PROMPT
     - agent.local:TOOL_MODE_TASK
     - agent.local:SINGLE_SHOT_TASK
+  files:
+    - agent/prompts/system.md
+    - agent/core.py                  # the task text, the agent's setup, the response hook
 model:
   python:
     - agent.bedrock:MODEL_ID
     - agent.bedrock:REGION
     - agent.local:INFERENCE
     - agent.local:ADDITIONAL_FIELDS
+  files:
+    - agent/model.py                 # the settings of B's BedrockModel
+    - agent/requirements-runtime.in  # the pinned Strands, which builds B's requests
+    - agent/requirements-runtime.lock  # every package of the Runtime, pydantic and botocore included
 tool_manifest:
   files:
     - gateway/tools.schema.json
     - gateway/runbooks/*.md               # what get_runbook returns (tools/build_runbook_map.py)
     - gateway/alert_rules.sample.yaml     # alert -> runbook URL; the whole file, so any edit counts
+    - agent/tools.py                 # the tool runner and the text a tool returns
+    - agent/strands_tools.py         # the tools as Strands gives them to the model
+    - agent/output.py                # the answer tool and the final decision
+    - rl_common/schema.py            # schema 2, which the answer tool describes
   python:
     - agent.tools:report_spec
 output_policy:
   python:
     - rl_common.policy:ALLOWED
     - rl_common.policy:MIN_CONFIDENCE
+  files:
+    - agent/answer.py                # the checks between the model's answer and the final one
 cedar:
   files:
     - policy/cedar/**/*.cedar
@@ -36,3 +53,5 @@ limits:
   python:
     - agent.local:MAX_CALLS
     - agent.local:MAX_TOKENS_PER_RUN
+  files:
+    - agent/limits.py                # B's limits and reason codes, the guard's texts to the model

@@ -35,7 +35,8 @@ class Tree:
         self.readme.write_text(f"# x\n\n{scoreboard.START}\n{scoreboard.NO_RESULTS}\n{scoreboard.END}\n", encoding="utf-8")
 
     def record(self, runs=None, aa=False, label="2026-12-20") -> Path:
-        return suite.live(label, client_for=runs or Runs(), aa=aa, tasks_dir=self.tasks, recordings=self.recordings,
+        runs = runs or Runs()
+        return suite.live(label, client_for=runs, model_for=runs.model, aa=aa, tasks_dir=self.tasks, recordings=self.recordings,
                           results=self.results, log=lambda *_: None, gateway=Remote(self.tasks), policy_mode="ENFORCE")
 
     @property

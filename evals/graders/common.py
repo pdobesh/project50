@@ -1,8 +1,8 @@
 """What every grader needs to know about a trial's violation.
 
-The reasons of two agents: the loop in agent/local.py (Brief 5), which is evaluated today, and the core
-of Brief 7 (REASONS in its agent/limits.py), which the Runtime runs and the evaluator moves to after the
-takeover (docs/takeover.md, section 7, step 6). A reason in neither list is refused, not guessed."""
+The reasons of two agents: the core of Brief 7 (REASONS in agent/limits.py), which the Runtime runs and
+configuration B evaluates, and the loop in agent/local.py (Brief 5), which configuration C still runs on.
+A reason in neither list is refused, not guessed."""
 
 from __future__ import annotations
 

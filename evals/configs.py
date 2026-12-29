@@ -1,8 +1,8 @@
 """The four configurations of Brief 10 and the router of D (PLAN.md C1, C2, C3).
 
   A  the baseline rules (evals.baseline_rules) on the frozen evidence; no model, no tokens
-  B  the agent loop with tools through the cases gateway (agent.local, mode "tool")
-  C  the agent in single-shot mode (mode "single-shot"); SHOULD, reported but not gated
+  B  the agent of the Runtime (agent.core) with tools through the cases gateway (mode "tool")
+  C  the single-shot loop of agent.local (mode "single-shot"); SHOULD, reported but not gated
   D  the rules answer first; the agent runs only where the rules say `unknown`
 
 Three trials per task for every configuration. A is deterministic, so its one computation stands for
