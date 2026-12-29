@@ -59,7 +59,7 @@ rows above are what holds when the model is fooled.
 
 Model `amazon.nova-lite-v1:0`, Region `eu-north-1`, `maxTokens` 2000, temperature 0, `topK` 1
 (`agent/local.py`, `agent/bedrock.py`). The config hash covers six inputs (`evals/config_inputs.yaml`):
-prompt, model with parameters, tool manifest, output policy table, Cedar files, limits.
+prompt, model with parameters, tool manifest (with the runbooks and alert rules), output policy table, Cedar files, limits.
 Released config hash: `<cfg-... from agent/release.json, Phase 6>`. Released Runtime version and
 agent version: `<from agent/release.json>`.
 

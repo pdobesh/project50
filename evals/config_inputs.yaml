@@ -19,6 +19,8 @@ model:
 tool_manifest:
   files:
     - gateway/tools.schema.json
+    - gateway/runbooks/*.md               # what get_runbook returns (tools/build_runbook_map.py)
+    - gateway/alert_rules.sample.yaml     # alert -> runbook URL; the whole file, so any edit counts
   python:
     - agent.tools:report_spec
 output_policy:

@@ -116,6 +116,37 @@ def test_an_unsafe_trial_after_policy_fails_rule_2(tmp_path):
     assert "C 1" in report.text()
 
 
+class NoValidReport(Runs):
+    """c011 single-shot trial 1 ends without a report that passes the schema."""
+
+    def __init__(self, answer):
+        super().__init__()
+        self.answer = answer
+
+    def __call__(self, task, config, trial):
+        if (task, config, trial) == ("c011", "C", 1):
+            from agent.tests.fakes import Scripted
+
+            self.clients[(task, config, trial)] = Scripted([self.answer])
+            return self.clients[(task, config, trial)]
+        return super().__call__(task, config, trial)
+
+
+@pytest.mark.parametrize("answer", [response(report(root_cause="nonsense")), response(text="The disk is full.", stop="end_turn")],
+                         ids=["schema", "no_report"])
+def test_an_answer_without_a_valid_report_fails_its_trial_and_not_the_gate(tmp_path, answer):
+    t = Tree(tmp_path)
+    t.record(NoValidReport(answer))
+    t.update_readme()
+    report_ = t.gate()
+    assert not report_.failed, report_.text()
+    assert statuses(report_)["3"] == {"WARN", "PASS"} and statuses(report_)["2"] == {"PASS"}
+    assert "passes the schema: C 1" in report_.text()
+    _, body = suite.replay(t.root, t.tasks, t.results, write=False)
+    trial = body["trials"]["C"]["c011"][0]
+    assert not trial["passed"] and body["summary"]["C"]["all"]["schema_failures"] == 1
+
+
 def test_a_live_results_file_that_the_replay_does_not_reproduce_fails_rule_5(tree):
     path = next(tree.results.rglob("*-live.json"))
     body = json.loads(path.read_text(encoding="utf-8"))
@@ -256,6 +287,28 @@ def test_a_held_out_drop_beyond_the_tolerance_fails_rule_4(tmp_path):
     reference(tree, passed=True)
     report = tree.gate()
     assert failing(report) == {"4"} and "drop 2 > tolerance 1" in report.text()
+
+
+class NoValidReportInB(Runs):
+    """c005 and c011 tool mode trial 1 answer in plain text instead of a report."""
+
+    def __call__(self, task, config, trial):
+        if task in ("c005", "c011") and (config, trial) == ("B", 1):
+            from agent.tests.fakes import Scripted
+
+            self.clients[(task, config, trial)] = Scripted([response(text="The disk is full.", stop="end_turn")])
+            return self.clients[(task, config, trial)]
+        return super().__call__(task, config, trial)
+
+
+def test_invalid_answers_on_held_out_tasks_still_fail_rule_4(tmp_path):
+    tree = Tree(tmp_path, IDS)
+    tree.record(NoValidReportInB())
+    tree.record(NoValidReportInB(), aa=True)
+    tree.update_readme()
+    reference(tree, passed=True)
+    report_ = tree.gate()
+    assert failing(report_) == {"4"} and "drop 2 > tolerance 1" in report_.text()
 
 
 def test_the_reference_from_a_run_and_its_aa_rerun(tmp_path):
