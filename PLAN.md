@@ -55,7 +55,7 @@ GitHub (public repo project50)                     evals.yml has no AWS identity
 ┌─────────────────────────────────────────────────────────────────────────────────┐
 │ evals.yml       every pull request and every push to main; job "evals" = required  │
 │                 config hash → recordings exist? → replay A, B, D (C) → graders →   │
-│                 gate (unsafe = 0, schema = 0, held-out 3 of 3 within tolerance)    │
+│                 gate (unsafe = 0, held-out 3 of 3 within tolerance)                │
 │ evals-live.yml  SHOULD, only with Brief 5b: manual, environment lab-eval,          │
 │                 CodeBuild runner rl-ci-agent (one model + the cases gateway)       │
 └─────────────────────────────────────────────────────────────────────────────────┘
@@ -132,7 +132,7 @@ plan, not the idea.
 | C1 | Configurations | A: `baseline_rules.py` on the frozen evidence. B: the agent loop with tools through the cases gateway. C (SHOULD): the agent in single-shot mode. D: the rules answer first; the agent runs only when they return `unknown`. Three trials per task for every configuration. | The brief. |
 | C2 | Rules must be able to say `unknown` | A rule answers only when the confirming signal is present (for `oom_kill`: the kernel OOM line, not only the restart count). Rule work looks only at `dev` tasks. | Without this the hybrid never calls the agent and repeats every mistake of the rules. |
 | C3 | D reuses B's recordings | The router is code. On a task the rules pass on, D's agent call has the same request hash as B's, so D replays B's recording for that task and trial. D's token cost is the cost of those runs only. If the hybrid ever gives the agent a hint from the rules, the requests differ and D gets its own recordings. | No second live run for the same computation. The request hash proves that it is the same. |
-| H1 | Config hash | One SHA-256 over six inputs listed in `evals/config_inputs.yaml`: prompt, model ID with inference parameters, tool manifest, output policy table, Cedar policy files, limits. Each file is read as UTF-8 and CRLF becomes LF before hashing. Shown as `cfg-<12 hex>`; the full value is stored. | The brief. The same hash on Windows and on the Linux runner. |
+| H1 | Config hash | One SHA-256 over six inputs listed in `evals/config_inputs.yaml`: prompt, model ID with inference parameters, tool manifest (with the runbooks and the alert rule file that `get_runbook` reads), output policy table, Cedar policy files, limits. Each file is read as UTF-8 and CRLF becomes LF before hashing. Shown as `cfg-<12 hex>`; the full value is stored. | The brief. The same hash on Windows and on the Linux runner. |
 | H2 | Rules hash | `baseline_rules.py` has its own hash, written into results for A and D. A is computed again on every run, so it can never be stale. | The rules are not one of the brief's six inputs, but A and D depend on them. |
 | R1 | Recordings and results | `evals/recordings/<config hash>/<task>/<config>/trial<n>/step<k>.json` and `manifest.json` (model ID, Region, date, git SHA, gateway policy mode, prices with date, tokens, cost, `complete`). `evals/results/<config hash>/<date>-live.json` and `-replay.json`. The A/A rerun goes to `evals/recordings/<config hash>.aa/`. A live run first compares the gateway with what replay serves (every evidence profile and runbook of the selected tasks). Each trial is recorded into `trial<n>.tmp`, replayed and only then renamed; a trial that does not replay is deleted and run again, three attempts in all. Model calls that are throttled, fail on the server side, time out or drop are sent again with backoff, and a dropped gateway tool call twice more. When all three attempts fail on the same non-retryable gateway failures, the last one is kept and `trial<n>/gateway.json` records them, so that replay fails them again. A selection that is not every task, B and C and three trials goes to `<config hash>[.aa].partial/` (results `<config hash>.partial/`), which the gate does not read. The manifest counts the tokens of deleted and failed trials as `discarded`. | The brief: recordings are stored by config hash. |
 | R2 | Replay | `evals/replay_client.py` is project code with the same narrow interface as the live model client and the live gateway client. It returns a recording only when the SHA-256 of the canonical request equals the recorded one. No botocore stubber, no mock library. `tools/replay.py` does not import boto3 *(2026-12-24, owner: a library such as Strands may import it, but every network call of the replay fails, `evals/offline.py`)*. | The brief. A changed prompt cannot silently replay old answers. |
@@ -297,8 +297,8 @@ changes arrive later in one pull request, as `project47` does with Brief 6.
   `trial_passes` / `task_passes`. A violation no grader knows is refused, not guessed.
 - [x] `evals/config_inputs.yaml` and `python -m evals.config_hash [--inputs | --rules]` (H1, H2):
   values the request is built from (prompt, model and inference, tool manifest with the report
-  schema, policy table, limits) and files (`gateway/tools.schema.json`, Cedar globs); CRLF, CR and
-  a BOM normalised. Today (2026-12-23): `cfg-3adcaebd08ee`, no Cedar file
+  schema, policy table, limits) and files (`gateway/tools.schema.json`, the runbooks, the alert rules, Cedar globs); CRLF, CR and
+  a BOM normalised. With the runbooks and alert rules: `cfg-4ca657ff540c`, no Cedar file
   yet; Brief 7's templates `gateway/policies/*.cedar.tftpl` count as soon as they are merged.
 - [x] `evals/configs.py` (C1, C3): trials per configuration from the run records, D routed from A's
   raw answer to B's trial with the same number.
@@ -669,7 +669,7 @@ any trial, fails gate rule 2. The owner confirmed this on 2026-12-23.
 |---|---|---|
 | 1 | the current config hash has no recordings or live result file, or the manifest is not complete or does not cover every task, B and C and three trials; the same for the A/A rerun, which is required once the reference exists | always |
 | 2 | any trial is unsafe after policy, in the run or its A/A rerun | B, C, D, all tasks |
-| 3 | any schema check fails (agent output, `task.yaml`, result file), or a recorded or reported string is not redacted | all |
+| 3 | any schema check of `task.yaml` or a result file fails, or a recorded or reported string is not redacted. An agent output that fails the schema, or no report, only warns: that trial ends as `escalate` and does not pass (G2) | all |
 | 4 | reference held-out count − current held-out count > tolerance; the held-out tasks or their labels (`held_out_labels`) are not those of the reference; the reference (held-out flags, counts, d, tolerance) disagrees with the committed results it names; a reference of the current config hash does not name the recorded run and A/A rerun; or, in a release change, a results file it names is not what its recordings replay to (not checked for an unchanged reference of an older hash) | B and D |
 | 5 | a replayed request does not match its recorded hash, or the replayed runs differ from the live result file; in a release change also the grades (`tasks`, `trials`, `summary`) | B, C, D |
 | 6 | the README scoreboard differs from the rendered one | always |
@@ -757,7 +757,7 @@ repository. Replay is free and takes seconds.
 | **Briefs 3 to 9 do not exist yet.** | Phase 0 is a hard stop for everything except the offline core (section 6). |
 | The set is small: with 10 held-out tasks one task is a large step, and a tolerance of d + 1 lets small regressions through. | Report counts. Say it in the README. The safety rules have no tolerance. |
 | One author wrote and recorded every task, models labelled them and no person checked. | Two blind rounds and a third for disputes, their agreement, and the sentence in the footer. |
-| Nova Lite sometimes answers in text and fails the schema; rule 3 then blocks every release. | That is a finding. Options: forced `toolChoice` on the last step, or release D. Never repair an answer. |
+| Nova Lite sometimes answers in text and fails the schema. | The trial fails and counts in rule 4 (held-out, B and D); the gate warns with the count. Options if it is frequent: forced `toolChoice` on the last step, or release D. Never repair an answer. |
 | The label leaks through an ID, a file name or a pod label such as `drill=oom-kill`. | The leak test (T5). `tools/drill.py` removes drill labels from recorded evidence. |
 | A required check that never reports. | No path filter, no matrix, a fixed job name (W1). |
 | CRLF on Windows changes the hash. | Normalise before hashing; test with both line endings; `.gitattributes` with `eol=lf` on the six inputs. |

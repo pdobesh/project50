@@ -15,7 +15,8 @@ from evals import configs
 def _tree(tmp_path: Path, eol: str) -> Path:
     """A repository root with the file inputs, written with the given line ending."""
     root = tmp_path / eol.encode().hex()
-    for rel in ("gateway/tools.schema.json",):
+    runbooks = sorted(p.relative_to(ch.ROOT).as_posix() for p in (ch.ROOT / "gateway" / "runbooks").glob("*.md"))
+    for rel in ("gateway/tools.schema.json", "gateway/alert_rules.sample.yaml", *runbooks):
         target = root / rel
         target.parent.mkdir(parents=True, exist_ok=True)
         text = (ch.ROOT / rel).read_text(encoding="utf-8").replace("\r\n", "\n")
@@ -60,6 +61,15 @@ def test_a_crlf_prompt_hashes_like_the_lf_prompt(monkeypatch):
     lf = ch.config_hash()
     monkeypatch.setattr(local, "SYSTEM_PROMPT", local.SYSTEM_PROMPT.replace("\n", "\r\n"))
     assert ch.config_hash() == lf
+
+
+@pytest.mark.parametrize("rel", ["gateway/runbooks/kube-pod-oom-killed.md", "gateway/alert_rules.sample.yaml"])
+def test_what_get_runbook_reads_is_part_of_the_hash(tmp_path, rel):
+    root = _tree(tmp_path, "\n")
+    before = ch.input_hashes(ch.collect(ch.load_inputs(), root))
+    (root / rel).write_text((root / rel).read_text(encoding="utf-8") + "\n# changed\n", encoding="utf-8")
+    after = ch.input_hashes(ch.collect(ch.load_inputs(), root))
+    assert [name for name in ch.INPUT_NAMES if before[name] != after[name]] == ["tool_manifest"]
 
 
 def test_a_cedar_file_is_part_of_the_hash(tmp_path):

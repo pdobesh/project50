@@ -43,12 +43,12 @@ Numbers: files added/modified since the common base, and files 50 changed itself
 |---|---|---|---|
 | prompt | system prompt and two task texts of `agent/local.py` | same, if the 7 D4 lines move by hand into `agent/prompts/system.md` | the same `system.md`, another task text (`agent/core.py` L27) |
 | model | ID, Region, parameters | same | the same values, from `agent/model.py` |
-| tool_manifest | `gateway/tools.schema.json`, `agent.tools:report_spec` | same | the same evidence tools; the answer tool comes from `agent/output.py` |
+| tool_manifest | `gateway/tools.schema.json`, `agent.tools:report_spec`, `gateway/runbooks/*.md`, `gateway/alert_rules.sample.yaml` | same | the same evidence tools; the answer tool comes from `agent/output.py` |
 | output_policy | `rl_common.policy` | same | same |
 | cedar | patterns `*.cedar`: 0 files | 0 files: the templates end in `.cedar.tftpl` | 4 templates in `gateway/policies/`, 2 in `infra-approval/policies/` |
 | limits | 6 calls, 40 000 tokens | same | `agent/limits.py`: the same two, plus 8 tool calls, a loop stop, 2 answer attempts, 90 s |
 
-The hash stays `cfg-3adcaebd08ee` through all three merges. With inputs that name the Runtime's files, five of the six change (all but `output_policy`). (V)
+The hash stays `cfg-3adcaebd08ee` through all three merges. With inputs that name the Runtime's files, five of the six change (all but `output_policy`). (V) Since the runbooks and alert rules are in `tool_manifest`, the hash before the merges is `cfg-4ca657ff540c`; the hashes named in this document are the older ones, and a merge that changes a runbook or the rules changes it too.
 
 **D4 fits 47 only after the merge** (corrected on 2026-12-27): `report_triage` takes its values from `rl_common.schema`, so it follows 50's `rl_common`, but 47's own `ROOT_CAUSES` and `RUNBOOK_STEPS` and its `agent/prompts/system.md` have neither the three causes nor the two new steps (read at `01ae8ad`). The prompt lines have to be moved by hand. **D4 does not fit 48:** `rl_common/runbook.py` L16-26, `infra-approval/ssm/rl-runbook.yaml` L18-20 and `gateway/functions/proposal/tool.json` L39 know only the two old steps. 48 refuses the new ones: safe, but a correct answer cannot be approved. (V) Unchanged at 48 `e66b108`. It matters more now: 47's agent can submit a checked proposal to that workflow (`agent/submit.py`, when the operator sends `"submit": true`).
 
@@ -113,7 +113,7 @@ The list of 2026-12-22 ("not built yet", policy mode, names, `release.auto.tfvar
 ## 7. Procedure
 
 1. **Owner decides** (**all five decided**, (a) on 2026-12-23, (b) to (e) as recommended on 2026-12-24; (b), (c) and (d) are done in `tools/release_agent.py` and `evals/offline.py`): (a) 47's step 17 becomes a handover: 50 is then the only tree that applies `bootstrap/`, `infra/` and `infra-agent/`, the state keys stay, the CI trust moves to 50, teardown follows after 1.0.0 (**accepted 2026-12-23**); (b) rule 7 as option (a) of question 5; (c) `version` is semantic, 47's date becomes `build`; (d) replay may import boto3 but not call it, because Strands needs the import (this changes a rule in CLAUDE.md); (e) 48 keeps refusing the two D4 steps for 1.0.0, because each is a new root command on the node. *Check: answers in PLAN.md, an ADR for AWS access in CI.*
-2. **Prepare 50:** the "in 50 alone" list; the owner adds the missing deny rules (48: 34, 49: 20, 47: 2). *Check: `evals` green, hash still `cfg-3adcaebd08ee` (V).*
+2. **Prepare 50:** the "in 50 alone" list; the owner adds the missing deny rules (48: 34, 49: 20, 47: 2). *Check: `evals` green, hash still `cfg-4ca657ff540c`.*
 3. **Merge 47** with the commands below. In `local.py` take 47's `prompts.system_prompt()` and 50's `entry`; move the 7 D4 lines; add `evals` to the workflow checker. Leave out `agent/release.json` and `agent.auto.tfvars` (rule 7 fails on them, V), `release.yml`, and the jobs `plan` and `apply`. *Check: tests green, only `cedar` changes in the hash, security agent PASS.*
 4. **Merge 48.** Take `bootstrap/` and `check_golden.py` whole; make the step-map test say that the D4 steps are refused. *Check: tests and golden files green; `terraform plan -lock=false` of `bootstrap/` destroys nothing.*
 5. **Merge 49.** Keep 47's `agent_switch.py`; pass `entry`; give the inline SSM document a file or an exception; add the README tables. *Check: the 30 failures are gone; the 90 evidence IDs of the tasks are unchanged (true in the dry run, V).*
