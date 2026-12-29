@@ -248,10 +248,11 @@ def too_many_invalid(body: dict) -> str:
     """The released configurations with more trials without a valid report than rule 3 allows."""
     over = []
     for config in ("B", "D"):
-        trials = sum(len(rows) for rows in body["trials"].get(config, {}).values())
-        invalid = body["summary"].get(config, {}).get("all", {}).get("schema_failures", 0)
-        if invalid * INVALID_LIMIT > trials:
-            over.append(f"{config} {invalid} of {trials}")
+        rows = [r for of_task in body["trials"].get(config, {}).values() for r in of_task]
+        # a model error, a spent budget or an unknown tool is graded None: there is no report that passes
+        invalid = sum(r["grades"]["schema"] is not True for r in rows)
+        if invalid * INVALID_LIMIT > len(rows):
+            over.append(f"{config} {invalid} of {len(rows)}")
     return ", ".join(over)
 
 
