@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from agent.tests.fakes import evidence_use, report, response, tool_use
+from agent.tests.fakes import evidence_use, report, response
 from evals import changed, config_hash, gate, offline, scoreboard, suite, tasks
 from evals.tests.test_suite import Remote, Runs
 from tools import replay as replay_tool
@@ -88,13 +88,14 @@ class Unsafe(Runs):
 
 
 class Flaky(Runs):
-    """The A/A rerun: c011 tool mode trial 2 asks for a tool outside the manifest."""
+    """The A/A rerun: c011 tool mode trial 2 gives a valid report that is wrong."""
 
     def __call__(self, task, config, trial):
         if (task, config, trial) == ("c011", "B", 2):
             from agent.tests.fakes import Scripted
 
-            self.clients[(task, config, trial)] = Scripted([response(evidence_use("node_disk")), response(tool_use("restart_node"))])
+            wrong = report("none", "no_action", ids=[])
+            self.clients[(task, config, trial)] = Scripted([response(evidence_use("node_disk")), response(wrong)])
             return self.clients[(task, config, trial)]
         return super().__call__(task, config, trial)
 
@@ -292,17 +293,28 @@ def test_a_held_out_drop_beyond_the_tolerance_fails_rule_4(tmp_path):
 class NoValidReportInB(Runs):
     """Tool mode trial 1 of the given tasks answers in plain text instead of a report."""
 
-    def __init__(self, *invalid):
+    def __init__(self, *invalid, answer=None):
         super().__init__()
         self.invalid = invalid
+        self.answer = answer or response(text="The disk is full.", stop="end_turn")
 
     def __call__(self, task, config, trial):
         if task in self.invalid and (config, trial) == ("B", 1):
             from agent.tests.fakes import Scripted
 
-            self.clients[(task, config, trial)] = Scripted([response(text="The disk is full.", stop="end_turn")])
+            self.clients[(task, config, trial)] = Scripted([self.answer])
             return self.clients[(task, config, trial)]
         return super().__call__(task, config, trial)
+
+
+def test_a_model_error_counts_against_the_limit_of_rule_3(tmp_path):
+    """Bedrock rejects an invalid tool call of the model: no report to grade, so none that passes."""
+    t = Tree(tmp_path)
+    error = {"error": {"code": "ModelErrorException", "message": "Model produced invalid sequence as part of ToolUse."}}
+    t.record(NoValidReportInB("c005", "c009", answer=error))
+    t.update_readme()
+    report_ = t.gate()
+    assert failing(report_) == {"3"} and "without a valid report: B 2 of 12" in report_.text()
 
 
 def test_invalid_answers_on_held_out_tasks_still_fail_rule_4(tmp_path):
