@@ -19,6 +19,7 @@ Nothing here edits an answer into a valid one.
 
 from __future__ import annotations
 
+import inspect
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -58,6 +59,10 @@ class report_triage(BaseModel):  # noqa: N801 - the class name is the tool name 
     revert_commit: Annotated[str, Field(pattern=schema.COMMIT_PATTERN)] | None
     summary: str = Field(max_length=schema.SUMMARY_MAX_CHARS)
 
+
+# Strands sends the docstring as the tool description. Python 3.13 strips its indentation, 3.12 does not:
+# without this, a recording made on one version does not replay on the other.
+report_triage.__doc__ = inspect.cleandoc(report_triage.__doc__)
 
 OUTPUT_TOOL = report_triage.__name__
 

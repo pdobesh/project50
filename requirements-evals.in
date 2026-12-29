@@ -1,0 +1,11 @@
+# What the evaluation tests and the replay need on top of requirements-ci.txt: configuration B runs
+# the agent core of the Runtime (evals/core_agent.py), which needs Strands, and Strands brings boto3.
+# Only .github/workflows/evals.yml installs this; the other workflows stay without boto3.
+# Every version is the one in agent/requirements-runtime.lock, so CI replays with the Strands,
+# pydantic and botocore of the Runtime. PyYAML comes from requirements-ci.txt (a patch release newer).
+# Compile with uv (requirements-uv.txt):
+#
+#   uv pip compile requirements-evals.in -c agent/requirements-runtime.lock --universal \
+#       --python-version 3.12 --generate-hashes --exclude-newer 2026-12-13T00:00:00Z --no-emit-package pyyaml \
+#       --output-file requirements-evals.txt
+strands-agents==1.69.0

@@ -7,6 +7,9 @@
 --live is the owner's: it calls Bedrock and the cases gateway and costs money (CLAUDE.md). Claude
 runs it only for one test call on one task, or when the owner asks.
 
+B is the agent that runs on the Runtime: agent.core with its limits and reason codes (evals.core_agent).
+C, the single-shot comparison, is the Converse loop of Brief 5 (agent.local): the core has no such mode.
+
 Recordings (R1): evals/recordings/<cfg>/<task>/<mode>/trial<n>/step<k>.json and manifest.json, where
 <cfg> is `cfg-<12 hex>` of the config hash (evals.config_hash) and mode is "tool" (B) or
 "single-shot" (C). A and D have no recordings: A is the rules, computed again on every run, and D is
@@ -25,7 +28,9 @@ The results file has two parts:
 
 Before the first model call a live run compares every evidence profile and the runbook of every
 selected task between the gateway and TaskGateway, which replay uses. Each live trial is recorded into
-trial<n>.tmp, replayed against TaskGateway and only then renamed. A trial that does not replay (for
+trial<n>.tmp, replayed against TaskGateway and only then renamed. A verified trial that cannot be renamed
+stays, marked, and --resume finishes it. A failure of B's model call that LiveClient would retry deletes
+the trial, which is run again after the same pauses. A trial that does not replay (for
 example after a transient gateway error) is deleted and run again, TRIAL_ATTEMPTS times in all. When the
 gateway failed the same way in every attempt (and did not call the failure retryable), the last attempt
 is kept: trial<n>/gateway.json records the failed calls, and replay fails them again. It records
@@ -38,7 +43,8 @@ Cost cap (E2): a live run stops before a live trial when the tokens or the cost 
 cap; the manifest then says complete: false, and the gate rejects it. The tokens of deleted and failed
 trials count too (manifest "discarded"), over all attempts of a run.
 
-Replay needs neither boto3 nor network: ReplayClient and TaskGateway are project code.
+Replay needs no AWS and no network: the replay models and TaskGateway are project code. B imports
+Strands, which imports botocore; our code imports no boto3 for a replay.
 """
 
 from __future__ import annotations
@@ -46,11 +52,14 @@ from __future__ import annotations
 import argparse
 import contextlib
 import json
+import os
 import re
 import shutil
 import subprocess
 import sys
+import threading
 import time
+from dataclasses import asdict
 from datetime import datetime, timezone
 from decimal import Decimal
 from pathlib import Path
@@ -69,6 +78,7 @@ ROOT = Path(__file__).resolve().parents[1]
 RECORDINGS = ROOT / "evals" / "recordings"
 RESULTS = ROOT / "evals" / "results"
 AGENT_MODES = {"B": "tool", "C": "single-shot"}
+CORE_CONFIG = "B"  # the core of the Runtime (evals.core_agent); the other runs on the loop of agent.local
 RESULT_SCHEMA_VERSION = 1
 RESULT_SCHEMA = ROOT / "evals" / "result.schema.json"
 GATEWAY_FAILURES = "gateway.json"  # in a trial directory, next to step<k>.json
@@ -78,6 +88,8 @@ RUN_FIELDS = ("final", "violation", "detail", "raw_proposal", "unknown_tool_requ
               "input_tokens", "output_tokens", "latency_ms")
 TRIAL_ATTEMPTS = 3  # a trial that does not replay, or a gateway answer that may be transient
 RETRY_WAIT_S = (2, 8)  # before the second and the third attempt
+RENAME_WAIT_S = (0.2, 0.5, 1, 2, 4, 8)  # Windows refuses to rename a directory a scanner holds open
+VERIFIED = "verified"  # in trial<n>.tmp: the trial replayed, only its rename is left
 
 
 class ReplayMismatch(Exception):
@@ -102,21 +114,39 @@ class TaskGateway(tools.LocalGateway):
         self._runbooks = None
 
 
+def _same_call(tool: str, arguments: dict) -> str:
+    return json.dumps([tool, arguments], sort_keys=True, default=str)
+
+
+class _Calls:
+    """Numbers each call among the equal calls before it (same tool, same arguments). The core runs the
+    tool calls of one turn in parallel, so their order overall may differ between a run and its replay."""
+
+    def __init__(self):
+        self._seen: dict[str, int] = {}
+        self._lock = threading.Lock()
+
+    def next(self, tool: str, arguments: dict) -> int:
+        with self._lock:
+            key = _same_call(tool, arguments)
+            self._seen[key] = self._seen.get(key, -1) + 1
+            return self._seen[key]
+
+
 class _WatchedGateway:
     """The gateway of one live trial. It notes every answer that replay would not give by itself: a
     GatewayError, a body that is neither a result nor an expected error, and an expected error that
     TaskGateway does not answer. A result that merely differs is not noted: it must fail the replay."""
 
     def __init__(self, gateway, checker):
-        self.gateway, self.checker, self.calls, self.failures = gateway, checker, 0, []
+        self.gateway, self.checker, self.calls, self.failures = gateway, checker, _Calls(), []
 
     @property
     def endpoint(self) -> str:
         return self.gateway.endpoint
 
     def call(self, tool: str, arguments: dict) -> dict:
-        failure = {"call": self.calls, "tool": tool, "arguments": arguments}
-        self.calls += 1
+        failure = {"call": self.calls.next(tool, arguments), "tool": tool, "arguments": arguments}
         try:
             body = self.gateway.call(tool, arguments)
         except tools.GatewayError as exc:
@@ -137,7 +167,7 @@ class _WatchedGateway:
         return body
 
     def signature(self) -> str:
-        return json.dumps(self.failures, sort_keys=True)
+        return json.dumps(sorted(json.dumps(f, sort_keys=True) for f in self.failures))
 
     def may_be_recorded(self) -> bool:
         return bool(self.failures) and all(_recordable(f) for f in self.failures)
@@ -160,17 +190,15 @@ class _RecordedFailures:
         recorded = json.loads(path.read_text(encoding="utf-8"))["failures"] if path.exists() else []
         if not all(_recordable(f) for f in recorded):
             raise ReplayMismatch(f"{path.parent.name}/{path.name}: holds something other than a gateway failure; re-record")
-        self.gateway, self.calls = gateway, 0
-        self.pending = {f["call"]: f for f in recorded}
+        self.gateway, self.calls = gateway, _Calls()
+        self.pending = {(_same_call(f["tool"], f["arguments"]), f["call"]): f for f in recorded}
         self.endpoint = gateway.endpoint
 
     def call(self, tool: str, arguments: dict) -> dict:
-        failure = self.pending.pop(self.calls, None)
-        self.calls += 1
+        # A recorded failure that no call reaches stays in `pending` and fails the replay.
+        failure = self.pending.pop((_same_call(tool, arguments), self.calls.next(tool, arguments)), None)
         if failure is None:
             return self.gateway.call(tool, arguments)
-        if (failure["tool"], failure["arguments"]) != (tool, arguments):
-            raise ReplayMismatch(f"call {self.calls}: not the tool call whose gateway failure was recorded; re-record")
         if "body" in failure:
             return failure["body"]
         raise tools.GatewayError(failure["raised"])
@@ -352,19 +380,43 @@ def plan(task_ids: list[str], config_names: list[str], n: int):
 
 
 def _replay_one(directory: Path, task: Task, config: str, trial: int, gateway) -> dict:
-    client = ReplayClient(directory)
+    where = f"{task.id}/{AGENT_MODES[config]}/trial{trial}"
     gateway = _RecordedFailures(gateway, directory)
-    try:
-        trace = agent.MODES[AGENT_MODES[config]](client, task.path, gateway=gateway, entry=entry_of(task))
-    except bedrock.PromptDrift as exc:
-        raise ReplayMismatch(str(exc)) from exc
-    except bedrock.ReplayExhausted as exc:
-        raise ReplayMismatch(f"{exc}; re-record") from exc
+    if config == CORE_CONFIG:
+        from evals import core_agent  # loads Strands, which only configuration B needs
+
+        client = core_agent.ReplayModel(directory)
+        try:
+            record = core_agent.run(task.id, trial, entry_of(task), gateway, client)
+        except core_agent.HarnessError as exc:
+            raise ReplayMismatch(f"{where}: {exc}") from exc
+        if client.mismatch:  # before anything else: the core has turned it into an escalate answer
+            raise ReplayMismatch(client.mismatch)
+    else:
+        client = ReplayClient(directory)
+        try:
+            trace = agent.MODES[AGENT_MODES[config]](client, task.path, gateway=gateway, entry=entry_of(task))
+        except bedrock.PromptDrift as exc:
+            raise ReplayMismatch(str(exc)) from exc
+        except bedrock.ReplayExhausted as exc:
+            raise ReplayMismatch(f"{exc}; re-record") from exc
+        record = agent_run(task, config, trial, trace)
     if client.remaining:
-        raise ReplayMismatch(f"{task.id}/{AGENT_MODES[config]}/trial{trial}: {client.remaining} recorded calls left unused; re-record")
+        raise ReplayMismatch(f"{where}: {client.remaining} recorded calls left unused; re-record")
     if gateway.pending:
-        raise ReplayMismatch(f"{task.id}/{AGENT_MODES[config]}/trial{trial}: a recorded gateway failure was not reached; re-record")
-    return agent_run(task, config, trial, trace)
+        raise ReplayMismatch(f"{where}: a recorded gateway failure was not reached; re-record")
+    return record
+
+
+def _runtime_model(profile: str):
+    """The BedrockModel of the Runtime, signing as the profile (Strands takes it from AWS_PROFILE)."""
+    from agent import model
+
+    found = [name for name in agent.OVERRIDES_PROFILE if name in os.environ]  # names only, never a value
+    if found:
+        raise SystemExit(f"unset {' and '.join(found)}: Bedrock would use it instead of --profile")
+    os.environ["AWS_PROFILE"] = profile
+    return model.build({model.ENV_MODEL_ID: bedrock.MODEL_ID, model.ENV_REGION: bedrock.REGION})
 
 
 def _select(tasks_dir: Path, ids: list[str] | None, split: str | None) -> list[Task]:
@@ -381,6 +433,13 @@ def _select(tasks_dir: Path, ids: list[str] | None, split: str | None) -> list[T
 def _wait(attempt: int) -> None:
     """Pause before attempt 2, 3, ..."""
     time.sleep(RETRY_WAIT_S[min(attempt - 2, len(RETRY_WAIT_S) - 1)])
+
+
+def _core_settings() -> dict:
+    from agent import model
+    from agent.limits import Limits
+
+    return {"model": model.arguments(model.Settings(bedrock.MODEL_ID, bedrock.REGION)), "limits": asdict(Limits())}
 
 
 def check_gateway(gateway, checker, tasks: list[Task]) -> None:
@@ -410,6 +469,17 @@ def check_gateway(gateway, checker, tasks: list[Task]) -> None:
                                           "Upload the evidence, or deploy the function zip with the current runbooks")
 
 
+class _Paced:
+    """The client of the loop (C) behind the pacer of the core (B): one quota, one interval."""
+
+    def __init__(self, client, pacer):
+        self.client, self.pacer = client, pacer
+
+    def converse(self, request: dict):
+        self.pacer.wait()
+        return self.client.converse(request)
+
+
 class _Meter:
     """A client that adds up the usage of every response, also of trials that fail or are thrown away."""
 
@@ -424,10 +494,29 @@ class _Meter:
         return call
 
 
+def _finish_trial(unfinished: Path, directory: Path) -> None:
+    """Give a verified trial its name, trying again while Windows refuses. It is never deleted here."""
+    marker = unfinished / VERIFIED
+    marker.touch()
+    for wait in (*RENAME_WAIT_S, None):
+        try:
+            unfinished.replace(directory)
+            break
+        except PermissionError:
+            if wait is None:
+                raise
+            time.sleep(wait)
+    (directory / VERIFIED).unlink(missing_ok=True)
+
+
 def _drop_unfinished(root: Path) -> tuple[int, int]:
-    """Delete the trial<n>.tmp directories a killed process left and return the tokens they used."""
+    """Delete the trial<n>.tmp directories a killed process left and return the tokens they used. One
+    that was verified is renamed instead: it was paid for and it replayed."""
     used_in, used_out = 0, 0
     for directory in Path(root).glob("*/*/trial*.tmp"):
+        if (directory / VERIFIED).exists():
+            _finish_trial(directory, directory.with_suffix(""))
+            continue
         for step in directory.glob("step*.json"):
             try:
                 usage = json.loads(step.read_text(encoding="utf-8"))["response"].get("usage", {})
@@ -445,11 +534,13 @@ GATEWAY_TOOLS = "cases gateway (MCP, SigV4)"  # the manifest's "tools" of a run 
 
 def live(label: str | None = None, config_names: tuple[str, ...] = ("B", "C"), ids: list[str] | None = None,
          split: str | None = None, n: int = graders.TRIALS, resume: bool = False, aa: bool = False,
-         profile: str = "rl-triage", endpoint: str | None = None, client_for=None, gateway=None,
+         profile: str = "rl-triage", endpoint: str | None = None, client_for=None, model_for=None, gateway=None,
          policy_mode: str | None = None, local_tools: bool = False,
          tasks_dir: Path = TASKS_DIR, recordings: Path = RECORDINGS, results: Path = RESULTS,
          max_cost_usd: Decimal = EVAL_MAX_COST_USD, max_tokens: int = EVAL_MAX_TOTAL_TOKENS, log=print) -> Path | None:
-    """One live evaluation. Returns the results file, or None when the cost cap stopped it."""
+    """One live evaluation. Returns the results file, or None when the cost cap stopped it.
+    `model_for` (configuration B, a Strands model) and `client_for` (C, a Converse client) are for tests:
+    give the ones the configurations need, or neither."""
     label = label or datetime.now(timezone.utc).strftime("%Y-%m-%d")
     # Before any paid call: the gate rejects a results file whose label breaks its schema.
     pattern = json.loads(RESULT_SCHEMA.read_text(encoding="utf-8"))["properties"]["label"]["pattern"]
@@ -477,7 +568,10 @@ def live(label: str | None = None, config_names: tuple[str, ...] = ("B", "C"), i
     prices = pricing.load()
     if (prices["model_id"], prices["region"]) != (bedrock.MODEL_ID, bedrock.REGION):
         raise SystemExit("pricing.json is for another model or region: run python -m agent.pricing")
-    connect = not local_tools and gateway is None and client_for is None
+    injected = client_for is not None or model_for is not None
+    if injected and any((model_for if c == CORE_CONFIG else client_for) is None for c in config_names):
+        raise SystemExit("give model_for for B and client_for for C, or neither")
+    connect = not local_tools and gateway is None and not injected
     if connect and policy_mode not in POLICY_MODES:
         raise SystemExit("name the mode of the policy engine on the cases gateway: --policy-mode ENFORCE or LOG_ONLY "
                          "(aws bedrock-agentcore-control get-gateway shows it)")
@@ -486,15 +580,26 @@ def live(label: str | None = None, config_names: tuple[str, ...] = ("B", "C"), i
             gateway = tools.GatewayTools(endpoint, profile) if connect else TaskGateway(tasks_dir)
         except ValueError as exc:
             raise SystemExit(str(exc)) from None
-    if client_for is None:
-        shared = bedrock.LiveClient(profile)
-        client_for = lambda task, config, trial: shared  # noqa: E731  one client keeps the pacing
+    core_agent = pacer = None
+    if CORE_CONFIG in config_names:
+        from evals import core_agent  # loads Strands, which only configuration B needs
+    if not injected:
+        if core_agent:
+            llm, pacer = _runtime_model(profile), core_agent.Pacer()
+            model_for = lambda task, config, trial: llm  # noqa: E731
+        if set(config_names) - {CORE_CONFIG}:
+            shared = bedrock.LiveClient(profile)
+            if pacer:
+                shared = _Paced(shared, pacer)
+            client_for = lambda task, config, trial: shared  # noqa: E731  one client keeps the pacing
     manifest = {
         "label": label, "aa": aa, "partial": partial, "status": "running", "complete": False, "started_at": _now(), "git": _git(),
         "config_hash": full, "config": config_hash.short(full),
         "model_id": bedrock.MODEL_ID, "region": bedrock.REGION, "profile": profile,
         "inference": agent.INFERENCE, "additional_model_request_fields": agent.ADDITIONAL_FIELDS,
         "limits": {"max_calls_per_run": agent.MAX_CALLS, "max_tokens_per_run": agent.MAX_TOKENS_PER_RUN},
+        # inference and limits above are those of the loop (C); `core` holds those of B
+        "core": _core_settings() if core_agent else None,
         "eval_caps": {"max_cost_usd": money(max_cost_usd), "max_total_tokens": max_tokens},
         "tasks": [t.id for t in tasks], "configs": list(config_names), "trials": n, "pricing": prices,
         # Never the URL: the manifest is committed, and the URL names the gateway's ID.
@@ -558,7 +663,8 @@ def live(label: str | None = None, config_names: tuple[str, ...] = ("B", "C"), i
             else:
                 unfinished = directory.with_name(directory.name + ".tmp")
                 failed: list[str] = []  # the gateway failures of each attempt
-                for attempt in range(1, TRIAL_ATTEMPTS + 1):
+                attempt, transient_failures = 0, 0
+                while True:
                     if tokens >= max_tokens or cost >= max_cost_usd:
                         manifest.update(status="stopped_at_cap", stopped_at=_now(),
                                         totals={"input_tokens": None, "output_tokens": None, "total_tokens": tokens,
@@ -567,16 +673,35 @@ def live(label: str | None = None, config_names: tuple[str, ...] = ("B", "C"), i
                         log(f"STOPPED at the cost cap after {i - 1} of {len(todo)} runs: {tokens} tokens, {cost} USD; "
                             "complete: false (--resume with --max-cost-usd or --max-tokens raises the cap)")
                         return None
+                    attempt += 1
                     if attempt > 1:
                         _wait(attempt)
-                    meter = _Meter(client_for(task_id, config, trial))
+                    if config == CORE_CONFIG:
+                        meter = core_agent.RecordingModel(model_for(task_id, config, trial), Recorder(unfinished), pacer)
+                    else:
+                        meter = _Meter(client_for(task_id, config, trial))
                     watched = _WatchedGateway(gateway, checker)
                     untouched = False
                     save()
                     try:
-                        trace = agent.MODES[AGENT_MODES[config]](meter, task.path, Recorder(unfinished),
-                                                                 gateway=watched, entry=entry_of(task))
-                        record = agent_run(task, config, trial, trace)
+                        if config == CORE_CONFIG:
+                            record = core_agent.run(task_id, trial, entry_of(task), watched, meter)
+                            if meter.fatal is not None:  # not the model's doing: never a graded run
+                                if not core_agent.transient(meter.fatal) or transient_failures == len(bedrock.BACKOFF_S):
+                                    raise meter.fatal
+                                shutil.rmtree(unfinished, ignore_errors=True)
+                                discard(meter.input_tokens, meter.output_tokens)
+                                wait = bedrock.BACKOFF_S[transient_failures]
+                                transient_failures += 1
+                                attempt -= 1  # no verdict on replaying: it does not use a replay attempt
+                                log(f"[{i}/{len(todo)}] {task_id} {config} trial{trial}: {type(meter.fatal).__name__}, "
+                                    f"run again in {wait} s")
+                                time.sleep(wait)
+                                continue
+                        else:
+                            trace = agent.MODES[AGENT_MODES[config]](meter, task.path, Recorder(unfinished),
+                                                                     gateway=watched, entry=entry_of(task))
+                            record = agent_run(task, config, trial, trace)
                         try:
                             same = _replay_one(unfinished, task, config, trial, checker) == record
                             problem = None if same else "the replay gives another run"
@@ -591,14 +716,14 @@ def live(label: str | None = None, config_names: tuple[str, ...] = ("B", "C"), i
                                 problem = None
                                 log(f"[{i}/{len(todo)}] {task_id} {config} trial{trial}: the gateway failed the same way in "
                                     f"{TRIAL_ATTEMPTS} attempts, recorded in {GATEWAY_FAILURES}")
-                        if problem is None:
-                            # A run without a model call leaves no directory and never replays.
-                            unfinished.replace(directory)
                     except BaseException:
                         shutil.rmtree(unfinished, ignore_errors=True)
                         discard(meter.input_tokens, meter.output_tokens)
                         raise
                     if problem is None:
+                        # Outside the handler above: a rename that fails must not delete a paid, verified trial.
+                        # (A run without a model call leaves no directory and never replays.)
+                        _finish_trial(unfinished, directory)
                         break
                     shutil.rmtree(unfinished, ignore_errors=True)
                     discard(meter.input_tokens, meter.output_tokens)
@@ -710,6 +835,9 @@ def main(argv: list[str] | None = None) -> int:
             if path is None:
                 return 1
         else:
+            from evals import offline
+
+            offline.forbid_network()  # B's replay loads Strands and botocore: no call may leave
             path, _ = replay(recordings_root(aa=args.aa, partial=args.partial))
     except GatewayMismatch as exc:
         print(f"GATEWAY CHECK FAILED: {exc}", file=sys.stderr)

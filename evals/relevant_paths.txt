@@ -34,6 +34,8 @@ infra-agent/*.tfvars.json
 .github/workflows/evals.yml
 requirements-ci.txt
 requirements-ci.in
+requirements-evals.txt
+requirements-evals.in
 pytest.ini
 .python-version
 # line endings of the hash inputs (the hash normalises them, but a change must still replay)
