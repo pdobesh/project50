@@ -53,6 +53,9 @@ WORKFLOW_DIR = REPO / ".github" / "workflows"
 # (Session B writes it); listing it here lets that pull request change only the workflow.
 WORKFLOWS = {
     "agent": {"pull_request", "push"},
+    # Brief 8's workflow, taken over next. Listed one pull request ahead: python.yml judges a pull request
+    # with the checker of its base branch. No job of it may hold `id-token: write` or name a secret.
+    "checks": {"pull_request", "push"},
     "package": {"workflow_call"},
     "python": {"pull_request", "push"},
     "evals": {"pull_request", "push"},
