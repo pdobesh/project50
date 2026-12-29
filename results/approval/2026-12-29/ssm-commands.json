@@ -1,0 +1,192 @@
+{
+  "Commands": [
+    {
+      "AlarmConfiguration": {
+        "Alarms": [],
+        "IgnorePollAlarmFailure": false
+      },
+      "CloudWatchOutputConfig": {
+        "CloudWatchLogGroupName": "",
+        "CloudWatchOutputEnabled": false
+      },
+      "CommandId": "5690bd22-e81b-4fcf-9c77-57194a9df757",
+      "Comment": "dev-6070285c0af9c29bda3de271688b2cd8",
+      "CompletedCount": 1,
+      "DeliveryTimedOutCount": 0,
+      "DocumentName": "rl-runbook",
+      "DocumentVersion": "$DEFAULT",
+      "ErrorCount": 0,
+      "ExpiresAfter": "2026-12-28T15:01:08.676000+01:00",
+      "InstanceIds": [
+        "i-66a2"
+      ],
+      "MaxConcurrency": "50",
+      "MaxErrors": "0",
+      "NotificationConfig": {
+        "NotificationArn": "",
+        "NotificationEvents": [],
+        "NotificationType": ""
+      },
+      "OutputS3BucketName": "<dropped>",
+      "OutputS3KeyPrefix": "<dropped>",
+      "OutputS3Region": "eu-north-1",
+      "Parameters": {
+        "Mode": [
+          "dry-run"
+        ],
+        "Step": [
+          "restart-backup-timer"
+        ]
+      },
+      "RequestedDateTime": "2026-12-28T14:58:08.676000+01:00",
+      "ServiceRole": "",
+      "Status": "Success",
+      "StatusDetails": "Success",
+      "TargetCount": 1,
+      "Targets": [],
+      "TimeoutSeconds": 60,
+      "TriggeredAlarms": []
+    },
+    {
+      "AlarmConfiguration": {
+        "Alarms": [],
+        "IgnorePollAlarmFailure": false
+      },
+      "CloudWatchOutputConfig": {
+        "CloudWatchLogGroupName": "",
+        "CloudWatchOutputEnabled": false
+      },
+      "CommandId": "1bcd383b-17ed-47f6-987c-a01b473d17e3",
+      "Comment": "live-c08270da4967f5aa5c612136019bf72d",
+      "CompletedCount": 1,
+      "DeliveryTimedOutCount": 0,
+      "DocumentName": "rl-runbook",
+      "DocumentVersion": "$DEFAULT",
+      "ErrorCount": 0,
+      "ExpiresAfter": "2026-12-28T17:07:09.443000+01:00",
+      "InstanceIds": [
+        "i-88d0"
+      ],
+      "MaxConcurrency": "50",
+      "MaxErrors": "0",
+      "NotificationConfig": {
+        "NotificationArn": "",
+        "NotificationEvents": [],
+        "NotificationType": ""
+      },
+      "OutputS3BucketName": "<dropped>",
+      "OutputS3KeyPrefix": "<dropped>",
+      "OutputS3Region": "eu-north-1",
+      "Parameters": {
+        "Mode": [
+          "dry-run"
+        ],
+        "Step": [
+          "release-deleted-file"
+        ]
+      },
+      "RequestedDateTime": "2026-12-28T17:04:09.443000+01:00",
+      "ServiceRole": "",
+      "Status": "Success",
+      "StatusDetails": "Success",
+      "TargetCount": 1,
+      "Targets": [],
+      "TimeoutSeconds": 60,
+      "TriggeredAlarms": []
+    },
+    {
+      "AlarmConfiguration": {
+        "Alarms": [],
+        "IgnorePollAlarmFailure": false
+      },
+      "CloudWatchOutputConfig": {
+        "CloudWatchLogGroupName": "",
+        "CloudWatchOutputEnabled": false
+      },
+      "CommandId": "de0a0b2a-ebd8-4a7d-883f-0f943247373c",
+      "Comment": "live-c08270da4967f5aa5c612136019bf72d",
+      "CompletedCount": 1,
+      "DeliveryTimedOutCount": 0,
+      "DocumentName": "rl-runbook",
+      "DocumentVersion": "$DEFAULT",
+      "ErrorCount": 0,
+      "ExpiresAfter": "2026-12-28T17:07:15.080000+01:00",
+      "InstanceIds": [
+        "i-88d0"
+      ],
+      "MaxConcurrency": "50",
+      "MaxErrors": "0",
+      "NotificationConfig": {
+        "NotificationArn": "",
+        "NotificationEvents": [],
+        "NotificationType": ""
+      },
+      "OutputS3BucketName": "<dropped>",
+      "OutputS3KeyPrefix": "<dropped>",
+      "OutputS3Region": "eu-north-1",
+      "Parameters": {
+        "Mode": [
+          "execute"
+        ],
+        "Step": [
+          "release-deleted-file"
+        ]
+      },
+      "RequestedDateTime": "2026-12-28T17:04:15.080000+01:00",
+      "ServiceRole": "",
+      "Status": "Success",
+      "StatusDetails": "Success",
+      "TargetCount": 1,
+      "Targets": [],
+      "TimeoutSeconds": 60,
+      "TriggeredAlarms": []
+    },
+    {
+      "AlarmConfiguration": {
+        "Alarms": [],
+        "IgnorePollAlarmFailure": false
+      },
+      "CloudWatchOutputConfig": {
+        "CloudWatchLogGroupName": "",
+        "CloudWatchOutputEnabled": false
+      },
+      "CommandId": "3ff17c05-963c-4b09-acb5-249443ab1cfc",
+      "Comment": "live-c08270da4967f5aa5c612136019bf72d",
+      "CompletedCount": 1,
+      "DeliveryTimedOutCount": 0,
+      "DocumentName": "rl-runbook",
+      "DocumentVersion": "$DEFAULT",
+      "ErrorCount": 0,
+      "ExpiresAfter": "2026-12-28T17:07:20.597000+01:00",
+      "InstanceIds": [
+        "i-88d0"
+      ],
+      "MaxConcurrency": "50",
+      "MaxErrors": "0",
+      "NotificationConfig": {
+        "NotificationArn": "",
+        "NotificationEvents": [],
+        "NotificationType": ""
+      },
+      "OutputS3BucketName": "<dropped>",
+      "OutputS3KeyPrefix": "<dropped>",
+      "OutputS3Region": "eu-north-1",
+      "Parameters": {
+        "Mode": [
+          "verify"
+        ],
+        "Step": [
+          "release-deleted-file"
+        ]
+      },
+      "RequestedDateTime": "2026-12-28T17:04:20.597000+01:00",
+      "ServiceRole": "",
+      "Status": "Success",
+      "StatusDetails": "Success",
+      "TargetCount": 1,
+      "Targets": [],
+      "TimeoutSeconds": 60,
+      "TriggeredAlarms": []
+    }
+  ]
+}

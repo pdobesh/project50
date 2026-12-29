@@ -1,0 +1,1 @@
+aws: [ERROR]: An error occurred (AccessDeniedException) when calling the SendCommand operation: User: arn:aws:sts::<ACCOUNT_ID>:assumed-role/rl-operator/<session> is not authorized to perform: ssm:SendCommand on resource: arn:aws:ec2:eu-north-1:<ACCOUNT_ID>:instance/i-00000000000000000 because no identity-based policy allows the ssm:SendCommand action

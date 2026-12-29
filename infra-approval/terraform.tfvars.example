@@ -1,0 +1,21 @@
+# Copy to terraform.tfvars (ignored by git) and fill in. Never commit the real file.
+
+# The e-mail when a proposal waits for a decision. Leave it out for no e-mail. AWS first sends a
+# confirmation message to this address.
+# approval_notify_email = "you@example.com"
+
+# The node that may receive rl-runbook, by its Project tag (default project44, Brief 4's node). Keep it
+# equal to node_tag in bootstrap/, which sets the same condition in rl-approval-flow.
+# node_tag = "project44"
+
+# Run 5 of Phase 6 only: a short wait for the timeout run, then remove the line again.
+# approval_timeout_seconds = 120
+
+# Phase 4: attach submit_proposal to the gateways and permit it in the policy engine. The IDs are in
+# `terraform output` of infra/ (cases_gateway.gateway_id, live_gateway.gateway_id,
+# policy_engine.policy_engine_id). Without this the functions exist but no gateway reaches them.
+# gateways = {
+#   cases_gateway_id = "rl-tools-cases-xxxxxxxxxx"
+#   live_gateway_id  = "rl-tools-live-xxxxxxxxxx"
+#   policy_engine_id = "rl_tools-xxxxxxxxxx"
+# }

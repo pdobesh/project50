@@ -3,8 +3,13 @@
 Date: 2026-12-13. Status: accepted.
 
 In project47: superseded for the deploy of `infra-agent/` and the agent zip only, by
-`0007-oidc-deploy-of-the-agent.md` (proposed). The premise "no OIDC provider" no longer holds since
-2026-12-14.
+`0007-oidc-deploy-of-the-agent.md` (accepted there on 2026-12-17). The premise "no OIDC provider" no
+longer holds since 2026-12-14.
+
+In project48 (note of 2026-12-22): this ADR holds in full. ADR 0007 changes nothing here: its roles
+trust `project47` only, and none of its jobs is brought over. This tree has no `triage-agent/`: the
+evaluation is `evals/`, run in CI by `python.yml` (`python -m evals.ci`); recordings are under
+`recordings/<label>/`, and Brief 5's run is archived in `recordings/v1/2026-12-15/`.
 
 ## Context
 

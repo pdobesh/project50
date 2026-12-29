@@ -1,0 +1,23 @@
+{
+  "count": 4,
+  "data": {
+    "decision": {
+      "approver": "<approver>",
+      "decision": "approved",
+      "reason": "test run 6: approve a dev proposal",
+      "shown_sha256": "ac8901b334c85b23f711a47a4c4d826f7789db6dc7fe610aebcaf179484dd4d1"
+    },
+    "outcome": {
+      "action": "dry_run_only",
+      "decision": "approved",
+      "reason": "origin_not_live"
+    }
+  },
+  "execution_arn": "arn:aws:states:eu-north-1:<ACCOUNT_ID>:execution:rl-approval:dev-6070285c0af9c29bda3de271688b2cd8",
+  "origin": "dev",
+  "prev_sha256": "7cb70ac14653ced95339ca41ab922d54bfe1dba3a9e12067865a0ceb2c23eb5f",
+  "proposal_id": "dev-6070285c0af9c29bda3de271688b2cd8",
+  "seq": 3,
+  "state": "outcome",
+  "time": "2026-12-28T13:58:14.548Z"
+}

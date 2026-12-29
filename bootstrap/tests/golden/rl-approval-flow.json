@@ -1,0 +1,76 @@
+{
+  "exclusive_inline": [
+    "rl-approval-flow"
+  ],
+  "inline_policies": {
+    "rl-approval-flow": {
+      "Statement": [
+        {
+          "Action": "lambda:InvokeFunction",
+          "Effect": "Allow",
+          "Resource": [
+            "arn:aws:lambda:eu-north-1:111122223333:function:rl-approval-validate",
+            "arn:aws:lambda:eu-north-1:111122223333:function:rl-approval-register",
+            "arn:aws:lambda:eu-north-1:111122223333:function:rl-approval-check",
+            "arn:aws:lambda:eu-north-1:111122223333:function:rl-approval-record"
+          ],
+          "Sid": "InvokeWorkflowFunctions"
+        },
+        {
+          "Action": "ssm:SendCommand",
+          "Effect": "Allow",
+          "Resource": "arn:aws:ssm:eu-north-1:111122223333:document/rl-runbook",
+          "Sid": "SendTheRunbookDocumentOnly"
+        },
+        {
+          "Action": "ssm:SendCommand",
+          "Condition": {
+            "StringEquals": {
+              "ssm:resourceTag/Project": "project44"
+            }
+          },
+          "Effect": "Allow",
+          "Resource": "arn:aws:ec2:eu-north-1:111122223333:instance/*",
+          "Sid": "SendOnlyToTheNode"
+        },
+        {
+          "Action": "ssm:GetCommandInvocation",
+          "Condition": {
+            "StringEquals": {
+              "aws:RequestedRegion": "eu-north-1"
+            }
+          },
+          "Effect": "Allow",
+          "Resource": "*",
+          "Sid": "CommandResultsHaveNoResourceType"
+        }
+      ],
+      "Version": "2012-10-17"
+    }
+  },
+  "managed_policies": {},
+  "managed_policy_arns": [],
+  "max_session_duration": 3600,
+  "path": "/rl/",
+  "trust_policy": {
+    "Statement": [
+      {
+        "Action": "sts:AssumeRole",
+        "Condition": {
+          "ArnLike": {
+            "aws:SourceArn": "arn:aws:states:eu-north-1:111122223333:stateMachine:rl-approval"
+          },
+          "StringEquals": {
+            "aws:SourceAccount": "111122223333"
+          }
+        },
+        "Effect": "Allow",
+        "Principal": {
+          "Service": "states.amazonaws.com"
+        },
+        "Sid": "StepFunctionsForRlApprovalOnly"
+      }
+    ],
+    "Version": "2012-10-17"
+  }
+}

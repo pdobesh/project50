@@ -7,6 +7,15 @@ reader_principal_arns = ["arn:aws:iam::<ACCOUNT_ID>:user/<your-read-only-user>"]
 # Who may assume rl-apply: your admin IAM user (the one behind the profile you apply bootstrap with).
 apply_principal_arns = ["arn:aws:iam::<ACCOUNT_ID>:user/<your-admin-user>"]
 
+# Brief 8: who may assume rl-approver, with MFA: the IAM user you approve with (never the read-only
+# user above). Its MFA device goes into the printed config snippet, so approve.py asks for the code.
+approver_principal_arns = ["arn:aws:iam::<ACCOUNT_ID>:user/<your-approver-user>"]
+approver_mfa_serial     = "arn:aws:iam::<ACCOUNT_ID>:mfa/<your-mfa-device>"
+
+# Brief 8: only if you accept approving without an MFA code (decision A3 is then off): anything on the
+# laptop that holds the approver's access key can approve a proposal. Leave it out for MFA.
+# approver_require_mfa = false
+
 # Optional: written into the printed ~/.aws/config snippet, needed behind a TLS-inspecting proxy.
 # aws_config_ca_bundle = "C:\\path\\to\\windows-roots.pem"
 
@@ -14,5 +23,6 @@ apply_principal_arns = ["arn:aws:iam::<ACCOUNT_ID>:user/<your-admin-user>"]
 # region               = "eu-north-1"
 # model_id             = "amazon.nova-lite-v1:0"
 # project_tag          = "aws-reliability-lab"
+# node_tag             = "project44"        # the node that may receive rl-runbook; as in infra-approval/
 # reader_source_profile = "default"
 # apply_source_profile  = "tf-admin"

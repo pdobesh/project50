@@ -1,0 +1,74 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "ProposalTable",
+      "Effect": "Allow",
+      "Action": [
+        "dynamodb:PutItem",
+        "dynamodb:UpdateItem"
+      ],
+      "Resource": "arn:${partition}:dynamodb:${region}:${account_id}:table/${proposal_table}"
+    },
+    {
+      "Sid": "PublishTheWaitingMail",
+      "Effect": "Allow",
+      "Action": "sns:Publish",
+      "Resource": "arn:${partition}:sns:${region}:${account_id}:${approval_topic}"
+    },
+    {
+      "Sid": "WriteAndReadAuditRecords",
+      "Effect": "Allow",
+      "Action": [
+        "s3:PutObject",
+        "s3:GetObject"
+      ],
+      "Resource": "arn:${partition}:s3:::${audit_bucket}/audit/*",
+      "Condition": {
+        "StringEquals": {
+          "s3:ResourceAccount": "${account_id}"
+        }
+      }
+    },
+    {
+      "Sid": "ReadEvidence",
+      "Effect": "Allow",
+      "Action": "s3:GetObject",
+      "Resource": [
+        "arn:${partition}:s3:::${evidence_bucket}/cases/*",
+        "arn:${partition}:s3:::${evidence_bucket}/live/*"
+      ],
+      "Condition": {
+        "StringEquals": {
+          "s3:ResourceAccount": "${account_id}"
+        }
+      }
+    },
+    {
+      "Sid": "ReadKillSwitch",
+      "Effect": "Allow",
+      "Action": "ssm:GetParameter",
+      "Resource": "arn:${partition}:ssm:${region}:${account_id}:parameter/rl/agent/enabled"
+    },
+    {
+      "Sid": "FindTheLabInstance",
+      "Effect": "Allow",
+      "Action": "ec2:DescribeInstances",
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": "${region}"
+        }
+      }
+    },
+    {
+      "Sid": "OwnLogs",
+      "Effect": "Allow",
+      "Action": [
+        "logs:CreateLogStream",
+        "logs:PutLogEvents"
+      ],
+      "Resource": "arn:${partition}:logs:${region}:${account_id}:log-group:/aws/lambda/rl-approval-*:*"
+    }
+  ]
+}

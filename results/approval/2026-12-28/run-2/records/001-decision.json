@@ -1,0 +1,17 @@
+{
+  "data": {
+    "decision": {
+      "approver": "<approver>",
+      "decision": "approved",
+      "reason": "test run 2: release the deleted file held open by the disk drill",
+      "shown_sha256": "d1c354939a3589ebdc50a5a89edefaf3fb2de8f0f2df6828e197d6f524d06e4c"
+    }
+  },
+  "execution_arn": "arn:aws:states:eu-north-1:<ACCOUNT_ID>:execution:rl-approval:live-c08270da4967f5aa5c612136019bf72d",
+  "origin": "live",
+  "prev_sha256": "1f42d22be7f4392e0d16c31ac4904b0c6bb63aa0fa9c0a55fb822ffca8feeb4c",
+  "proposal_id": "live-c08270da4967f5aa5c612136019bf72d",
+  "seq": 1,
+  "state": "decision",
+  "time": "2026-12-28T16:04:01.657Z"
+}

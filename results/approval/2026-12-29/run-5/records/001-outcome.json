@@ -1,0 +1,18 @@
+{
+  "count": 2,
+  "data": {
+    "decision": {},
+    "outcome": {
+      "action": "none",
+      "decision": "timeout",
+      "reason": "timeout"
+    }
+  },
+  "execution_arn": "arn:aws:states:eu-north-1:<ACCOUNT_ID>:execution:rl-approval:live-131883006b52c33875275599bcd1cbde",
+  "origin": "live",
+  "prev_sha256": "7b027cfc8899ab965be4285dad53de16330de7cee8fd195a1ce618f886c67d90",
+  "proposal_id": "live-131883006b52c33875275599bcd1cbde",
+  "seq": 1,
+  "state": "outcome",
+  "time": "2026-12-29T09:28:16.379Z"
+}

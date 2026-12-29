@@ -2,6 +2,10 @@
 
 Date: 2026-12-13. Status: accepted for this week.
 
+Paths in this tree (note of 2026-12-22): there is no `triage-agent/`. The specs are
+`casegen/specs/<id>.yaml`, the cases `cases/<id>/`, and the tests sit next to their code
+(`casegen/tests/`, `rl_common/tests/` for redaction, `evals/tests/`, `agent/tests/`).
+
 ## Context
 
 Brief 5 asks for at least 9 recorded cases from `results/evidence/` of Briefs 3 and 4 (disk, OOM,

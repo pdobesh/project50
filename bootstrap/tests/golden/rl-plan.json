@@ -26,7 +26,8 @@
           "Effect": "Allow",
           "Resource": [
             "arn:aws:s3:::tfstate-111122223333-eu-north-1/project47/bootstrap/terraform.tfstate",
-            "arn:aws:s3:::tfstate-111122223333-eu-north-1/project47/infra/terraform.tfstate"
+            "arn:aws:s3:::tfstate-111122223333-eu-north-1/project47/infra/terraform.tfstate",
+            "arn:aws:s3:::tfstate-111122223333-eu-north-1/project48/infra-approval/terraform.tfstate"
           ],
           "Sid": "StateRead"
         },
@@ -121,6 +122,34 @@
           "Sid": "LabBucketsRead"
         },
         {
+          "Action": [
+            "s3:GetObject",
+            "s3:GetObjectRetention"
+          ],
+          "Condition": {
+            "StringEquals": {
+              "s3:ResourceAccount": "111122223333"
+            }
+          },
+          "Effect": "Allow",
+          "Resource": "arn:aws:s3:::rl-audit-111122223333-eu-north-1/audit/*",
+          "Sid": "AuditRecordsRead"
+        },
+        {
+          "Action": "s3:ListBucketVersions",
+          "Condition": {
+            "StringEquals": {
+              "s3:ResourceAccount": "111122223333"
+            },
+            "StringLike": {
+              "s3:prefix": "audit/*"
+            }
+          },
+          "Effect": "Allow",
+          "Resource": "arn:aws:s3:::rl-audit-111122223333-eu-north-1",
+          "Sid": "AuditRecordVersionsList"
+        },
+        {
           "Action": "logs:ListTagsForResource",
           "Effect": "Allow",
           "Resource": [
@@ -165,8 +194,42 @@
             "ssm:ListTagsForResource"
           ],
           "Effect": "Allow",
-          "Resource": "arn:aws:ssm:eu-north-1:111122223333:document/rl-evidence",
-          "Sid": "EvidenceDocumentRead"
+          "Resource": [
+            "arn:aws:ssm:eu-north-1:111122223333:document/rl-evidence",
+            "arn:aws:ssm:eu-north-1:111122223333:document/rl-runbook"
+          ],
+          "Sid": "LabDocumentsRead"
+        },
+        {
+          "Action": [
+            "states:DescribeStateMachine",
+            "states:ListTagsForResource"
+          ],
+          "Effect": "Allow",
+          "Resource": "arn:aws:states:eu-north-1:111122223333:stateMachine:rl-approval",
+          "Sid": "ApprovalStateMachineRead"
+        },
+        {
+          "Action": [
+            "dynamodb:DescribeTable",
+            "dynamodb:DescribeTimeToLive",
+            "dynamodb:DescribeContinuousBackups",
+            "dynamodb:ListTagsOfResource"
+          ],
+          "Effect": "Allow",
+          "Resource": "arn:aws:dynamodb:eu-north-1:111122223333:table/rl-proposals",
+          "Sid": "ProposalTableRead"
+        },
+        {
+          "Action": [
+            "sns:GetTopicAttributes",
+            "sns:ListTagsForResource",
+            "sns:GetSubscriptionAttributes",
+            "sns:ListSubscriptionsByTopic"
+          ],
+          "Effect": "Allow",
+          "Resource": "arn:aws:sns:eu-north-1:111122223333:rl-approval-waiting",
+          "Sid": "WaitingMailTopicRead"
         },
         {
           "Action": "ssm:DescribeParameters",

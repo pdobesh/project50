@@ -1,0 +1,133 @@
+name: checks
+
+# The required status check of project48 (PLAN.md, decision G3). It runs on every pull request and on
+# every push to main, with no path filter, because a path-filtered workflow cannot be required:
+#   - the graph test of rl-approval and the SSM parameter test of every rl-* document (two of the
+#     three controls of Brief 8), with the unit tests of the workflow functions, rl_common and the tools;
+#   - shellcheck on every script of every rl-* SSM document;
+#   - terraform test of bootstrap/ (role golden files) and infra-approval/ (mocked provider).
+# The last job, checks, depends on all of them; the ruleset main-protection requires it.
+#
+# No AWS access of any kind (docs/adr/0001-no-aws-access-from-ci.md): no OIDC, no secrets, no boto3.
+# No approval ever happens here.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  python:
+    name: graph, SSM and unit tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version-file: .python-version
+
+      - name: no AWS credentials in this job
+        run: |
+          if env | grep -q '^AWS_'; then echo "AWS_* variables are set; CI must not reach AWS"; exit 1; fi
+
+      - name: install (pinned, hashed, no boto3)
+        run: |
+          python -m pip install --require-hashes --no-deps -r requirements-ci.txt
+          if python -c "import boto3" 2>/dev/null; then echo "::error::boto3 is installed; CI must not be able to call AWS"; exit 1; fi
+
+      - name: graph test of rl-approval
+        run: python -m pytest -p no:cacheprovider approval/tests/test_state_machine_graph.py
+
+      - name: parameter test of every rl-* SSM document
+        run: python -m pytest -p no:cacheprovider approval/tests/test_ssm_documents.py
+
+      - name: every other test
+        run: python -m pytest -p no:cacheprovider
+
+  shellcheck:
+    name: shellcheck of the SSM scripts
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version-file: .python-version
+
+      - name: install PyYAML (pinned, hashed)
+        run: python -m pip install --require-hashes --no-deps -r requirements-ci.txt
+
+      - name: extract and check every script
+        run: |
+          python -m approval.ssm_rules extract "$RUNNER_TEMP/ssm"
+          shellcheck --version
+          shellcheck -s sh -S style "$RUNNER_TEMP"/ssm/*.sh
+
+  terraform:
+    name: terraform test (${{ matrix.module }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        # infra/ reads bootstrap/'s golden files, so a role change can break it: it belongs in the
+        # required check too, not only in terraform.yml.
+        module: [bootstrap, infra, infra-approval]
+    defaults:
+      run:
+        working-directory: ${{ matrix.module }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: "1.17.0" # keep in step with .terraform-version
+          terraform_wrapper: false
+
+      - name: no AWS credentials in this job
+        run: |
+          if env | grep -q '^AWS_'; then echo "AWS_* variables are set; CI must not reach AWS"; exit 1; fi
+
+      - name: terraform fmt
+        run: terraform fmt -check -recursive -diff
+
+      - name: terraform init (no backend, lock file read-only)
+        run: terraform init -backend=false -input=false -lockfile=readonly
+
+      - name: terraform validate
+        run: terraform validate -no-color
+
+      - name: terraform test (mocked AWS provider)
+        run: terraform test -no-color
+
+  checks:
+    name: checks
+    if: always()
+    needs: [python, shellcheck, terraform]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: every check passed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "results: $RESULTS"
+          for r in $RESULTS; do
+            if [ "$r" != "success" ]; then echo "::error::a required check did not pass ($r)"; exit 1; fi
+          done

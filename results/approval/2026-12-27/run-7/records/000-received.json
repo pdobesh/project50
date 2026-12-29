@@ -1,0 +1,32 @@
+{
+  "data": {
+    "record": {
+      "action_class": "runbook_step",
+      "alert": "NodeFilesystemAlmostFull",
+      "confidence": 0.9,
+      "evidence": [
+        {
+          "id": "414f3dd1c6e55b00a5787b310fd4b60d410c4e8d91d351b6a058a0137908d079",
+          "key": "live/414f3dd1c6e55b00a5787b310fd4b60d410c4e8d91d351b6a058a0137908d079.txt"
+        }
+      ],
+      "execution_arn": "arn:aws:states:eu-north-1:<ACCOUNT_ID>:execution:rl-approval:live-81b6451851b31881cf772e133d7e607f",
+      "origin": "live",
+      "proposal_id": "live-81b6451851b31881cf772e133d7e607f",
+      "revert_commit": null,
+      "root_cause": "disk_full_deleted_open",
+      "runbook_step": "release_deleted_open_files",
+      "shown_sha256": "5af377dc145087a9b5d2cd14cc61fbe5a66add2d3ca7403bbf8b7bb70cd4e505",
+      "ssm_step": "release-deleted-file",
+      "started_at": "2026-12-27T20:20:39.314Z",
+      "summary": "The node's filesystem is not full, but there are deleted files still held open by processes, which could lead to a false full filesystem condition. The action is to release these deleted open files."
+    }
+  },
+  "execution_arn": "arn:aws:states:eu-north-1:<ACCOUNT_ID>:execution:rl-approval:live-81b6451851b31881cf772e133d7e607f",
+  "origin": "live",
+  "prev_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+  "proposal_id": "live-81b6451851b31881cf772e133d7e607f",
+  "seq": 0,
+  "state": "received",
+  "time": "2026-12-27T20:20:39.686Z"
+}

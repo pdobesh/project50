@@ -1,0 +1,16 @@
+{
+  "data": {
+    "decision": {
+      "approver": "<approver>",
+      "decision": "rejected",
+      "reason": "test run 4: a second rejection"
+    }
+  },
+  "execution_arn": "arn:aws:states:eu-north-1:<ACCOUNT_ID>:execution:rl-approval:live-8845785f0eb27aee76a7b5ab7be74168",
+  "origin": "live",
+  "prev_sha256": "8aaefdae4c8fb3f5d406d137eeaadfe5a12e2006dca66993bb662083b8edbffa",
+  "proposal_id": "live-8845785f0eb27aee76a7b5ab7be74168",
+  "seq": 1,
+  "state": "decision",
+  "time": "2026-12-28T09:07:41.558Z"
+}

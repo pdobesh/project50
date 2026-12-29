@@ -1,4 +1,9 @@
-"""Tests of tools/check_workflows.py: the four workflows of this repository pass, crafted bad ones fail."""
+"""Tests of tools/check_workflows.py: the workflows of this repository pass, crafted bad ones fail.
+
+The rules for jobs with AWS access are tested with project47's tables (BRIEF7_TABLES), which list the
+OIDC jobs of Brief 7. This repository's own tables are empty (CI has no AWS access, ADR 0001);
+test_check_workflows_here.py checks them.
+"""
 
 import re
 import textwrap
@@ -18,6 +23,24 @@ SHA = {
     "<DL>": "9000827ccba6bdab643e8b6fd33ac0654aef8333",  # actions/download-artifact v8.0.2
 }
 OTHER_SHA = "0123456789abcdef0123456789abcdef01234567"
+
+# project47's tables (tools/check_workflows.py at project47, Brief 7 Session B).
+BRIEF7_TABLES = {
+    "WORKFLOWS": {**check_workflows.WORKFLOWS, "release": {"push", "workflow_dispatch"}},
+    "JOB_ROLES": {
+        ("terraform", "plan"): {check_workflows.PLAN_ROLE},
+        ("terraform", "apply"): {check_workflows.DEPLOY_ROLE},
+        ("release", "publish"): {check_workflows.DEPLOY_ROLE},
+    },
+    "JOB_WRITES": {("terraform", "plan"): {"pull-requests"}},
+    "SECRETS": {"terraform": {"GITHUB_TOKEN", "ACCOUNT_ID"}, "release": {"GITHUB_TOKEN", "ACCOUNT_ID"}},
+}
+
+
+@pytest.fixture(autouse=True)
+def brief7_tables(monkeypatch):
+    for name, value in BRIEF7_TABLES.items():
+        monkeypatch.setattr(check_workflows, name, value)
 FORK_GUARD = "github.event.pull_request.head.repo.full_name == github.repository"
 
 

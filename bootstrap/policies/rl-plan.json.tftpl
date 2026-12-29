@@ -18,7 +18,8 @@
       "Action": "s3:GetObject",
       "Resource": [
         "arn:${partition}:s3:::${state_bucket}/${state_prefix}/bootstrap/terraform.tfstate",
-        "arn:${partition}:s3:::${state_bucket}/${state_prefix}/infra/terraform.tfstate"
+        "arn:${partition}:s3:::${state_bucket}/${state_prefix}/infra/terraform.tfstate",
+        "arn:${partition}:s3:::${state_bucket}/${approval_state_key}/terraform.tfstate"
       ],
       "Condition": {
         "StringEquals": {
@@ -117,6 +118,34 @@
       }
     },
     {
+      "Sid": "AuditRecordsRead",
+      "Effect": "Allow",
+      "Action": [
+        "s3:GetObject",
+        "s3:GetObjectRetention"
+      ],
+      "Resource": "arn:${partition}:s3:::${audit_bucket}/audit/*",
+      "Condition": {
+        "StringEquals": {
+          "s3:ResourceAccount": "${account_id}"
+        }
+      }
+    },
+    {
+      "Sid": "AuditRecordVersionsList",
+      "Effect": "Allow",
+      "Action": "s3:ListBucketVersions",
+      "Resource": "arn:${partition}:s3:::${audit_bucket}",
+      "Condition": {
+        "StringEquals": {
+          "s3:ResourceAccount": "${account_id}"
+        },
+        "StringLike": {
+          "s3:prefix": "audit/*"
+        }
+      }
+    },
+    {
       "Sid": "LabLogGroupsRead",
       "Effect": "Allow",
       "Action": "logs:ListTagsForResource",
@@ -154,7 +183,7 @@
       ]
     },
     {
-      "Sid": "EvidenceDocumentRead",
+      "Sid": "LabDocumentsRead",
       "Effect": "Allow",
       "Action": [
         "ssm:DescribeDocument",
@@ -162,7 +191,41 @@
         "ssm:DescribeDocumentPermission",
         "ssm:ListTagsForResource"
       ],
-      "Resource": "arn:${partition}:ssm:${region}:${account_id}:document/rl-evidence"
+      "Resource": [
+        "arn:${partition}:ssm:${region}:${account_id}:document/rl-evidence",
+        "arn:${partition}:ssm:${region}:${account_id}:document/rl-runbook"
+      ]
+    },
+    {
+      "Sid": "ApprovalStateMachineRead",
+      "Effect": "Allow",
+      "Action": [
+        "states:DescribeStateMachine",
+        "states:ListTagsForResource"
+      ],
+      "Resource": "arn:${partition}:states:${region}:${account_id}:stateMachine:${state_machine}"
+    },
+    {
+      "Sid": "ProposalTableRead",
+      "Effect": "Allow",
+      "Action": [
+        "dynamodb:DescribeTable",
+        "dynamodb:DescribeTimeToLive",
+        "dynamodb:DescribeContinuousBackups",
+        "dynamodb:ListTagsOfResource"
+      ],
+      "Resource": "arn:${partition}:dynamodb:${region}:${account_id}:table/${proposal_table}"
+    },
+    {
+      "Sid": "WaitingMailTopicRead",
+      "Effect": "Allow",
+      "Action": [
+        "sns:GetTopicAttributes",
+        "sns:ListTagsForResource",
+        "sns:GetSubscriptionAttributes",
+        "sns:ListSubscriptionsByTopic"
+      ],
+      "Resource": "arn:${partition}:sns:${region}:${account_id}:${approval_topic}"
     },
     {
       "Sid": "DescribeParametersInRegion",

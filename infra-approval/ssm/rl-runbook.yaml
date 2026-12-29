@@ -1,0 +1,157 @@
+# rl-runbook: the only document the approval workflow sends (PLAN.md, decisions R1 to R5).
+#
+# SSM pastes parameter values into the script as text. allowedValues on both parameters is what keeps
+# a value from becoming a shell command; each parameter is used once, inside single quotes.
+# approval/tests/test_ssm_documents.py checks this file; checks.yml runs shellcheck on the script.
+#
+# The script is POSIX sh: aws:runShellScript runs it with /bin/sh, which is dash on Ubuntu.
+# Every step is safe to run twice. No input reaches the script except the two parameters: no path,
+# no PID and no instance ID ever comes from a proposal.
+schemaVersion: "2.2"
+description: >-
+  rl-runbook (Brief 8): two pre-defined, idempotent steps, sent only by the rl-approval workflow
+  after a human approval. Mode dry-run changes nothing, execute changes the node, verify checks it.
+parameters:
+  Step:
+    type: String
+    description: The pre-defined step.
+    allowedValues:
+      - restart-backup-timer
+      - release-deleted-file
+  Mode:
+    type: String
+    description: dry-run, execute or verify.
+    allowedValues:
+      - dry-run
+      - execute
+      - verify
+mainSteps:
+  - action: aws:runShellScript
+    name: runbook
+    precondition:
+      StringEquals:
+        - platformType
+        - Linux
+    inputs:
+      timeoutSeconds: "120"
+      runCommand:
+        - |
+          # shellcheck shell=sh
+          set -eu
+          STEP='{{ Step }}'
+          MODE='{{ Mode }}'
+
+          TIMER=rl-backup.timer
+          SERVICE=rl-backup.service
+          # Deleted files held open are released only under these prefixes (the Brief 3 disk drill
+          # writes below /var/lib/rl-drill/) and only above this size.
+          MIN_BYTES=52428800
+          MAX_USE_PCT=90
+
+          say() { printf '%s\n' "$*"; }
+
+          say "rl-runbook step=$STEP mode=$MODE host=$(hostname) time=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+
+          unit_exists() { systemctl cat "$1" >/dev/null 2>&1; }
+
+          prop() { systemctl show "$1" -p "$2" --value 2>/dev/null || true; }
+
+          next_run() {
+            for v in "$(prop "$TIMER" NextElapseUSecRealtime)" "$(prop "$TIMER" NextElapseUSecMonotonic)"; do
+              case "$v" in
+                '' | n/a | 0 | infinity) ;;
+                *) printf '%s\n' "$v"; return 0 ;;
+              esac
+            done
+            return 1
+          }
+
+          timer_state() {
+            say "timer enabled: $(systemctl is-enabled "$TIMER" 2>/dev/null || true)"
+            say "timer active: $(systemctl is-active "$TIMER" 2>/dev/null || true)"
+            say "next run: $(next_run || printf 'none')"
+            say "last backup result: $(prop "$SERVICE" Result)"
+            say "last backup exit status: $(prop "$SERVICE" ExecMainStatus)"
+          }
+
+          # scan list|truncate: open files with link count 0 under the fixed prefixes, at least
+          # MIN_BYTES large. list prints "pid fd bytes path"; truncate empties each one through its
+          # descriptor. No process is stopped.
+          scan() {
+            for fd in /proc/[0-9]*/fd/*; do
+              target=$(readlink "$fd" 2>/dev/null) || continue
+              case "$target" in
+                *' (deleted)') ;;
+                *) continue ;;
+              esac
+              path=${target% (deleted)}
+              case "$path" in
+                /var/log/* | /var/lib/rl-drill/*) ;;
+                *) continue ;;
+              esac
+              [ -f "$fd" ] || continue
+              links=$(stat -L -c %h "$fd" 2>/dev/null) || continue
+              [ "$links" = 0 ] || continue
+              size=$(stat -L -c %s "$fd" 2>/dev/null) || continue
+              [ "$size" -ge "$MIN_BYTES" ] || continue
+              pid=${fd#/proc/}
+              pid=${pid%%/*}
+              if [ "$1" = truncate ]; then
+                truncate -s 0 "$fd"
+                say "released $size bytes: pid $pid $fd $path"
+              else
+                say "$pid $fd $size $path"
+              fi
+            done
+          }
+
+          max_use() {
+            df -P /var/log /var/lib /var/lib/rl-drill 2>/dev/null |  # the drill has its own mount
+              awk 'NR > 1 { sub(/%/, "", $5); if ($5 + 0 > m) m = $5 + 0 } END { print m + 0 }'
+          }
+
+          case "$STEP:$MODE" in
+            restart-backup-timer:dry-run)
+              unit_exists "$TIMER" || { say "FAIL: unit $TIMER not found"; exit 3; }
+              timer_state
+              say "execute would run: systemctl reset-failed $SERVICE; systemctl enable $TIMER;" \
+                "systemctl restart $TIMER; systemctl start $SERVICE"
+              ;;
+            restart-backup-timer:execute)
+              unit_exists "$TIMER" || { say "FAIL: unit $TIMER not found"; exit 3; }
+              systemctl reset-failed "$SERVICE" 2>/dev/null || true
+              systemctl enable "$TIMER"
+              systemctl restart "$TIMER"
+              systemctl start "$SERVICE"
+              timer_state
+              ;;
+            restart-backup-timer:verify)
+              unit_exists "$TIMER" || { say "FAIL: unit $TIMER not found"; exit 3; }
+              timer_state
+              [ "$(systemctl is-active "$TIMER" 2>/dev/null || true)" = active ] || { say "FAIL: timer not active"; exit 1; }
+              next_run >/dev/null || { say "FAIL: no next run scheduled"; exit 1; }
+              [ "$(prop "$SERVICE" Result)" = success ] || { say "FAIL: last backup run did not succeed"; exit 1; }
+              say "OK"
+              ;;
+            release-deleted-file:dry-run)
+              say "candidates (pid fd bytes path):"
+              scan list
+              say "disk use: $(max_use)%"
+              ;;
+            release-deleted-file:execute)
+              scan truncate
+              say "disk use: $(max_use)%"
+              ;;
+            release-deleted-file:verify)
+              left=$(scan list | wc -l)
+              use=$(max_use)
+              say "candidates left: $left; disk use: $use%"
+              [ "$left" -eq 0 ] || { say "FAIL: deleted files are still held open"; exit 1; }
+              [ "$use" -lt "$MAX_USE_PCT" ] || { say "FAIL: disk use at or above $MAX_USE_PCT%"; exit 1; }
+              say "OK"
+              ;;
+            *)
+              say "FAIL: unknown step or mode"
+              exit 2
+              ;;
+          esac

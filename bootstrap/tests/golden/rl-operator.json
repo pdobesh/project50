@@ -25,6 +25,88 @@
           "Effect": "Allow",
           "Resource": "arn:aws:ssm:eu-north-1:111122223333:parameter/rl/agent/enabled",
           "Sid": "KillSwitch"
+        },
+        {
+          "Action": [
+            "ssm:GetParameter",
+            "ssm:PutParameter"
+          ],
+          "Effect": "Allow",
+          "Resource": "arn:aws:ssm:eu-north-1:111122223333:parameter/rl/drill/tool-fault",
+          "Sid": "DrillToolFaultHook"
+        },
+        {
+          "Action": [
+            "ssm:SendCommand",
+            "ssm:CreateDocument",
+            "ssm:UpdateDocument",
+            "ssm:UpdateDocumentDefaultVersion",
+            "ssm:UpdateDocumentMetadata",
+            "ssm:ModifyDocumentPermission",
+            "ssm:DeleteDocument",
+            "ssm:CreateAssociation",
+            "ssm:CreateAssociationBatch",
+            "ssm:UpdateAssociation"
+          ],
+          "Effect": "Deny",
+          "Resource": "arn:aws:ssm:eu-north-1:111122223333:document/rl-runbook",
+          "Sid": "B8DenyRunOrChangeRunbook"
+        },
+        {
+          "Action": "ssm:UpdateAssociation",
+          "Effect": "Deny",
+          "Resource": "arn:aws:ssm:eu-north-1:111122223333:association/*",
+          "Sid": "B8DenyChangeAnyAssociation"
+        },
+        {
+          "Action": [
+            "states:StartExecution",
+            "states:StopExecution",
+            "states:UpdateStateMachine",
+            "states:DeleteStateMachine",
+            "states:RedriveExecution"
+          ],
+          "Effect": "Deny",
+          "Resource": [
+            "arn:aws:states:eu-north-1:111122223333:stateMachine:rl-approval",
+            "arn:aws:states:eu-north-1:111122223333:stateMachine:rl-approval:*",
+            "arn:aws:states:eu-north-1:111122223333:execution:rl-approval:*"
+          ],
+          "Sid": "B8DenyStateMachineControl"
+        },
+        {
+          "Action": [
+            "states:SendTaskSuccess",
+            "states:SendTaskFailure"
+          ],
+          "Condition": {
+            "StringEquals": {
+              "aws:RequestedRegion": "eu-north-1"
+            }
+          },
+          "Effect": "Deny",
+          "Resource": "*",
+          "Sid": "B8DenyTaskResultsHaveNoResourceType"
+        },
+        {
+          "Action": [
+            "s3:PutObject",
+            "s3:DeleteObject",
+            "s3:DeleteObjectVersion",
+            "s3:BypassGovernanceRetention",
+            "s3:PutObjectRetention",
+            "s3:PutObjectLegalHold",
+            "s3:PutBucketObjectLockConfiguration",
+            "s3:PutBucketPolicy",
+            "s3:DeleteBucketPolicy",
+            "s3:DeleteBucket"
+          ],
+          "Effect": "Deny",
+          "Resource": [
+            "arn:aws:s3:::rl-audit-111122223333-eu-north-1",
+            "arn:aws:s3:::rl-audit-111122223333-eu-north-1/*"
+          ],
+          "Sid": "B8DenyAuditBucketWritesAndBypass"
         }
       ],
       "Version": "2012-10-17"

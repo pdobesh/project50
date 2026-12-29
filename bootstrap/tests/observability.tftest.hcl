@@ -18,8 +18,9 @@ mock_provider "aws" {
 }
 
 variables {
-  reader_principal_arns = ["arn:aws:iam::111122223333:user/reader"]
-  apply_principal_arns  = ["arn:aws:iam::111122223333:user/admin"]
+  reader_principal_arns   = ["arn:aws:iam::111122223333:user/reader"]
+  apply_principal_arns    = ["arn:aws:iam::111122223333:user/admin"]
+  approver_principal_arns = ["arn:aws:iam::111122223333:user/approver"]
 }
 
 run "resource_policies_equal_their_golden_files" {

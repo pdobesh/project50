@@ -1,0 +1,32 @@
+{
+  "data": {
+    "record": {
+      "action_class": "runbook_step",
+      "alert": "NodeFilesystemAlmostFull",
+      "confidence": 0.9,
+      "evidence": [
+        {
+          "id": "004a3ab4ae69ba328aa4c42b53ae5eae7c40f6da0000d15ce6820c0d9b60304e",
+          "key": "live/004a3ab4ae69ba328aa4c42b53ae5eae7c40f6da0000d15ce6820c0d9b60304e.txt"
+        }
+      ],
+      "execution_arn": "arn:aws:states:eu-north-1:<ACCOUNT_ID>:execution:rl-approval:live-8845785f0eb27aee76a7b5ab7be74168",
+      "origin": "live",
+      "proposal_id": "live-8845785f0eb27aee76a7b5ab7be74168",
+      "revert_commit": null,
+      "root_cause": "disk_full_deleted_open",
+      "runbook_step": "release_deleted_open_files",
+      "shown_sha256": "a9331549f0f72686a9ad2d56d3f4287aec7177f02fb05784084583d3389c1bb9",
+      "ssm_step": "release-deleted-file",
+      "started_at": "2026-12-28T08:54:14.348Z",
+      "summary": "The filesystem is 27% full, and there are deleted files still held open by processes, which is causing high inode usage. The action to take is to release these deleted open files."
+    }
+  },
+  "execution_arn": "arn:aws:states:eu-north-1:<ACCOUNT_ID>:execution:rl-approval:live-8845785f0eb27aee76a7b5ab7be74168",
+  "origin": "live",
+  "prev_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+  "proposal_id": "live-8845785f0eb27aee76a7b5ab7be74168",
+  "seq": 0,
+  "state": "received",
+  "time": "2026-12-28T08:54:16.929Z"
+}

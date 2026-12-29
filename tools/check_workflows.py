@@ -11,9 +11,13 @@ Exit code 1 if any rule is broken. The rules that matter most:
   only a reusable workflow of this repository, without passing secrets;
 - the workflow's default `permissions` are exactly `contents: read`; a job writes only the scopes
   listed in JOB_WRITES;
-- `id-token: write` appears only at job level, and only in the jobs listed in JOB_ROLES (`plan`,
-  `apply`, `publish`). Such a job assumes its OIDC role only through `tools/oidc_env.sh <role>`, on
-  `ubuntu-24.04`, and only the role listed for it. `apply` and `publish` run on `main` in
+- `id-token: write` appears only at job level, and only in the jobs listed in JOB_ROLES. In this
+  repository JOB_ROLES, JOB_WRITES and SECRETS are empty: CI has no AWS access (ADR 0001), and the
+  OIDC jobs of project47 (`terraform.yml` plan and apply, `release.yml` publish, ADR 0007) are not
+  brought over, so no job may hold the token and no workflow may name a secret. The rules below for
+  such jobs stay, tested with project47's tables (tools/tests/test_check_workflows.py). Such a job
+  assumes its OIDC role only through `tools/oidc_env.sh <role>`, on `ubuntu-24.04`, and only the role
+  listed for it. `apply` and `publish` run on `main` in
   `environment: prod`; `plan` declares no environment (the subject of its token would change) and, on
   pull requests, skips forks;
 - a job with AWS access runs only `actions/checkout` and `actions/setup-python` with plain options, no
@@ -23,9 +27,8 @@ Exit code 1 if any rule is broken. The rules that matter most:
   outputs, stdout); `plan` and `apply` of `terraform.yml` share `concurrency: terraform-agent` without
   cancelling;
 - no AWS credential and no repository variable anywhere (GitHub holds no AWS credential, D1, D4); the
-  secrets a workflow may name are listed in SECRETS: `ACCOUNT_ID` (and the GitHub token) in
-  `terraform.yml` and `release.yml`, none in `agent.yml`, `package.yml` and `python.yml`; `ACCOUNT_ID`
-  only in jobs with AWS access;
+  secrets a workflow may name are listed in SECRETS (here: none); `ACCOUNT_ID` only in jobs with AWS
+  access;
 - scripts expand only a few fixed `${{ }}` values; everything else goes through `env:`.
 
 This is a text check that guards against mistakes, not a sandbox: deliberate obfuscation gets
@@ -49,18 +52,15 @@ import yaml
 REPO = Path(__file__).resolve().parents[1]
 WORKFLOW_DIR = REPO / ".github" / "workflows"
 
-# Workflow name (= file name without .yml) -> triggers it may use. `release` does not exist yet
-# (Session B writes it); listing it here lets that pull request change only the workflow.
+# Workflow name (= file name without .yml) -> triggers it may use. project47's `release` is not listed:
+# it would need an OIDC role, and this repository's CI has none (ADR 0001).
 WORKFLOWS = {
     "agent": {"pull_request", "push"},
-    # Brief 8's workflow, taken over next. Listed one pull request ahead: python.yml judges a pull request
-    # with the checker of its base branch. No job of it may hold `id-token: write` or name a secret.
-    "checks": {"pull_request", "push"},
+    "checks": {"pull_request", "push"},  # Brief 8's required check: no path filter, no AWS
     "package": {"workflow_call"},
     "python": {"pull_request", "push"},
     "evals": {"pull_request", "push"},
     "terraform": {"pull_request", "push"},
-    "release": {"push", "workflow_dispatch"},
 }
 # Every workflow that has a `push` trigger runs it on `main` only (paths are allowed besides).
 PUSH_BRANCHES = ["main"]
@@ -83,14 +83,11 @@ AWS_JOB_ACTIONS = {
 }
 
 # (workflow, job id) -> OIDC roles the job may assume. These are the only jobs that may hold
-# `id-token: write`. Keep in step with the trust statements in bootstrap/roles.tf.
+# `id-token: write`. Empty here: CI has no AWS access (ADR 0001). The roles rl-ci-agent-* in bootstrap/
+# trust project47 only (CLAUDE.md); project47 lists terraform plan and apply and release publish.
 PLAN_ROLE = "rl-ci-agent-plan"
 DEPLOY_ROLE = "rl-ci-agent-deploy"
-JOB_ROLES = {
-    ("terraform", "plan"): {PLAN_ROLE},
-    ("terraform", "apply"): {DEPLOY_ROLE},
-    ("release", "publish"): {DEPLOY_ROLE},
-}
+JOB_ROLES: dict[tuple[str, str], set[str]] = {}
 DEPLOY_ENVIRONMENT = "prod"
 OIDC_RUNNER = "ubuntu-24.04"
 OIDC_ENV = re.compile(r"tools/oidc_env\.sh\b(?:[ \t]+([A-Za-z0-9_-]+)(?=\s|$))?")
@@ -104,7 +101,7 @@ CONCURRENT_JOBS = {("terraform", "plan"), ("terraform", "apply")}
 
 # (workflow, job id) -> permission scopes besides `contents: read` that the job may write.
 # `id-token: write` has its own rule (JOB_ROLES).
-JOB_WRITES = {("terraform", "plan"): {"pull-requests"}}
+JOB_WRITES: dict[tuple[str, str], set[str]] = {}  # project47: the terraform plan job writes pull-requests
 
 USES = re.compile(r"^([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)(/[^@\s]+)?@([0-9a-f]{40})$")
 LOCAL_WORKFLOW = re.compile(r"^\./\.github/workflows/([A-Za-z0-9_-]+)\.yml$")
@@ -114,12 +111,9 @@ AWS_CREDENTIAL = re.compile(
 )
 # No repository or organisation variable at all (D4).
 VARS_REF = re.compile(r"\bvars\s*(\.|\[)")
-# Secrets a workflow may name. GITHUB_TOKEN is not a credential of the owner's: the plan comment and the
-# release pull request use it. A workflow not listed here may name no secret at all.
-SECRETS = {
-    "terraform": {"GITHUB_TOKEN", "ACCOUNT_ID"},
-    "release": {"GITHUB_TOKEN", "ACCOUNT_ID"},
-}
+# Secrets a workflow may name. A workflow not listed here may name no secret at all. Empty here: no
+# workflow of this repository names a secret (project47: GITHUB_TOKEN and ACCOUNT_ID in terraform and release).
+SECRETS: dict[str, set[str]] = {}
 EXPRESSION = re.compile(r"\$\{\{(.*?)\}\}", re.DOTALL)
 SECRET_NAME = re.compile(r"\bsecrets\s*\.\s*([A-Za-z0-9_]+)")
 SECRET_WHOLE = re.compile(r"\bsecrets\b(?!\s*\.)")
@@ -412,7 +406,7 @@ def check_workflow(name: str, text: str) -> list[str]:
         if has_aws:
             allowed_roles = JOB_ROLES.get(key)
             if allowed_roles is None:
-                listed = ", ".join(f"{w}.yml: {j}" for w, j in sorted(JOB_ROLES))
+                listed = ", ".join(f"{w}.yml: {j}" for w, j in sorted(JOB_ROLES)) or "none: CI has no AWS access, ADR 0001"
                 bad(where, f"job {job_id!r} of workflow {wf_name!r} may not assume an OIDC role or hold "
                            f"`id-token: write` (only {listed})")
             else:

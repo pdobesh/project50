@@ -20,22 +20,20 @@ pkg = importlib.util.module_from_spec(SPEC)
 sys.modules["package_lambda_tool"] = pkg
 SPEC.loader.exec_module(pkg)
 
-EXPECTED = [
-    "gateway/__init__.py",
-    "gateway/functions/__init__.py",
-    "gateway/functions/cases/__init__.py",
-    "gateway/functions/cases/handler.py",
-    "gateway/functions/common.py",
-    "gateway/functions/tool_input.py",
-    "gateway/runbook_map.json",
-    "gateway/tools.schema.json",
-    "rl_common/__init__.py",
-    "rl_common/errors.py",
-    "rl_common/evidence.py",
-    "rl_common/policy.py",
-    "rl_common/redact.py",
-    "rl_common/schema.py",
-]
+RL_COMMON = sorted(f"rl_common/{p.name}" for p in (pkg.REPO / "rl_common").glob("*.py") if p.name not in pkg.AGENT_ONLY)
+EXPECTED = sorted(
+    [
+        "gateway/__init__.py",
+        "gateway/functions/__init__.py",
+        "gateway/functions/cases/__init__.py",
+        "gateway/functions/cases/handler.py",
+        "gateway/functions/common.py",
+        "gateway/functions/tool_input.py",
+        "gateway/runbook_map.json",
+        "gateway/tools.schema.json",
+    ]
+    + RL_COMMON
+)
 
 
 @pytest.fixture(scope="module")
@@ -158,6 +156,41 @@ def test_main_writes_the_zip_and_prints_its_hash(tmp_path, capsys):
     printed = capsys.readouterr().out
     assert f"source_code_hash {pkg.source_code_hash(out.read_bytes())}" in printed
     assert str(tmp_path) not in printed
+
+
+@pytest.mark.parametrize(
+    ("function", "handlers"),
+    [
+        ("approval", ["approval/check.py", "approval/record.py", "approval/register.py", "approval/validate.py"]),
+        ("proposal", ["gateway/functions/proposal/handler.py", "gateway/functions/proposal/tool.json"]),
+    ],
+)
+def test_the_brief_8_zips_hold_their_handlers_and_the_case_index(function, handlers):
+    data = pkg.build_zip(function)
+    assert pkg.build_zip(function) == data
+    with zipfile.ZipFile(io.BytesIO(data)) as archive:
+        names = archive.namelist()
+        index = json.loads(archive.read(pkg.CASE_INDEX))
+    assert set(handlers) <= set(names) and set(RL_COMMON) <= set(names)
+    assert not any("/tests/" in n or n.endswith("ssm_rules.py") or n == pkg.RUNBOOK_MAP for n in names)
+    assert index == pkg.build_case_index.build() and index
+
+
+def test_the_packed_approval_functions_import_alone(tmp_path):
+    with zipfile.ZipFile(io.BytesIO(pkg.build_zip("approval"))) as archive:
+        archive.extractall(tmp_path)
+    code = (
+        "import sys\n"
+        f"sys.path.insert(0, {str(tmp_path)!r})\n"
+        "for blocked in ('jsonschema', 'yaml', 'boto3', 'botocore'):\n"
+        "    sys.modules[blocked] = None\n"
+        "import approval.validate, approval.register, approval.check, approval.record\n"
+        "from rl_common import evidence_store\n"
+        "print(len(evidence_store.load_index()))\n"
+    )
+    done = subprocess.run([sys.executable, "-I", "-c", code], capture_output=True, text=True, check=False, cwd=tmp_path)
+    assert done.returncode == 0, done.stderr
+    assert int(done.stdout.strip()) == len(pkg.build_case_index.build())
 
 
 def test_an_unknown_function_is_refused():

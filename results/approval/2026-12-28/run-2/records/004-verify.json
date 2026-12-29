@@ -1,0 +1,20 @@
+{
+  "data": {
+    "command_id": "3ff17c05-963c-4b09-acb5-249443ab1cfc",
+    "ended": "2026-12-28T16:04:22.823Z",
+    "instance_id": "i-88d0",
+    "response_code": 0,
+    "started": "2026-12-28T16:04:20.823Z",
+    "status": "Success",
+    "status_details": "Success",
+    "stderr": "",
+    "stdout": "rl-runbook step=release-deleted-file mode=verify host=<host> time=2026-12-28T16:04:20Z\ncandidates left: 0; disk use: 27%\nOK\n"
+  },
+  "execution_arn": "arn:aws:states:eu-north-1:<ACCOUNT_ID>:execution:rl-approval:live-c08270da4967f5aa5c612136019bf72d",
+  "origin": "live",
+  "prev_sha256": "3d733d7c1c665b87c47a56956aba0dc3fa4e75c328077b89de40de283be6858d",
+  "proposal_id": "live-c08270da4967f5aa5c612136019bf72d",
+  "seq": 4,
+  "state": "verify",
+  "time": "2026-12-28T16:04:25.894Z"
+}

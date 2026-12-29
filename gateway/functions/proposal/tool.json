@@ -1,0 +1,61 @@
+{
+  "$comment": "The tool of the targets proposal on both gateways (PLAN.md, Phase 4, decision P1). Terraform builds the target's inline_payload from it. AgentCore tool schemas carry type, description, properties, items and required only, and the gateway refuses a null for a string field, so the nullable fields of schema 2 (alert, runbook_step, revert_commit; rl_common.schema.NULLABLE_FIELDS) are optional here: a caller leaves them out when they are null, and the function puts them back as null. Null and enum rules live in the function (rl_common.proposal), which checks schema 2 in full and refuses any field not listed here, origin included. gateway/tests/test_proposal_handler.py keeps this file in step with rl_common/schema.py.",
+  "tools": [
+    {
+      "name": "submit_proposal",
+      "description": "Submit a schema 2 proposal as a change request. A human sees the evidence and approves or rejects; nothing changes before that, and only a pre-defined runbook step can run. The answer is {status: submitted|duplicate|refused, proposal_id, reason}.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "schema_version": {
+            "type": "integer",
+            "description": "Always 2."
+          },
+          "alert": {
+            "type": "string",
+            "description": "The alert that started the triage. Leave the field out when it does not apply (null)."
+          },
+          "root_cause": {
+            "type": "string",
+            "description": "The single most likely root cause. none = nothing is wrong. unknown = the evidence does not support any listed cause. One of: disk_full_deleted_open, oom_kill, bad_release_config, backup_stale, none, unknown."
+          },
+          "confidence": {
+            "type": "number",
+            "description": "How sure you are, from 0 to 1."
+          },
+          "evidence_ids": {
+            "type": "array",
+            "description": "The evidence_id of every tool result that supports the root cause. At least one unless root_cause is none.",
+            "items": {
+              "type": "string"
+            }
+          },
+          "action_class": {
+            "type": "string",
+            "description": "runbook_step or propose_pr. escalate and no_action need no change request."
+          },
+          "runbook_step": {
+            "type": "string",
+            "description": "One of release_deleted_open_files, rerun_backup_job. Only when action_class is runbook_step; leave the field out otherwise (null)."
+          },
+          "revert_commit": {
+            "type": "string",
+            "description": "The full SHA of the commit to revert. Only when action_class is propose_pr; leave the field out otherwise (null)."
+          },
+          "summary": {
+            "type": "string",
+            "description": "One or two sentences for the on-call engineer: what you found and what the action class means here. No commands."
+          }
+        },
+        "required": [
+          "schema_version",
+          "root_cause",
+          "confidence",
+          "evidence_ids",
+          "action_class",
+          "summary"
+        ]
+      }
+    }
+  ]
+}

@@ -8,7 +8,10 @@
         {
           "Action": "lambda:InvokeFunction",
           "Effect": "Allow",
-          "Resource": "arn:aws:lambda:eu-north-1:111122223333:function:rl-tool-cases",
+          "Resource": [
+            "arn:aws:lambda:eu-north-1:111122223333:function:rl-tool-cases",
+            "arn:aws:lambda:eu-north-1:111122223333:function:rl-proposal-dev"
+          ],
           "Sid": "InvokeCasesTool"
         },
         {

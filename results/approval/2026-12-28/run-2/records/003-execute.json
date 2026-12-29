@@ -1,0 +1,20 @@
+{
+  "data": {
+    "command_id": "de0a0b2a-ebd8-4a7d-883f-0f943247373c",
+    "ended": "2026-12-28T16:04:17.302Z",
+    "instance_id": "i-88d0",
+    "response_code": 0,
+    "started": "2026-12-28T16:04:15.302Z",
+    "status": "Success",
+    "status_details": "Success",
+    "stderr": "",
+    "stdout": "rl-runbook step=release-deleted-file mode=execute host=<host> time=2026-12-28T16:04:15Z\nreleased 963072820 bytes: pid 11665 /proc/11665/fd/3 /var/lib/rl-drill/fill\ndisk use: 27%\n"
+  },
+  "execution_arn": "arn:aws:states:eu-north-1:<ACCOUNT_ID>:execution:rl-approval:live-c08270da4967f5aa5c612136019bf72d",
+  "origin": "live",
+  "prev_sha256": "cc7c08942b1e6ae7b13fdf4b594025b1aae78032b7075af1ee68d2bf80fed932",
+  "proposal_id": "live-c08270da4967f5aa5c612136019bf72d",
+  "seq": 3,
+  "state": "execute",
+  "time": "2026-12-28T16:04:20.394Z"
+}

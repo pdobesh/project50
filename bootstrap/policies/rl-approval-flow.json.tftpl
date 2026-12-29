@@ -1,0 +1,44 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "InvokeWorkflowFunctions",
+      "Effect": "Allow",
+      "Action": "lambda:InvokeFunction",
+      "Resource": [
+        "arn:${partition}:lambda:${region}:${account_id}:function:rl-approval-validate",
+        "arn:${partition}:lambda:${region}:${account_id}:function:rl-approval-register",
+        "arn:${partition}:lambda:${region}:${account_id}:function:rl-approval-check",
+        "arn:${partition}:lambda:${region}:${account_id}:function:rl-approval-record"
+      ]
+    },
+    {
+      "Sid": "SendTheRunbookDocumentOnly",
+      "Effect": "Allow",
+      "Action": "ssm:SendCommand",
+      "Resource": "arn:${partition}:ssm:${region}:${account_id}:document/rl-runbook"
+    },
+    {
+      "Sid": "SendOnlyToTheNode",
+      "Effect": "Allow",
+      "Action": "ssm:SendCommand",
+      "Resource": "arn:${partition}:ec2:${region}:${account_id}:instance/*",
+      "Condition": {
+        "StringEquals": {
+          "ssm:resourceTag/Project": "${node_tag}"
+        }
+      }
+    },
+    {
+      "Sid": "CommandResultsHaveNoResourceType",
+      "Effect": "Allow",
+      "Action": "ssm:GetCommandInvocation",
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": "${region}"
+        }
+      }
+    }
+  ]
+}

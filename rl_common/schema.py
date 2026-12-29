@@ -132,6 +132,18 @@ PROPOSAL_SCHEMA: dict = {
 FIELDS = tuple(PROPOSAL_SCHEMA["required"])
 
 
+def _nullable(spec: dict) -> bool:
+    kinds = spec.get("type")
+    return "null" in (kinds if isinstance(kinds, list) else [kinds]) or None in spec.get("enum", [])
+
+
+# The fields that may be null: alert, runbook_step, revert_commit. An AgentCore tool schema cannot say
+# "string or null" (the gateway refuses a null for a string field, seen on the first Phase 4 run of
+# Brief 8), so the tool submit_proposal lists them as optional and a caller leaves them out when they
+# are null; the function puts them back as null before it checks schema 2 in full.
+NULLABLE_FIELDS = tuple(f for f in FIELDS if _nullable(PROPOSAL_SCHEMA["properties"][f]))
+
+
 @lru_cache(maxsize=1)
 def validator():
     """A Draft 2020-12 validator for PROPOSAL_SCHEMA."""

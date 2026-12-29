@@ -47,6 +47,10 @@ parts of that do not fit the rule that `rl-apply` builds everything in `infra/`:
 - The four actions above run on `"*"` with `aws:RequestedRegion = eu-north-1`, and
   `cloudwatch:PutMetricData` also with `cloudwatch:namespace = bedrock-agentcore`.
   `bootstrap/tests/roles.tftest.hcl` lists them and allows `"*"` for nothing else.
+  *Note (2026-12-22): that list now holds twenty actions, among them AgentCore creates and lists,
+  `ec2:DescribeInstances`, the two task results of `rl-approver` and
+  `states:ValidateStateMachineDefinition`. The comment above it says which brief added which. Each
+  still needs the region condition.*
 - Each resource policy has a golden file in `bootstrap/tests/golden/resource-policies/`. The test
   `bootstrap/tests/observability.tftest.hcl` checks it and checks rules:
   - one service principal per statement;

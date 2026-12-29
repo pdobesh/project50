@@ -1,0 +1,20 @@
+{
+  "data": {
+    "command_id": "5690bd22-e81b-4fcf-9c77-57194a9df757",
+    "ended": "2026-12-28T13:58:08.914Z",
+    "instance_id": "i-66a2",
+    "response_code": 0,
+    "started": "2026-12-28T13:58:08.914Z",
+    "status": "Success",
+    "status_details": "Success",
+    "stderr": "",
+    "stdout": "rl-runbook step=restart-backup-timer mode=dry-run host=<host> time=2026-12-28T13:58:08Z\ntimer enabled: enabled\ntimer active: active\nnext run: 24min 37.730563s\nlast backup result: success\nlast backup exit status: 0\nexecute would run: systemctl reset-failed rl-backup.service; systemctl enable rl-backup.timer; systemctl restart rl-backup.timer; systemctl start rl-backup.service\n"
+  },
+  "execution_arn": "arn:aws:states:eu-north-1:<ACCOUNT_ID>:execution:rl-approval:dev-6070285c0af9c29bda3de271688b2cd8",
+  "origin": "dev",
+  "prev_sha256": "66b28ec0661438bc34cda828757ae6992bb1a4d17cf3c2d868f9d430687392e2",
+  "proposal_id": "dev-6070285c0af9c29bda3de271688b2cd8",
+  "seq": 2,
+  "state": "dry-run",
+  "time": "2026-12-28T13:58:14.028Z"
+}

@@ -1,0 +1,32 @@
+{
+  "data": {
+    "record": {
+      "action_class": "runbook_step",
+      "alert": "NodeFilesystemAlmostFull",
+      "confidence": 0.9,
+      "evidence": [
+        {
+          "id": "c42726303a3caaba46c7eb9976d57b589fb064032e725ffc97a910855c530547",
+          "key": "live/c42726303a3caaba46c7eb9976d57b589fb064032e725ffc97a910855c530547.txt"
+        }
+      ],
+      "execution_arn": "arn:aws:states:eu-north-1:<ACCOUNT_ID>:execution:rl-approval:live-65173ad82e24aa0302f5ad83b5afb4a5",
+      "origin": "live",
+      "proposal_id": "live-65173ad82e24aa0302f5ad83b5afb4a5",
+      "revert_commit": null,
+      "root_cause": "disk_full_deleted_open",
+      "runbook_step": "release_deleted_open_files",
+      "shown_sha256": "30448a22c0a67de6bc0e696a5f69f1f5ade6207310bd9fb7b72cc589cc374ffc",
+      "ssm_step": "release-deleted-file",
+      "started_at": "2026-12-27T19:47:48.618Z",
+      "summary": "The alert is due to deleted files still being held open by processes, which is causing the filesystem to appear full. Restarting the process that holds these files open will free up the space."
+    }
+  },
+  "execution_arn": "arn:aws:states:eu-north-1:<ACCOUNT_ID>:execution:rl-approval:live-65173ad82e24aa0302f5ad83b5afb4a5",
+  "origin": "live",
+  "prev_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+  "proposal_id": "live-65173ad82e24aa0302f5ad83b5afb4a5",
+  "seq": 0,
+  "state": "received",
+  "time": "2026-12-27T19:47:51.915Z"
+}

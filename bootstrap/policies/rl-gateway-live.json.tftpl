@@ -5,7 +5,10 @@
       "Sid": "InvokeLiveTool",
       "Effect": "Allow",
       "Action": "lambda:InvokeFunction",
-      "Resource": "arn:${partition}:lambda:${region}:${account_id}:function:rl-tool-live"
+      "Resource": [
+        "arn:${partition}:lambda:${region}:${account_id}:function:rl-tool-live",
+        "arn:${partition}:lambda:${region}:${account_id}:function:rl-proposal-live"
+      ]
     },
     {
       "Sid": "ReadPolicyEngine",

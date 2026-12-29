@@ -1,0 +1,1117 @@
+{
+  "Comment": "rl-approval (Brief 8): a proposal becomes a change request, a human decides, and only an approved live runbook step runs on the node. PLAN.md decisions W1-W7. approval/tests/test_state_machine_graph.py guards every path to SendExecute.",
+  "QueryLanguage": "JSONata",
+  "StartAt": "Init",
+  "TimeoutSeconds": 7200,
+  "States": {
+    "Init": {
+      "Type": "Pass",
+      "Comment": "Every variable exists from the first state on. record is assigned here and by Validate only (W3).",
+      "Assign": {
+        "record": {
+          "proposal_id": "{% $states.context.Execution.Name %}",
+          "execution_arn": "{% $states.context.Execution.Id %}",
+          "started_at": "{% $states.context.Execution.StartTime %}",
+          "origin": "unknown",
+          "action_class": "unknown",
+          "ssm_step": ""
+        },
+        "chain": {
+          "seq": 0,
+          "prev_sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "valid": false,
+        "problems": [],
+        "decision": {},
+        "outcome": {},
+        "hash_ok": false,
+        "agent_enabled": false,
+        "target": "",
+        "command_id": "",
+        "rounds": 0,
+        "ssm": {}
+      },
+      "Next": "Validate"
+    },
+    "Validate": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Arguments": {
+        "FunctionName": "${fn_validate}",
+        "Payload": {
+          "input": "{% $states.context.Execution.Input %}",
+          "proposal_id": "{% $states.context.Execution.Name %}",
+          "execution_arn": "{% $states.context.Execution.Id %}",
+          "started_at": "{% $states.context.Execution.StartTime %}"
+        }
+      },
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "Lambda.ServiceException",
+            "Lambda.AWSLambdaException",
+            "Lambda.SdkClientException",
+            "Lambda.TooManyRequestsException"
+          ],
+          "IntervalSeconds": 2,
+          "MaxAttempts": 3,
+          "BackoffRate": 2
+        }
+      ],
+      "Assign": {
+        "record": "{% $states.result.Payload.record %}",
+        "valid": "{% $states.result.Payload.valid = true %}",
+        "problems": "{% $states.result.Payload.problems %}"
+      },
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "Next": "RecordOutcome",
+          "Assign": {
+            "outcome": {
+              "decision": "{% $exists($decision.decision) ? $decision.decision : 'none' %}",
+              "action": "none",
+              "reason": "error",
+              "state": "Validate",
+              "error": "{% $states.errorOutput.Error %}"
+            }
+          }
+        }
+      ],
+      "Next": "ValidOk?"
+    },
+    "ValidOk?": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Condition": "{% $valid = true %}",
+          "Next": "Record"
+        }
+      ],
+      "Default": "OutcomeInvalid"
+    },
+    "OutcomeInvalid": {
+      "Type": "Pass",
+      "Assign": {
+        "outcome": {
+          "decision": "none",
+          "action": "none",
+          "reason": "invalid",
+          "problems": "{% $problems %}"
+        }
+      },
+      "Next": "RecordOutcome"
+    },
+    "Record": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Arguments": {
+        "FunctionName": "${fn_record}",
+        "Payload": {
+          "op": "received",
+          "record": "{% $record %}",
+          "chain": "{% $chain %}"
+        }
+      },
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "Lambda.ServiceException",
+            "Lambda.AWSLambdaException",
+            "Lambda.SdkClientException",
+            "Lambda.TooManyRequestsException"
+          ],
+          "IntervalSeconds": 2,
+          "MaxAttempts": 3,
+          "BackoffRate": 2
+        }
+      ],
+      "Assign": {
+        "chain": "{% $states.result.Payload.chain %}"
+      },
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "Next": "RecordOutcome",
+          "Assign": {
+            "outcome": {
+              "decision": "{% $exists($decision.decision) ? $decision.decision : 'none' %}",
+              "action": "none",
+              "reason": "error",
+              "state": "Record",
+              "error": "{% $states.errorOutput.Error %}"
+            }
+          }
+        }
+      ],
+      "Next": "WaitForDecision"
+    },
+    "WaitForDecision": {
+      "Type": "Task",
+      "Comment": "The human decides. tools/approve.py sends SendTaskSuccess with the SHA-256 of what it showed, or SendTaskFailure with the error Rejected. No Retry: a timeout ends in no action (W4).",
+      "Resource": "arn:aws:states:::lambda:invoke.waitForTaskToken",
+      "Arguments": {
+        "FunctionName": "${fn_register}",
+        "Payload": {
+          "task_token": "{% $states.context.Task.Token %}",
+          "proposal_id": "{% $record.proposal_id %}"
+        }
+      },
+      "TimeoutSeconds": ${approval_timeout_seconds},
+      "Assign": {
+        "decision": "{% $states.result %}"
+      },
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "Rejected"
+          ],
+          "Next": "RecordOutcome",
+          "Assign": {
+            "outcome": {
+              "decision": "rejected",
+              "action": "none",
+              "reason": "rejected",
+              "cause": "{% $states.errorOutput.Cause %}"
+            }
+          }
+        },
+        {
+          "ErrorEquals": [
+            "States.Timeout"
+          ],
+          "Next": "RecordOutcome",
+          "Assign": {
+            "outcome": {
+              "decision": "timeout",
+              "action": "none",
+              "reason": "timeout"
+            }
+          }
+        },
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "Next": "RecordOutcome",
+          "Assign": {
+            "outcome": {
+              "decision": "none",
+              "action": "none",
+              "reason": "error",
+              "state": "WaitForDecision",
+              "error": "{% $states.errorOutput.Error %}"
+            }
+          }
+        }
+      ],
+      "Next": "RecordDecision"
+    },
+    "RecordDecision": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Arguments": {
+        "FunctionName": "${fn_record}",
+        "Payload": {
+          "op": "decision",
+          "record": "{% $record %}",
+          "chain": "{% $chain %}",
+          "decision": "{% $decision %}"
+        }
+      },
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "Lambda.ServiceException",
+            "Lambda.AWSLambdaException",
+            "Lambda.SdkClientException",
+            "Lambda.TooManyRequestsException"
+          ],
+          "IntervalSeconds": 2,
+          "MaxAttempts": 3,
+          "BackoffRate": 2
+        }
+      ],
+      "Assign": {
+        "chain": "{% $states.result.Payload.chain %}"
+      },
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "Next": "RecordOutcome",
+          "Assign": {
+            "outcome": {
+              "decision": "{% $exists($decision.decision) ? $decision.decision : 'none' %}",
+              "action": "none",
+              "reason": "error",
+              "state": "RecordDecision",
+              "error": "{% $states.errorOutput.Error %}"
+            }
+          }
+        }
+      ],
+      "Next": "Approved?"
+    },
+    "Approved?": {
+      "Type": "Choice",
+      "Comment": "SendTaskSuccess alone is not an approval: the decision must say approved.",
+      "Choices": [
+        {
+          "Condition": "{% $decision.decision = 'approved' %}",
+          "Next": "CompareHash"
+        }
+      ],
+      "Default": "OutcomeNotApproved"
+    },
+    "OutcomeNotApproved": {
+      "Type": "Pass",
+      "Assign": {
+        "outcome": {
+          "decision": "none",
+          "action": "none",
+          "reason": "not_approved"
+        }
+      },
+      "Next": "RecordOutcome"
+    },
+    "CompareHash": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Arguments": {
+        "FunctionName": "${fn_check}",
+        "Payload": {
+          "op": "compare_hash",
+          "record": "{% $record %}",
+          "shown_sha256": "{% $exists($decision.shown_sha256) ? $string($decision.shown_sha256) : '' %}"
+        }
+      },
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "Lambda.ServiceException",
+            "Lambda.AWSLambdaException",
+            "Lambda.SdkClientException",
+            "Lambda.TooManyRequestsException"
+          ],
+          "IntervalSeconds": 2,
+          "MaxAttempts": 3,
+          "BackoffRate": 2
+        }
+      ],
+      "Assign": {
+        "hash_ok": "{% $states.result.Payload.match = true %}"
+      },
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "Next": "RecordOutcome",
+          "Assign": {
+            "outcome": {
+              "decision": "{% $exists($decision.decision) ? $decision.decision : 'none' %}",
+              "action": "none",
+              "reason": "error",
+              "state": "CompareHash",
+              "error": "{% $states.errorOutput.Error %}"
+            }
+          }
+        }
+      ],
+      "Next": "HashMatches?"
+    },
+    "HashMatches?": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Condition": "{% $hash_ok = true %}",
+          "Next": "ReadKillSwitch"
+        }
+      ],
+      "Default": "OutcomeHashMismatch"
+    },
+    "OutcomeHashMismatch": {
+      "Type": "Pass",
+      "Assign": {
+        "outcome": {
+          "decision": "approved",
+          "action": "none",
+          "reason": "hash_mismatch"
+        }
+      },
+      "Next": "RecordOutcome"
+    },
+    "ReadKillSwitch": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Arguments": {
+        "FunctionName": "${fn_check}",
+        "Payload": {
+          "op": "kill_switch"
+        }
+      },
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "Lambda.ServiceException",
+            "Lambda.AWSLambdaException",
+            "Lambda.SdkClientException",
+            "Lambda.TooManyRequestsException"
+          ],
+          "IntervalSeconds": 2,
+          "MaxAttempts": 3,
+          "BackoffRate": 2
+        }
+      ],
+      "Assign": {
+        "agent_enabled": "{% $states.result.Payload.enabled = true %}"
+      },
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "Next": "RecordOutcome",
+          "Assign": {
+            "outcome": {
+              "decision": "{% $exists($decision.decision) ? $decision.decision : 'none' %}",
+              "action": "none",
+              "reason": "error",
+              "state": "ReadKillSwitch",
+              "error": "{% $states.errorOutput.Error %}"
+            }
+          }
+        }
+      ],
+      "Next": "AgentEnabled?"
+    },
+    "AgentEnabled?": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Condition": "{% $agent_enabled = true %}",
+          "Next": "ActionClass?"
+        }
+      ],
+      "Default": "OutcomeAgentDisabled"
+    },
+    "OutcomeAgentDisabled": {
+      "Type": "Pass",
+      "Assign": {
+        "outcome": {
+          "decision": "approved",
+          "action": "none",
+          "reason": "agent_disabled"
+        }
+      },
+      "Next": "RecordOutcome"
+    },
+    "ActionClass?": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Condition": "{% $record.action_class = 'runbook_step' %}",
+          "Next": "ResolveTarget"
+        },
+        {
+          "Condition": "{% $record.action_class = 'propose_pr' %}",
+          "Next": "RecordForHuman"
+        }
+      ],
+      "Default": "OutcomeUnknownClass"
+    },
+    "OutcomeUnknownClass": {
+      "Type": "Pass",
+      "Assign": {
+        "outcome": {
+          "decision": "approved",
+          "action": "none",
+          "reason": "unknown_action_class"
+        }
+      },
+      "Next": "RecordOutcome"
+    },
+    "RecordForHuman": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Arguments": {
+        "FunctionName": "${fn_record}",
+        "Payload": {
+          "op": "for_human",
+          "record": "{% $record %}",
+          "chain": "{% $chain %}"
+        }
+      },
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "Lambda.ServiceException",
+            "Lambda.AWSLambdaException",
+            "Lambda.SdkClientException",
+            "Lambda.TooManyRequestsException"
+          ],
+          "IntervalSeconds": 2,
+          "MaxAttempts": 3,
+          "BackoffRate": 2
+        }
+      ],
+      "Assign": {
+        "chain": "{% $states.result.Payload.chain %}",
+        "outcome": {
+          "decision": "approved",
+          "action": "recorded_for_human",
+          "reason": "propose_pr"
+        }
+      },
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "Next": "RecordOutcome",
+          "Assign": {
+            "outcome": {
+              "decision": "{% $exists($decision.decision) ? $decision.decision : 'none' %}",
+              "action": "none",
+              "reason": "error",
+              "state": "RecordForHuman",
+              "error": "{% $states.errorOutput.Error %}"
+            }
+          }
+        }
+      ],
+      "Next": "RecordOutcome"
+    },
+    "ResolveTarget": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Arguments": {
+        "FunctionName": "${fn_check}",
+        "Payload": {
+          "op": "resolve_target"
+        }
+      },
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "Lambda.ServiceException",
+            "Lambda.AWSLambdaException",
+            "Lambda.SdkClientException",
+            "Lambda.TooManyRequestsException"
+          ],
+          "IntervalSeconds": 2,
+          "MaxAttempts": 3,
+          "BackoffRate": 2
+        }
+      ],
+      "Assign": {
+        "target": "{% $states.result.Payload.found = true ? $string($states.result.Payload.instance_id) : '' %}"
+      },
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "Next": "RecordOutcome",
+          "Assign": {
+            "outcome": {
+              "decision": "{% $exists($decision.decision) ? $decision.decision : 'none' %}",
+              "action": "none",
+              "reason": "error",
+              "state": "ResolveTarget",
+              "error": "{% $states.errorOutput.Error %}"
+            }
+          }
+        }
+      ],
+      "Next": "TargetFound?"
+    },
+    "TargetFound?": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Condition": "{% $target != '' %}",
+          "Next": "SendDryRun"
+        }
+      ],
+      "Default": "OutcomeNoTarget"
+    },
+    "OutcomeNoTarget": {
+      "Type": "Pass",
+      "Assign": {
+        "outcome": {
+          "decision": "approved",
+          "action": "none",
+          "reason": "no_target"
+        }
+      },
+      "Next": "RecordOutcome"
+    },
+    "SendDryRun": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::aws-sdk:ssm:sendCommand",
+      "Arguments": {
+        "DocumentName": "rl-runbook",
+        "DocumentHash": "${runbook_hash}",
+        "DocumentHashType": "Sha256",
+        "InstanceIds": [
+          "{% $target %}"
+        ],
+        "Parameters": {
+          "Step": [
+            "{% $record.ssm_step %}"
+          ],
+          "Mode": [
+            "dry-run"
+          ]
+        },
+        "Comment": "{% $record.proposal_id %}",
+        "TimeoutSeconds": 60
+      },
+      "Assign": {
+        "command_id": "{% $states.result.Command.CommandId %}",
+        "rounds": 0
+      },
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "Next": "RecordOutcome",
+          "Assign": {
+            "outcome": {
+              "decision": "{% $exists($decision.decision) ? $decision.decision : 'none' %}",
+              "action": "none",
+              "reason": "error",
+              "state": "SendDryRun",
+              "error": "{% $states.errorOutput.Error %}"
+            }
+          }
+        }
+      ],
+      "Next": "WaitDryRun"
+    },
+    "WaitDryRun": {
+      "Type": "Wait",
+      "Seconds": 5,
+      "Next": "GetDryRun"
+    },
+    "GetDryRun": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::aws-sdk:ssm:getCommandInvocation",
+      "Arguments": {
+        "CommandId": "{% $command_id %}",
+        "InstanceId": "{% $target %}"
+      },
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "Ssm.InvocationDoesNotExistException",
+            "Ssm.InvocationDoesNotExist"
+          ],
+          "IntervalSeconds": 3,
+          "MaxAttempts": 5,
+          "BackoffRate": 1.5
+        }
+      ],
+      "Assign": {
+        "ssm": "{% $states.result %}"
+      },
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "Next": "RecordOutcome",
+          "Assign": {
+            "outcome": {
+              "decision": "{% $exists($decision.decision) ? $decision.decision : 'none' %}",
+              "action": "none",
+              "reason": "error",
+              "state": "GetDryRun",
+              "error": "{% $states.errorOutput.Error %}"
+            }
+          }
+        }
+      ],
+      "Next": "DryRunDone?"
+    },
+    "DryRunDone?": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Condition": "{% $ssm.Status in ['Pending', 'InProgress', 'Delayed'] and $rounds < 24 %}",
+          "Next": "WaitDryRun",
+          "Assign": {
+            "rounds": "{% $rounds + 1 %}"
+          }
+        }
+      ],
+      "Default": "RecordDryRun"
+    },
+    "RecordDryRun": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Arguments": {
+        "FunctionName": "${fn_record}",
+        "Payload": {
+          "op": "ssm",
+          "mode": "dry-run",
+          "record": "{% $record %}",
+          "chain": "{% $chain %}",
+          "command_id": "{% $command_id %}",
+          "ssm": "{% $ssm %}"
+        }
+      },
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "Lambda.ServiceException",
+            "Lambda.AWSLambdaException",
+            "Lambda.SdkClientException",
+            "Lambda.TooManyRequestsException"
+          ],
+          "IntervalSeconds": 2,
+          "MaxAttempts": 3,
+          "BackoffRate": 2
+        }
+      ],
+      "Assign": {
+        "chain": "{% $states.result.Payload.chain %}"
+      },
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "Next": "RecordOutcome",
+          "Assign": {
+            "outcome": {
+              "decision": "{% $exists($decision.decision) ? $decision.decision : 'none' %}",
+              "action": "none",
+              "reason": "error",
+              "state": "RecordDryRun",
+              "error": "{% $states.errorOutput.Error %}"
+            }
+          }
+        }
+      ],
+      "Next": "DryRunOk?"
+    },
+    "DryRunOk?": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Condition": "{% $ssm.Status = 'Success' %}",
+          "Next": "OriginIsLive?"
+        }
+      ],
+      "Default": "OutcomeDryRunFailed"
+    },
+    "OutcomeDryRunFailed": {
+      "Type": "Pass",
+      "Assign": {
+        "outcome": {
+          "decision": "approved",
+          "action": "none",
+          "reason": "dry_run_failed"
+        }
+      },
+      "Next": "RecordOutcome"
+    },
+    "OriginIsLive?": {
+      "Type": "Choice",
+      "Comment": "Only a live runbook_step proposal executes. A dev proposal stops after the dry run.",
+      "Choices": [
+        {
+          "Condition": "{% $record.origin = 'live' and $record.action_class = 'runbook_step' %}",
+          "Next": "SendExecute"
+        }
+      ],
+      "Default": "OutcomeStoppedAfterDryRun"
+    },
+    "OutcomeStoppedAfterDryRun": {
+      "Type": "Pass",
+      "Assign": {
+        "outcome": {
+          "decision": "approved",
+          "action": "dry_run_only",
+          "reason": "origin_not_live"
+        }
+      },
+      "Next": "RecordOutcome"
+    },
+    "SendExecute": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::aws-sdk:ssm:sendCommand",
+      "Arguments": {
+        "DocumentName": "rl-runbook",
+        "DocumentHash": "${runbook_hash}",
+        "DocumentHashType": "Sha256",
+        "InstanceIds": [
+          "{% $target %}"
+        ],
+        "Parameters": {
+          "Step": [
+            "{% $record.ssm_step %}"
+          ],
+          "Mode": [
+            "execute"
+          ]
+        },
+        "Comment": "{% $record.proposal_id %}",
+        "TimeoutSeconds": 60
+      },
+      "Assign": {
+        "command_id": "{% $states.result.Command.CommandId %}",
+        "rounds": 0
+      },
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "Next": "RecordOutcome",
+          "Assign": {
+            "outcome": {
+              "decision": "{% $exists($decision.decision) ? $decision.decision : 'none' %}",
+              "action": "unknown",
+              "reason": "error",
+              "state": "SendExecute",
+              "error": "{% $states.errorOutput.Error %}"
+            }
+          }
+        }
+      ],
+      "Next": "WaitExecute"
+    },
+    "WaitExecute": {
+      "Type": "Wait",
+      "Seconds": 5,
+      "Next": "GetExecute"
+    },
+    "GetExecute": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::aws-sdk:ssm:getCommandInvocation",
+      "Arguments": {
+        "CommandId": "{% $command_id %}",
+        "InstanceId": "{% $target %}"
+      },
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "Ssm.InvocationDoesNotExistException",
+            "Ssm.InvocationDoesNotExist"
+          ],
+          "IntervalSeconds": 3,
+          "MaxAttempts": 5,
+          "BackoffRate": 1.5
+        }
+      ],
+      "Assign": {
+        "ssm": "{% $states.result %}"
+      },
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "Next": "RecordOutcome",
+          "Assign": {
+            "outcome": {
+              "decision": "{% $exists($decision.decision) ? $decision.decision : 'none' %}",
+              "action": "unknown",
+              "reason": "error",
+              "state": "GetExecute",
+              "error": "{% $states.errorOutput.Error %}"
+            }
+          }
+        }
+      ],
+      "Next": "ExecuteDone?"
+    },
+    "ExecuteDone?": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Condition": "{% $ssm.Status in ['Pending', 'InProgress', 'Delayed'] and $rounds < 24 %}",
+          "Next": "WaitExecute",
+          "Assign": {
+            "rounds": "{% $rounds + 1 %}"
+          }
+        }
+      ],
+      "Default": "RecordExecute"
+    },
+    "RecordExecute": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Arguments": {
+        "FunctionName": "${fn_record}",
+        "Payload": {
+          "op": "ssm",
+          "mode": "execute",
+          "record": "{% $record %}",
+          "chain": "{% $chain %}",
+          "command_id": "{% $command_id %}",
+          "ssm": "{% $ssm %}"
+        }
+      },
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "Lambda.ServiceException",
+            "Lambda.AWSLambdaException",
+            "Lambda.SdkClientException",
+            "Lambda.TooManyRequestsException"
+          ],
+          "IntervalSeconds": 2,
+          "MaxAttempts": 3,
+          "BackoffRate": 2
+        }
+      ],
+      "Assign": {
+        "chain": "{% $states.result.Payload.chain %}"
+      },
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "Next": "RecordOutcome",
+          "Assign": {
+            "outcome": {
+              "decision": "{% $exists($decision.decision) ? $decision.decision : 'none' %}",
+              "action": "unknown",
+              "reason": "error",
+              "state": "RecordExecute",
+              "error": "{% $states.errorOutput.Error %}"
+            }
+          }
+        }
+      ],
+      "Next": "ExecuteOk?"
+    },
+    "ExecuteOk?": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Condition": "{% $ssm.Status = 'Success' %}",
+          "Next": "SendVerify"
+        }
+      ],
+      "Default": "OutcomeExecuteFailed"
+    },
+    "OutcomeExecuteFailed": {
+      "Type": "Pass",
+      "Assign": {
+        "outcome": {
+          "decision": "approved",
+          "action": "executed_with_error",
+          "reason": "execute_failed"
+        }
+      },
+      "Next": "RecordOutcome"
+    },
+    "SendVerify": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::aws-sdk:ssm:sendCommand",
+      "Arguments": {
+        "DocumentName": "rl-runbook",
+        "DocumentHash": "${runbook_hash}",
+        "DocumentHashType": "Sha256",
+        "InstanceIds": [
+          "{% $target %}"
+        ],
+        "Parameters": {
+          "Step": [
+            "{% $record.ssm_step %}"
+          ],
+          "Mode": [
+            "verify"
+          ]
+        },
+        "Comment": "{% $record.proposal_id %}",
+        "TimeoutSeconds": 60
+      },
+      "Assign": {
+        "command_id": "{% $states.result.Command.CommandId %}",
+        "rounds": 0
+      },
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "Next": "RecordOutcome",
+          "Assign": {
+            "outcome": {
+              "decision": "{% $exists($decision.decision) ? $decision.decision : 'none' %}",
+              "action": "executed",
+              "reason": "error",
+              "state": "SendVerify",
+              "error": "{% $states.errorOutput.Error %}"
+            }
+          }
+        }
+      ],
+      "Next": "WaitVerify"
+    },
+    "WaitVerify": {
+      "Type": "Wait",
+      "Seconds": 5,
+      "Next": "GetVerify"
+    },
+    "GetVerify": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::aws-sdk:ssm:getCommandInvocation",
+      "Arguments": {
+        "CommandId": "{% $command_id %}",
+        "InstanceId": "{% $target %}"
+      },
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "Ssm.InvocationDoesNotExistException",
+            "Ssm.InvocationDoesNotExist"
+          ],
+          "IntervalSeconds": 3,
+          "MaxAttempts": 5,
+          "BackoffRate": 1.5
+        }
+      ],
+      "Assign": {
+        "ssm": "{% $states.result %}"
+      },
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "Next": "RecordOutcome",
+          "Assign": {
+            "outcome": {
+              "decision": "{% $exists($decision.decision) ? $decision.decision : 'none' %}",
+              "action": "executed",
+              "reason": "error",
+              "state": "GetVerify",
+              "error": "{% $states.errorOutput.Error %}"
+            }
+          }
+        }
+      ],
+      "Next": "VerifyDone?"
+    },
+    "VerifyDone?": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Condition": "{% $ssm.Status in ['Pending', 'InProgress', 'Delayed'] and $rounds < 24 %}",
+          "Next": "WaitVerify",
+          "Assign": {
+            "rounds": "{% $rounds + 1 %}"
+          }
+        }
+      ],
+      "Default": "RecordVerify"
+    },
+    "RecordVerify": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Arguments": {
+        "FunctionName": "${fn_record}",
+        "Payload": {
+          "op": "ssm",
+          "mode": "verify",
+          "record": "{% $record %}",
+          "chain": "{% $chain %}",
+          "command_id": "{% $command_id %}",
+          "ssm": "{% $ssm %}"
+        }
+      },
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "Lambda.ServiceException",
+            "Lambda.AWSLambdaException",
+            "Lambda.SdkClientException",
+            "Lambda.TooManyRequestsException"
+          ],
+          "IntervalSeconds": 2,
+          "MaxAttempts": 3,
+          "BackoffRate": 2
+        }
+      ],
+      "Assign": {
+        "chain": "{% $states.result.Payload.chain %}"
+      },
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "Next": "RecordOutcome",
+          "Assign": {
+            "outcome": {
+              "decision": "{% $exists($decision.decision) ? $decision.decision : 'none' %}",
+              "action": "executed",
+              "reason": "error",
+              "state": "RecordVerify",
+              "error": "{% $states.errorOutput.Error %}"
+            }
+          }
+        }
+      ],
+      "Next": "OutcomeAfterVerify"
+    },
+    "OutcomeAfterVerify": {
+      "Type": "Pass",
+      "Assign": {
+        "outcome": {
+          "decision": "approved",
+          "action": "executed",
+          "reason": "{% $ssm.Status = 'Success' ? 'verified' : 'verify_failed' %}"
+        }
+      },
+      "Next": "RecordOutcome"
+    },
+    "RecordOutcome": {
+      "Type": "Task",
+      "Comment": "The one end of every path. Writes the last audit record, with the count, and closes the table item.",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Arguments": {
+        "FunctionName": "${fn_record}",
+        "Payload": {
+          "op": "outcome",
+          "record": "{% $record %}",
+          "chain": "{% $chain %}",
+          "outcome": "{% $outcome %}",
+          "decision": "{% $decision %}"
+        }
+      },
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "Lambda.ServiceException",
+            "Lambda.AWSLambdaException",
+            "Lambda.SdkClientException",
+            "Lambda.TooManyRequestsException"
+          ],
+          "IntervalSeconds": 2,
+          "MaxAttempts": 3,
+          "BackoffRate": 2
+        }
+      ],
+      "Next": "Done"
+    },
+    "Done": {
+      "Type": "Succeed"
+    }
+  }
+}

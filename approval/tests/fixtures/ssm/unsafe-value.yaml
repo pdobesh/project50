@@ -1,0 +1,15 @@
+# Test fixture: a broken rl-* document. approval/tests/test_ssm_documents.py expects it to fail.
+schemaVersion: "2.2"
+description: fixture
+parameters:
+  X:
+    type: String
+    allowedValues: [a, "b; reboot"]
+mainSteps:
+  - action: aws:runShellScript
+    name: run
+    inputs:
+      runCommand:
+        - |
+          X='{{ X }}'
+          echo "$X"

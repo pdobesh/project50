@@ -1,0 +1,22 @@
+{
+  "count": 3,
+  "data": {
+    "decision": {
+      "approver": "<approver>",
+      "decision": "rejected",
+      "reason": "test run 3: the run book requires a rejection"
+    },
+    "outcome": {
+      "action": "none",
+      "decision": "rejected",
+      "reason": "rejected"
+    }
+  },
+  "execution_arn": "arn:aws:states:eu-north-1:<ACCOUNT_ID>:execution:rl-approval:live-65173ad82e24aa0302f5ad83b5afb4a5",
+  "origin": "live",
+  "prev_sha256": "78be968a04d26e68d67886a36f91170eddf20166ccccda903c717e4de64a5689",
+  "proposal_id": "live-65173ad82e24aa0302f5ad83b5afb4a5",
+  "seq": 2,
+  "state": "outcome",
+  "time": "2026-12-27T19:50:29.962Z"
+}

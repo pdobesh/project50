@@ -81,6 +81,22 @@ variable "project_tag" {
   default     = "aws-reliability-lab"
 }
 
+variable "node_tag" {
+  description = "Value of the Project tag of the one node rl-approval-flow may send rl-runbook to: Brief 4's node, the one with rl-backup.timer (PLAN.md, open point 13). Must match node_tag in infra-approval/."
+  type        = string
+  default     = "project44"
+
+  validation {
+    condition     = can(regex("^[a-z0-9][a-z0-9-]{0,62}$", var.node_tag))
+    error_message = "node_tag is one Project tag value: lower-case letters, digits and hyphens."
+  }
+
+  validation {
+    condition     = var.node_tag != var.project_tag
+    error_message = "node_tag names Brief 4's node, not the lab's resource tag (PLAN.md, open point 13)."
+  }
+}
+
 variable "reader_source_profile" {
   description = "AWS CLI profile whose credentials assume rl-plan and rl-triage (written into the printed config snippet)."
   type        = string
@@ -95,6 +111,55 @@ variable "apply_source_profile" {
 
 variable "aws_config_ca_bundle" {
   description = "Optional ca_bundle path written into the printed config snippet (needed behind a TLS-inspecting proxy). Keep it in the gitignored terraform.tfvars."
+  type        = string
+  default     = ""
+}
+
+# --- Brief 8 (project48) ----------------------------------------------------------------------
+
+variable "approver_principal_arns" {
+  description = "IAM users that may assume rl-approver, with MFA: the owner's approval identity. Never claude-ro or another reader principal (decision A3)."
+  type        = list(string)
+
+  validation {
+    condition     = length(var.approver_principal_arns) > 0
+    error_message = "Give at least one principal ARN."
+  }
+
+  validation {
+    condition = alltrue([
+      for arn in var.approver_principal_arns :
+      can(regex("^arn:aws:iam::[0-9]{12}:user/[A-Za-z0-9+=,.@_/-]+$", arn))
+    ])
+    error_message = "Each entry must be the ARN of one IAM user (MFA belongs to users). Roots, roles and wildcards are not allowed."
+  }
+
+  validation {
+    condition     = length(setintersection(toset(var.approver_principal_arns), toset(var.reader_principal_arns))) == 0
+    error_message = "A reader principal (such as claude-ro) can never be an approver."
+  }
+}
+
+variable "approver_source_profile" {
+  description = "AWS CLI profile whose credentials assume rl-approver (written into the printed config snippet)."
+  type        = string
+  default     = "tf-admin"
+}
+
+variable "approver_require_mfa" {
+  description = <<-EOT
+    Whether rl-approver may be assumed only with an MFA code younger than 15 minutes (decision A3).
+    Keep true. false is the owner's explicit choice, set only in the gitignored terraform.tfvars: then
+    anything on the laptop that holds the approver's access key can approve a proposal without a human,
+    so the approval is a procedure, not a control (docs/oversight.md). The trust policy still names
+    exactly approver_principal_arns, and a reader principal can never be one of them.
+  EOT
+  type        = bool
+  default     = true
+}
+
+variable "approver_mfa_serial" {
+  description = "ARN of the approver's MFA device, written into the printed config snippet as mfa_serial. Keep it in the gitignored terraform.tfvars."
   type        = string
   default     = ""
 }
