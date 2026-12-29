@@ -1,8 +1,10 @@
-"""Build the zip of a tool function (decision T5).
+"""Build the zip of a Lambda function (decision T5; Brief 8 decision G4).
 
     python tools/package_lambda.py cases                    # writes build/lambda/rl-tool-cases.zip
     python tools/package_lambda.py live                     # writes build/lambda/rl-tool-live.zip
     python tools/package_lambda.py cases --out other.zip
+    python tools/package_lambda.py approval                 # build/lambda/rl-approval.zip (four functions)
+    python tools/package_lambda.py proposal                 # build/lambda/rl-proposal.zip (dev and live)
 
 The zip keeps the repository layout, so the handler finds its files the same way in a test and in
 Lambda (handler gateway.functions.<function>.handler.lambda_handler). It holds:
@@ -13,8 +15,17 @@ Lambda (handler gateway.functions.<function>.handler.lambda_handler). It holds:
   gateway/runbook_map.json      built now by tools/build_runbook_map.py from the sample rules
   rl_common/*.py                without the tests
 and nothing else: no third-party package (boto3 comes with the runtime), no tests, no cache files.
-Before it writes, it checks that every module imports only the standard library, gateway and
-rl_common at module level, and that no file has a CR line end.
+
+The Brief 8 zips (decision G4):
+  approval  approval/*.py except ssm_rules.py (a test and tool module), rl_common/*.py and
+            rl_common/case_index.json; handlers approval.<validate|register|check|record>.lambda_handler
+  proposal  gateway/__init__.py, gateway/functions/__init__.py, tool_input.py, tools.schema.json,
+            gateway/functions/proposal/*, rl_common/*.py and rl_common/case_index.json; handler
+            gateway.functions.proposal.handler.lambda_handler
+case_index.json is built now by tools/build_case_index.py from cases/ (decision P4).
+
+Before it writes, it checks that every module imports only the standard library, gateway, approval
+and rl_common at module level, and that no file has a CR line end.
 
 The build is reproducible: entries in sorted order, each with the timestamp 1980-01-01 00:00, mode
 0644 and deflate level 9. It prints the zip's SHA-256 in base64, which is what Terraform's
@@ -38,14 +49,16 @@ for folder in (REPO, TOOLS):  # run as a script, or loaded by path from a test
     if str(folder) not in sys.path:
         sys.path.append(str(folder))
 
+import build_case_index  # noqa: E402
 import build_runbook_map  # noqa: E402
 
-FUNCTIONS = {"cases": "rl-tool-cases", "live": "rl-tool-live"}  # function folder -> Lambda function name
+FUNCTIONS = {"cases": "rl-tool-cases", "live": "rl-tool-live", "approval": "rl-approval", "proposal": "rl-proposal"}  # name -> zip name
 OUT_DIR = REPO / "build" / "lambda"
 RUNBOOK_MAP = "gateway/runbook_map.json"
+CASE_INDEX = "rl_common/case_index.json"
 DATE_TIME = (1980, 1, 1, 0, 0, 0)
 MODE = 0o100644  # a regular file, rw-r--r--
-OWN_PACKAGES = {"gateway", "rl_common"}
+OWN_PACKAGES = {"gateway", "rl_common", "approval"}
 # rl_common modules only the agent uses: the Lambda zips stay as deployed (their hash is in the Brief 6 state).
 AGENT_ONLY = {"texthash.py"}
 
@@ -58,17 +71,32 @@ def sources(function: str) -> list[str]:
     """The repository files that go into the zip of one function, as sorted relative paths."""
     if function not in FUNCTIONS:
         raise PackageError(f"unknown function {function!r}; known: {', '.join(sorted(FUNCTIONS))}")
-    names = [
-        "gateway/__init__.py",
-        "gateway/functions/__init__.py",
-        "gateway/functions/common.py",
-        "gateway/functions/tool_input.py",
-        f"gateway/functions/{function}/__init__.py",
-        f"gateway/functions/{function}/handler.py",
-        "gateway/tools.schema.json",
-    ]
+    if function == "approval":
+        names = [p.relative_to(REPO).as_posix() for p in (REPO / "approval").glob("*.py") if p.name != "ssm_rules.py"]
+    else:
+        names = [
+            "gateway/__init__.py",
+            "gateway/functions/__init__.py",
+            "gateway/functions/common.py",
+            "gateway/functions/tool_input.py",
+            f"gateway/functions/{function}/__init__.py",
+            f"gateway/functions/{function}/handler.py",
+            "gateway/tools.schema.json",
+        ]
+        if function == "proposal":
+            names.append("gateway/functions/proposal/tool.json")
     names += [p.relative_to(REPO).as_posix() for p in (REPO / "rl_common").glob("*.py") if p.name not in AGENT_ONLY]
     return sorted(names)
+
+
+def built_files(function: str) -> dict[str, bytes]:
+    """The files built now rather than copied: the runbook map for both gateways, the case index for the others."""
+    if function in ("cases", "live"):
+        try:
+            return {RUNBOOK_MAP: build_runbook_map.render(build_runbook_map.build()).encode("utf-8")}
+        except build_runbook_map.MapError as exc:
+            raise PackageError(f"runbook map: {exc}") from None
+    return {CASE_INDEX: build_case_index.render(build_case_index.build()).encode("utf-8")}
 
 
 def check_module(name: str, data: bytes) -> None:
@@ -87,12 +115,9 @@ def check_module(name: str, data: bytes) -> None:
 
 
 def entries(function: str) -> dict[str, bytes]:
-    """Zip entry name -> content, checked, with the runbook map built now."""
+    """Zip entry name -> content, checked, with the built files made now."""
     files = {name: (REPO / name).read_bytes() for name in sources(function)}
-    try:
-        files[RUNBOOK_MAP] = build_runbook_map.render(build_runbook_map.build()).encode("utf-8")
-    except build_runbook_map.MapError as exc:
-        raise PackageError(f"runbook map: {exc}") from None
+    files.update(built_files(function))
     for name, data in files.items():
         if b"\r" in data:
             raise PackageError(f"{name} has a CR line end; the zip must not depend on the checkout")

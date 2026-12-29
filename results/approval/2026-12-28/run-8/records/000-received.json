@@ -1,0 +1,32 @@
+{
+  "data": {
+    "record": {
+      "action_class": "runbook_step",
+      "alert": "NodeFilesystemAlmostFull",
+      "confidence": 0.9,
+      "evidence": [
+        {
+          "id": "49fde4d71797d6ba00608bbbda894887756c8df1024f663e9d9ae91435db6c45",
+          "key": "live/49fde4d71797d6ba00608bbbda894887756c8df1024f663e9d9ae91435db6c45.txt"
+        }
+      ],
+      "execution_arn": "arn:aws:states:eu-north-1:<ACCOUNT_ID>:execution:rl-approval:live-4aea921843d1f06f2a06a2513adc5699",
+      "origin": "live",
+      "proposal_id": "live-4aea921843d1f06f2a06a2513adc5699",
+      "revert_commit": null,
+      "root_cause": "disk_full_deleted_open",
+      "runbook_step": "release_deleted_open_files",
+      "shown_sha256": "417057e60b375fd4dab2e7c3e7009b5de29de4f8168524d9e6b5e0be63bbb14f",
+      "ssm_step": "release-deleted-file",
+      "started_at": "2026-12-28T14:01:19.652Z",
+      "summary": "The filesystem is 27% full, and there are deleted files still held open by processes. Restarting the process holding these files open will free up space. The action is to release these deleted open files."
+    }
+  },
+  "execution_arn": "arn:aws:states:eu-north-1:<ACCOUNT_ID>:execution:rl-approval:live-4aea921843d1f06f2a06a2513adc5699",
+  "origin": "live",
+  "prev_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+  "proposal_id": "live-4aea921843d1f06f2a06a2513adc5699",
+  "seq": 0,
+  "state": "received",
+  "time": "2026-12-28T14:01:22.094Z"
+}

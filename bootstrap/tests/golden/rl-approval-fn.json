@@ -1,0 +1,98 @@
+{
+  "exclusive_inline": [
+    "rl-approval-fn"
+  ],
+  "inline_policies": {
+    "rl-approval-fn": {
+      "Statement": [
+        {
+          "Action": [
+            "dynamodb:PutItem",
+            "dynamodb:UpdateItem"
+          ],
+          "Effect": "Allow",
+          "Resource": "arn:aws:dynamodb:eu-north-1:111122223333:table/rl-proposals",
+          "Sid": "ProposalTable"
+        },
+        {
+          "Action": "sns:Publish",
+          "Effect": "Allow",
+          "Resource": "arn:aws:sns:eu-north-1:111122223333:rl-approval-waiting",
+          "Sid": "PublishTheWaitingMail"
+        },
+        {
+          "Action": [
+            "s3:PutObject",
+            "s3:GetObject"
+          ],
+          "Condition": {
+            "StringEquals": {
+              "s3:ResourceAccount": "111122223333"
+            }
+          },
+          "Effect": "Allow",
+          "Resource": "arn:aws:s3:::rl-audit-111122223333-eu-north-1/audit/*",
+          "Sid": "WriteAndReadAuditRecords"
+        },
+        {
+          "Action": "s3:GetObject",
+          "Condition": {
+            "StringEquals": {
+              "s3:ResourceAccount": "111122223333"
+            }
+          },
+          "Effect": "Allow",
+          "Resource": [
+            "arn:aws:s3:::rl-evidence-111122223333-eu-north-1/cases/*",
+            "arn:aws:s3:::rl-evidence-111122223333-eu-north-1/live/*"
+          ],
+          "Sid": "ReadEvidence"
+        },
+        {
+          "Action": "ssm:GetParameter",
+          "Effect": "Allow",
+          "Resource": "arn:aws:ssm:eu-north-1:111122223333:parameter/rl/agent/enabled",
+          "Sid": "ReadKillSwitch"
+        },
+        {
+          "Action": "ec2:DescribeInstances",
+          "Condition": {
+            "StringEquals": {
+              "aws:RequestedRegion": "eu-north-1"
+            }
+          },
+          "Effect": "Allow",
+          "Resource": "*",
+          "Sid": "FindTheLabInstance"
+        },
+        {
+          "Action": [
+            "logs:CreateLogStream",
+            "logs:PutLogEvents"
+          ],
+          "Effect": "Allow",
+          "Resource": "arn:aws:logs:eu-north-1:111122223333:log-group:/aws/lambda/rl-approval-*:*",
+          "Sid": "OwnLogs"
+        }
+      ],
+      "Version": "2012-10-17"
+    }
+  },
+  "managed_policies": {},
+  "managed_policy_arns": [],
+  "max_session_duration": 3600,
+  "path": "/rl/",
+  "trust_policy": {
+    "Statement": [
+      {
+        "Action": "sts:AssumeRole",
+        "Effect": "Allow",
+        "Principal": {
+          "Service": "lambda.amazonaws.com"
+        },
+        "Sid": "LambdaService"
+      }
+    ],
+    "Version": "2012-10-17"
+  }
+}

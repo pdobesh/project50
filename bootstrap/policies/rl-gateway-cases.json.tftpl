@@ -5,7 +5,10 @@
       "Sid": "InvokeCasesTool",
       "Effect": "Allow",
       "Action": "lambda:InvokeFunction",
-      "Resource": "arn:${partition}:lambda:${region}:${account_id}:function:rl-tool-cases"
+      "Resource": [
+        "arn:${partition}:lambda:${region}:${account_id}:function:rl-tool-cases",
+        "arn:${partition}:lambda:${region}:${account_id}:function:rl-proposal-dev"
+      ]
     },
     {
       "Sid": "ReadPolicyEngine",

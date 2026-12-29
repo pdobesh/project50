@@ -8,7 +8,10 @@
         {
           "Action": "lambda:InvokeFunction",
           "Effect": "Allow",
-          "Resource": "arn:aws:lambda:eu-north-1:111122223333:function:rl-tool-live",
+          "Resource": [
+            "arn:aws:lambda:eu-north-1:111122223333:function:rl-tool-live",
+            "arn:aws:lambda:eu-north-1:111122223333:function:rl-proposal-live"
+          ],
           "Sid": "InvokeLiveTool"
         },
         {

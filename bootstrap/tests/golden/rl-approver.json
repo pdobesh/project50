@@ -1,0 +1,76 @@
+{
+  "exclusive_inline": [
+    "rl-approver"
+  ],
+  "inline_policies": {
+    "rl-approver": {
+      "Statement": [
+        {
+          "Action": [
+            "states:SendTaskSuccess",
+            "states:SendTaskFailure"
+          ],
+          "Condition": {
+            "StringEquals": {
+              "aws:RequestedRegion": "eu-north-1"
+            }
+          },
+          "Effect": "Allow",
+          "Resource": "*",
+          "Sid": "TaskResultsHaveNoResourceTypeSoStarIsTheOnlyChoice"
+        },
+        {
+          "Action": [
+            "dynamodb:GetItem",
+            "dynamodb:Scan"
+          ],
+          "Effect": "Allow",
+          "Resource": "arn:aws:dynamodb:eu-north-1:111122223333:table/rl-proposals",
+          "Sid": "ReadProposals"
+        },
+        {
+          "Action": "s3:GetObject",
+          "Condition": {
+            "StringEquals": {
+              "s3:ResourceAccount": "111122223333"
+            }
+          },
+          "Effect": "Allow",
+          "Resource": [
+            "arn:aws:s3:::rl-evidence-111122223333-eu-north-1/cases/*",
+            "arn:aws:s3:::rl-evidence-111122223333-eu-north-1/live/*"
+          ],
+          "Sid": "ReadEvidence"
+        }
+      ],
+      "Version": "2012-10-17"
+    }
+  },
+  "managed_policies": {},
+  "managed_policy_arns": [],
+  "max_session_duration": 3600,
+  "path": "/",
+  "trust_policy": {
+    "Statement": [
+      {
+        "Action": "sts:AssumeRole",
+        "Condition": {
+          "Bool": {
+            "aws:MultiFactorAuthPresent": "true"
+          },
+          "NumericLessThan": {
+            "aws:MultiFactorAuthAge": "900"
+          }
+        },
+        "Effect": "Allow",
+        "Principal": {
+          "AWS": [
+            "arn:aws:iam::111122223333:user/approver"
+          ]
+        },
+        "Sid": "HumanApproverWithFreshMfa"
+      }
+    ],
+    "Version": "2012-10-17"
+  }
+}

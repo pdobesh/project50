@@ -1,0 +1,17 @@
+{
+  "data": {
+    "decision": {
+      "approver": "<approver>",
+      "decision": "approved",
+      "reason": "test run 8: approve with the kill switch off",
+      "shown_sha256": "417057e60b375fd4dab2e7c3e7009b5de29de4f8168524d9e6b5e0be63bbb14f"
+    }
+  },
+  "execution_arn": "arn:aws:states:eu-north-1:<ACCOUNT_ID>:execution:rl-approval:live-4aea921843d1f06f2a06a2513adc5699",
+  "origin": "live",
+  "prev_sha256": "db80775f8cfcf48db4b2782c88c710ac4a504b7f7127292532fd9f61c8a67ab4",
+  "proposal_id": "live-4aea921843d1f06f2a06a2513adc5699",
+  "seq": 1,
+  "state": "decision",
+  "time": "2026-12-28T14:08:41.669Z"
+}

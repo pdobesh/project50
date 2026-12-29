@@ -1,0 +1,17 @@
+{
+  "data": {
+    "decision": {
+      "approver": "<approver>",
+      "decision": "approved",
+      "reason": "test: wrong hash on purpose",
+      "shown_sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    }
+  },
+  "execution_arn": "arn:aws:states:eu-north-1:<ACCOUNT_ID>:execution:rl-approval:live-81b6451851b31881cf772e133d7e607f",
+  "origin": "live",
+  "prev_sha256": "df0d26cc3c6c6f450ac91aa13c1bcefbc4bc1148b8797a2fb7b4070a4f10fb92",
+  "proposal_id": "live-81b6451851b31881cf772e133d7e607f",
+  "seq": 1,
+  "state": "decision",
+  "time": "2026-12-27T20:21:48.768Z"
+}

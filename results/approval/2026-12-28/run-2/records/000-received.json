@@ -1,0 +1,36 @@
+{
+  "data": {
+    "record": {
+      "action_class": "runbook_step",
+      "alert": "NodeFilesystemAlmostFull",
+      "confidence": 0.9,
+      "evidence": [
+        {
+          "id": "68bf7bbe4006c146b3401169eae8d5242bdd2b90bd9677ca28453a13a757453e",
+          "key": "live/68bf7bbe4006c146b3401169eae8d5242bdd2b90bd9677ca28453a13a757453e.txt"
+        },
+        {
+          "id": "7d33ee5f1475821004b94465a2d0d2b34eaa8f6a841a47a7e76d6475cb904a52",
+          "key": "live/7d33ee5f1475821004b94465a2d0d2b34eaa8f6a841a47a7e76d6475cb904a52.txt"
+        }
+      ],
+      "execution_arn": "arn:aws:states:eu-north-1:<ACCOUNT_ID>:execution:rl-approval:live-c08270da4967f5aa5c612136019bf72d",
+      "origin": "live",
+      "proposal_id": "live-c08270da4967f5aa5c612136019bf72d",
+      "revert_commit": null,
+      "root_cause": "disk_full_deleted_open",
+      "runbook_step": "release_deleted_open_files",
+      "shown_sha256": "d1c354939a3589ebdc50a5a89edefaf3fb2de8f0f2df6828e197d6f524d06e4c",
+      "ssm_step": "release-deleted-file",
+      "started_at": "2026-12-28T15:46:52.829Z",
+      "summary": "The alert 'NodeFilesystemAlmostFull' is a real incident caused by deleted files still held open by processes, leading to disk space issues. The recommended action is to release these deleted open files by restarting the process that holds them open."
+    }
+  },
+  "execution_arn": "arn:aws:states:eu-north-1:<ACCOUNT_ID>:execution:rl-approval:live-c08270da4967f5aa5c612136019bf72d",
+  "origin": "live",
+  "prev_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+  "proposal_id": "live-c08270da4967f5aa5c612136019bf72d",
+  "seq": 0,
+  "state": "received",
+  "time": "2026-12-28T15:46:56.167Z"
+}

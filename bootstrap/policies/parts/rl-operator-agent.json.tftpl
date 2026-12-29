@@ -20,6 +20,12 @@
         "ssm:PutParameter"
       ],
       "Resource": "arn:${partition}:ssm:${region}:${account_id}:parameter/rl/agent/enabled"
+    },
+    {
+      "Sid": "DrillToolFaultHook",
+      "Effect": "Allow",
+      "Action": ["ssm:GetParameter", "ssm:PutParameter"],
+      "Resource": "arn:${partition}:ssm:${region}:${account_id}:parameter/rl/drill/tool-fault"
     }
   ]
 }

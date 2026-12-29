@@ -42,6 +42,126 @@
       }
     },
     {
+      "Sid": "StateApprovalReadWrite",
+      "Effect": "Allow",
+      "Action": [
+        "s3:GetObject",
+        "s3:PutObject"
+      ],
+      "Resource": "arn:${partition}:s3:::${state_bucket}/${approval_state_key}/terraform.tfstate",
+      "Condition": {
+        "StringEquals": {
+          "s3:ResourceAccount": "${account_id}"
+        }
+      }
+    },
+    {
+      "Sid": "StateApprovalLockFile",
+      "Effect": "Allow",
+      "Action": [
+        "s3:GetObject",
+        "s3:PutObject",
+        "s3:DeleteObject"
+      ],
+      "Resource": "arn:${partition}:s3:::${state_bucket}/${approval_state_key}/terraform.tfstate.tflock",
+      "Condition": {
+        "StringEquals": {
+          "s3:ResourceAccount": "${account_id}"
+        }
+      }
+    },
+    {
+      "Sid": "ApprovalStateMachine",
+      "Effect": "Allow",
+      "Action": [
+        "states:CreateStateMachine",
+        "states:DescribeStateMachine",
+        "states:UpdateStateMachine",
+        "states:DeleteStateMachine",
+        "states:ListStateMachineVersions",
+        "states:TagResource",
+        "states:UntagResource",
+        "states:ListTagsForResource"
+      ],
+      "Resource": "arn:${partition}:states:${region}:${account_id}:stateMachine:${state_machine}"
+    },
+    {
+      "Sid": "ValidateStateMachineDefinition",
+      "Effect": "Allow",
+      "Action": "states:ValidateStateMachineDefinition",
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": "${region}"
+        }
+      }
+    },
+    {
+      "Sid": "ProposalTable",
+      "Effect": "Allow",
+      "Action": [
+        "dynamodb:CreateTable",
+        "dynamodb:DescribeTable",
+        "dynamodb:UpdateTable",
+        "dynamodb:DeleteTable",
+        "dynamodb:DescribeTimeToLive",
+        "dynamodb:UpdateTimeToLive",
+        "dynamodb:DescribeContinuousBackups",
+        "dynamodb:ListTagsOfResource",
+        "dynamodb:TagResource",
+        "dynamodb:UntagResource"
+      ],
+      "Resource": "arn:${partition}:dynamodb:${region}:${account_id}:table/${proposal_table}"
+    },
+    {
+      "Sid": "WaitingMailTopic",
+      "Effect": "Allow",
+      "Action": [
+        "sns:CreateTopic",
+        "sns:DeleteTopic",
+        "sns:GetTopicAttributes",
+        "sns:SetTopicAttributes",
+        "sns:ListTagsForResource",
+        "sns:TagResource",
+        "sns:UntagResource",
+        "sns:Subscribe",
+        "sns:Unsubscribe",
+        "sns:GetSubscriptionAttributes",
+        "sns:ListSubscriptionsByTopic"
+      ],
+      "Resource": "arn:${partition}:sns:${region}:${account_id}:${approval_topic}"
+    },
+    {
+      "Sid": "AuditBucketLockAndLifecycle",
+      "Effect": "Allow",
+      "Action": [
+        "s3:PutBucketObjectLockConfiguration",
+        "s3:PutLifecycleConfiguration",
+        "s3:ListBucketVersions"
+      ],
+      "Resource": "arn:${partition}:s3:::${audit_bucket}",
+      "Condition": {
+        "StringEquals": {
+          "s3:ResourceAccount": "${account_id}"
+        }
+      }
+    },
+    {
+      "Sid": "AuditBucketRemovalWithGovernanceBypass",
+      "Effect": "Allow",
+      "Action": [
+        "s3:DeleteObject",
+        "s3:DeleteObjectVersion",
+        "s3:BypassGovernanceRetention"
+      ],
+      "Resource": "arn:${partition}:s3:::${audit_bucket}/*",
+      "Condition": {
+        "StringEquals": {
+          "s3:ResourceAccount": "${account_id}"
+        }
+      }
+    },
+    {
       "Sid": "AgentCoreCreateOnlyTagged",
       "Effect": "Allow",
       "Action": [
@@ -172,7 +292,8 @@
         "StringEquals": {
           "iam:PassedToService": [
             "lambda.amazonaws.com",
-            "bedrock-agentcore.amazonaws.com"
+            "bedrock-agentcore.amazonaws.com",
+            "states.amazonaws.com"
           ]
         }
       }
@@ -289,7 +410,7 @@
       ]
     },
     {
-      "Sid": "EvidenceDocument",
+      "Sid": "LabDocuments",
       "Effect": "Allow",
       "Action": [
         "ssm:CreateDocument",
@@ -303,7 +424,10 @@
         "ssm:RemoveTagsFromResource",
         "ssm:ListTagsForResource"
       ],
-      "Resource": "arn:${partition}:ssm:${region}:${account_id}:document/rl-evidence"
+      "Resource": [
+        "arn:${partition}:ssm:${region}:${account_id}:document/rl-evidence",
+        "arn:${partition}:ssm:${region}:${account_id}:document/rl-runbook"
+      ]
     },
     {
       "Sid": "DescribeParametersInRegion",

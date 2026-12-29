@@ -1,0 +1,32 @@
+## rl-ci-apply: does the role exist
+arn:aws:iam::<ACCOUNT_ID>:role/rl/ci/rl-ci-apply
+## audit bucket policy, statement OnlyApplyMayDeleteOrBypass
+[
+  {
+    "Sid": "OnlyApplyMayDeleteOrBypass",
+    "Effect": "Deny",
+    "Principal": "*",
+    "Action": [
+      "s3:BypassGovernanceRetention",
+      "s3:DeleteObject",
+      "s3:DeleteObjectVersion",
+      "s3:PutObjectRetention",
+      "s3:PutObjectLegalHold",
+      "s3:PutBucketObjectLockConfiguration",
+      "s3:PutBucketVersioning",
+      "s3:PutLifecycleConfiguration",
+      "s3:PutBucketPolicy",
+      "s3:DeleteBucketPolicy",
+      "s3:DeleteBucket"
+    ],
+    "Resource": [
+      "arn:aws:s3:::rl-audit-<ACCOUNT_ID>-eu-north-1",
+      "arn:aws:s3:::rl-audit-<ACCOUNT_ID>-eu-north-1/*"
+    ],
+    "Condition": {
+      "ArnNotEquals": {
+        "aws:PrincipalArn": "arn:aws:iam::<ACCOUNT_ID>:role/rl-apply"
+      }
+    }
+  }
+]

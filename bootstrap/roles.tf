@@ -1,4 +1,5 @@
-# Every IAM role of Brief 6, applied by the owner as the admin identity (PLAN.md, decision I1).
+# Every IAM role of Briefs 6 and 8, applied by the owner as the admin identity (PLAN.md, decision I1;
+# Brief 8 decision G2 adds rl-approval-flow, rl-approval-fn, rl-proposal-fn and rl-approver).
 #
 # One rule per role: exactly one inline policy, named like the role, rendered from
 # policies/<role>.json.tftpl; no managed policy; the exclusive resources remove anything added
@@ -17,10 +18,12 @@
 #   - agent-stack (rl-apply and rl-ci-agent-deploy) is the one customer managed policy of this module,
 #     rl-agent-stack, attached to both. IAM counts all inline policies of a role against one limit of
 #     10,240 characters, and rl-apply with the agent statements inline would pass it (PLAN.md, A0).
-#   - rl-operator-agent is the whole policy of rl-operator, the owner's identity for calling the agent
-#     (PLAN.md, decisions K2 and S2). The role is new here: the operator roles of Briefs 3 and 4
-#     (project43-rl-operator, project44-rl-operator) stay with the drills, so D8 creates instead of
-#     taking over.
+#   - rl-operator-agent and rl-operator-brief8 are the whole policy of rl-operator, the owner's identity
+#     for calling the agent (PLAN.md, decisions K2 and S2). The role is new here: the operator roles of
+#     Briefs 3 and 4 (project43-rl-operator, project44-rl-operator) stay with the drills, so D8 creates
+#     instead of taking over. rl-operator-brief8 holds only explicit Deny statements (Brief 8, PLAN.md
+#     Phase 1 step 3): the runbook, the state machine, task results and the audit bucket stay out of
+#     reach even if a later change widens the role. A port from project47 keeps that part.
 
 data "aws_caller_identity" "current" {}
 
@@ -34,11 +37,18 @@ locals {
     account_id      = local.account_id
     model_id        = var.model_id
     project_tag     = var.project_tag
+    node_tag        = var.node_tag
     state_bucket    = var.state_bucket != "" ? var.state_bucket : "tfstate-${local.account_id}-${var.region}"
     state_prefix    = "project47"
     evidence_bucket = "rl-evidence-${local.account_id}-${var.region}"
-    agent_runtime   = var.agent_runtime_name
-    # Brief 7's own keys: they do not follow state_prefix, which moved to project47 with the state (PLAN.md D7).
+    # Brief 8 (project48, PLAN.md decision G2)
+    approval_state_key = "project48/infra-approval"
+    state_machine      = "rl-approval"
+    proposal_table     = "rl-proposals"
+    audit_bucket       = "rl-audit-${local.account_id}-${var.region}"
+    approval_topic     = "rl-approval-waiting"
+    agent_runtime      = var.agent_runtime_name
+    # Brief 7's own keys: they do not follow state_prefix, which moved to project47 with the state (PLAN.md, Brief 7 D7).
     agent_state      = "project47/infra-agent/terraform.tfstate"
     plans_prefix     = "project47/plans"
     artifacts_bucket = "rl-artifacts-${local.account_id}-${var.region}"
@@ -46,7 +56,7 @@ locals {
 
   # Statements that must be identical in several roles.
   parts = {
-    for part in ["agent-stack", "agent-read", "rl-operator-agent"] :
+    for part in ["agent-stack", "agent-read", "rl-operator-agent", "rl-operator-brief8"] :
     part => jsondecode(templatefile("${path.module}/policies/parts/${part}.json.tftpl", local.template_vars)).Statement
   }
 
@@ -122,6 +132,50 @@ locals {
     }]
   }
 
+  # Brief 8: Step Functions may assume rl-approval-flow only for the state machine rl-approval of
+  # this account (the confused-deputy conditions of the Step Functions documentation).
+  trust_states = {
+    Version = "2012-10-17"
+    Statement = [{
+      Sid       = "StepFunctionsForRlApprovalOnly"
+      Effect    = "Allow"
+      Principal = { Service = "states.amazonaws.com" }
+      Action    = "sts:AssumeRole"
+      Condition = {
+        StringEquals = { "aws:SourceAccount" = local.account_id }
+        ArnLike = {
+          "aws:SourceArn" = "arn:${local.partition}:states:${var.region}:${local.account_id}:stateMachine:rl-approval"
+        }
+      }
+    }]
+  }
+
+  # Brief 8, decision A3: only the owner's approver identities, and only with an MFA code typed in
+  # the last 15 minutes. Without the age limit, MFA session credentials (up to 36 hours) lying on the
+  # laptop could assume the role long after the human typed the code. The AWS CLI with mfa_serial
+  # sends the code with AssumeRole itself, so its age there is close to zero.
+  # claude-ro is a reader principal and can never be one of them (variables.tf).
+  #
+  # var.approver_require_mfa = false (the owner's explicit choice, in the gitignored tfvars) drops the
+  # condition and renames the statement, so the golden file and the test show which mode is in force.
+  trust_approvers = {
+    Version = "2012-10-17"
+    Statement = [merge(
+      {
+        Sid       = var.approver_require_mfa ? "HumanApproverWithFreshMfa" : "ApproverWithoutMfa"
+        Effect    = "Allow"
+        Principal = { AWS = var.approver_principal_arns }
+        Action    = "sts:AssumeRole"
+      },
+      var.approver_require_mfa ? {
+        Condition = {
+          Bool            = { "aws:MultiFactorAuthPresent" = "true" }
+          NumericLessThan = { "aws:MultiFactorAuthAge" = "900" }
+        }
+      } : {}
+    )]
+  }
+
   # GitHub Actions of this repository through OIDC (PLAN.md decision D1, the pattern of Brief 5b). The
   # provider belongs to projekt41 and is only named here. One statement per subject, StringEquals
   # only. The subject uses the repository's immutable format with numeric owner and repository IDs.
@@ -194,7 +248,7 @@ locals {
       path        = "/"
       description = "Brief 7 operator: invoke the agent's endpoint live, stop its sessions, set the kill switch. Nothing else."
       trust       = local.trust_admins
-      parts       = ["rl-operator-agent"]
+      parts       = ["rl-operator-agent", "rl-operator-brief8"]
     }
     "rl-tool-cases" = {
       path        = "/rl/"
@@ -203,8 +257,32 @@ locals {
     }
     "rl-gateway-cases" = {
       path        = "/rl/"
-      description = "Gateway rl-tools-cases: invoke rl-tool-cases and ask the policy engine."
+      description = "Gateway rl-tools-cases: invoke rl-tool-cases and rl-proposal-dev, ask the policy engine."
       trust       = local.trust_gateway["rl-tools-cases"]
+    }
+    # Brief 8 (PLAN.md, decision W5). Only rl-approval-flow may send rl-runbook (CLAUDE.md).
+    "rl-approval-flow" = {
+      path        = "/rl/"
+      description = "State machine rl-approval: invoke its four functions, send rl-runbook to the lab instance, read the result."
+      trust       = local.trust_states
+    }
+    "rl-approval-fn" = {
+      path        = "/rl/"
+      description = "Functions rl-approval-*: proposal table, audit records, evidence, kill switch, instance lookup."
+      trust       = local.trust_lambda
+    }
+    "rl-proposal-fn" = {
+      path        = "/rl/"
+      description = "Functions rl-proposal-dev and rl-proposal-live: start and count rl-approval executions, read evidence and kill switch."
+      trust       = local.trust_lambda
+    }
+    # SendTaskSuccess and SendTaskFailure have no resource type in the service authorization
+    # reference, so "*" (with the region condition) is the only way to grant them. Who may assume
+    # this role, with MFA, is the control.
+    "rl-approver" = {
+      path        = "/"
+      description = "Human approver (tools/approve.py): send a task result, read proposals, evidence and executions.${var.approver_require_mfa ? " MFA required." : ""}"
+      trust       = local.trust_approvers
     }
     "rl-tool-live" = {
       path        = "/rl/"

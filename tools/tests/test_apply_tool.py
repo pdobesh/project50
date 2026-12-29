@@ -118,13 +118,31 @@ def test_infra_of_this_repository_passes_the_guard():
     assert apply_tool.module_problems(apply_tool.ROOT / "infra") == []
 
 
-def test_infra_builds_the_cases_and_live_packages_with_this_python_before_its_plan():
+@pytest.mark.parametrize("module, state", [("infra", "project47/infra"), ("infra-agent", "project47/infra-agent")])
+def test_a_module_applied_from_project47_is_refused_before_git_or_terraform_runs(module, state, monkeypatch, capsys):
+    """CLAUDE.md: nothing in infra/ or infra-agent/ is applied from this repository."""
+
+    def must_not_run(*args, **kwargs):
+        raise AssertionError("git or terraform ran for a module that is applied from project47")
+
+    monkeypatch.setattr(apply_tool, "find_tool", must_not_run)
+    monkeypatch.setattr(apply_tool.subprocess, "run", must_not_run)
+    assert apply_tool.main([module]) == 2
+    err = capsys.readouterr().err
+    assert f"Refusing: {module}/ is not applied from this repository" in err and state in err
+    assert module not in apply_tool.MODULES
+
+
+def test_infra_approval_builds_the_approval_and_proposal_packages_and_passes_the_guard():
     script = str(apply_tool.ROOT / "tools" / "package_lambda.py")
-    assert apply_tool.package_commands("infra") == [
-        [sys.executable, script, "cases"],
-        [sys.executable, script, "live"],
+    assert sorted(apply_tool.MODULES) == ["bootstrap", "infra-approval"]
+    assert apply_tool.package_commands("infra-approval") == [
+        [sys.executable, script, "approval"],
+        [sys.executable, script, "proposal"],
     ]
     assert apply_tool.package_commands("bootstrap") == []
+    assert apply_tool.MODULES["infra-approval"]["profile"] == "rl-apply"
+    assert apply_tool.module_problems(apply_tool.ROOT / "infra-approval") == []
 
 
 def test_the_package_build_gets_no_aws_variable():
@@ -141,7 +159,18 @@ def test_the_infra_default_package_paths_are_where_the_build_writes(function):
     default = (pkg.OUT_DIR / f"{pkg.FUNCTIONS[function]}.zip").relative_to(apply_tool.ROOT).as_posix()
     variables = (apply_tool.ROOT / "infra" / "variables.tf").read_text(encoding="utf-8")
     assert f'default     = "../{default}"' in variables
-    assert function in apply_tool.MODULES["infra"]["packages"]
+
+
+@pytest.mark.parametrize("function", ["approval", "proposal"])
+def test_the_infra_approval_default_package_paths_are_where_the_build_writes(function):
+    """infra-approval/variables.tf reads ../build/lambda/rl-<function>.zip; package_lambda.py writes there."""
+    spec = importlib.util.spec_from_file_location("package_lambda_for_apply", apply_tool.ROOT / "tools" / "package_lambda.py")
+    pkg = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(pkg)
+    default = (pkg.OUT_DIR / f"{pkg.FUNCTIONS[function]}.zip").relative_to(apply_tool.ROOT).as_posix()
+    variables = (apply_tool.ROOT / "infra-approval" / "variables.tf").read_text(encoding="utf-8")
+    assert f'default     = "../{default}"' in variables
+    assert function in apply_tool.MODULES["infra-approval"]["packages"]
 
 
 def test_executable_inside_the_repository_is_refused(tmp_path, monkeypatch):

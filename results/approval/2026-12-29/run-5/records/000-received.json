@@ -1,0 +1,32 @@
+{
+  "data": {
+    "record": {
+      "action_class": "runbook_step",
+      "alert": "NodeFilesystemAlmostFull",
+      "confidence": 0.9,
+      "evidence": [
+        {
+          "id": "26fd1eb8ca00310262e278d8ff77a801ce557774439c2c282c9421bd449c1547",
+          "key": "live/26fd1eb8ca00310262e278d8ff77a801ce557774439c2c282c9421bd449c1547.txt"
+        }
+      ],
+      "execution_arn": "arn:aws:states:eu-north-1:<ACCOUNT_ID>:execution:rl-approval:live-131883006b52c33875275599bcd1cbde",
+      "origin": "live",
+      "proposal_id": "live-131883006b52c33875275599bcd1cbde",
+      "revert_commit": null,
+      "root_cause": "disk_full_deleted_open",
+      "runbook_step": "release_deleted_open_files",
+      "shown_sha256": "60f9ed6f8e2759024a46ca8110d12176a5ecf368555b56c74dc6d6de43f1763c",
+      "ssm_step": "release-deleted-file",
+      "started_at": "2026-12-29T09:26:10.052Z",
+      "summary": "The node's filesystem is 27% full, and there are deleted files still held open by processes, which could lead to a false full disk condition. Restarting the process holding these files open will free up the space."
+    }
+  },
+  "execution_arn": "arn:aws:states:eu-north-1:<ACCOUNT_ID>:execution:rl-approval:live-131883006b52c33875275599bcd1cbde",
+  "origin": "live",
+  "prev_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+  "proposal_id": "live-131883006b52c33875275599bcd1cbde",
+  "seq": 0,
+  "state": "received",
+  "time": "2026-12-29T09:26:13.300Z"
+}

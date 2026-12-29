@@ -1,0 +1,15 @@
+{
+  "awsRegion": "eu-north-1",
+  "errorCode": null,
+  "eventID": "9e5f08cc-ef22-4a49-a8a8-3a52272a9694",
+  "eventName": "SendTaskSuccess",
+  "eventSource": "states.amazonaws.com",
+  "eventTime": "2026-12-28T13:57:52Z",
+  "userIdentity": {
+    "arn": "arn:aws:sts::<ACCOUNT_ID>:assumed-role/rl-approver/<session>",
+    "mfaAuthenticated": "false",
+    "sessionCreated": "2026-12-28T13:57:47Z",
+    "sessionIssuer": "arn:aws:iam::<ACCOUNT_ID>:role/rl-approver",
+    "type": "AssumedRole"
+  }
+}

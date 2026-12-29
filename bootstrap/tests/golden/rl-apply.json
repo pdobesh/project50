@@ -47,6 +47,126 @@
         },
         {
           "Action": [
+            "s3:GetObject",
+            "s3:PutObject"
+          ],
+          "Condition": {
+            "StringEquals": {
+              "s3:ResourceAccount": "111122223333"
+            }
+          },
+          "Effect": "Allow",
+          "Resource": "arn:aws:s3:::tfstate-111122223333-eu-north-1/project48/infra-approval/terraform.tfstate",
+          "Sid": "StateApprovalReadWrite"
+        },
+        {
+          "Action": [
+            "s3:GetObject",
+            "s3:PutObject",
+            "s3:DeleteObject"
+          ],
+          "Condition": {
+            "StringEquals": {
+              "s3:ResourceAccount": "111122223333"
+            }
+          },
+          "Effect": "Allow",
+          "Resource": "arn:aws:s3:::tfstate-111122223333-eu-north-1/project48/infra-approval/terraform.tfstate.tflock",
+          "Sid": "StateApprovalLockFile"
+        },
+        {
+          "Action": [
+            "states:CreateStateMachine",
+            "states:DescribeStateMachine",
+            "states:UpdateStateMachine",
+            "states:DeleteStateMachine",
+            "states:ListStateMachineVersions",
+            "states:TagResource",
+            "states:UntagResource",
+            "states:ListTagsForResource"
+          ],
+          "Effect": "Allow",
+          "Resource": "arn:aws:states:eu-north-1:111122223333:stateMachine:rl-approval",
+          "Sid": "ApprovalStateMachine"
+        },
+        {
+          "Action": "states:ValidateStateMachineDefinition",
+          "Condition": {
+            "StringEquals": {
+              "aws:RequestedRegion": "eu-north-1"
+            }
+          },
+          "Effect": "Allow",
+          "Resource": "*",
+          "Sid": "ValidateStateMachineDefinition"
+        },
+        {
+          "Action": [
+            "dynamodb:CreateTable",
+            "dynamodb:DescribeTable",
+            "dynamodb:UpdateTable",
+            "dynamodb:DeleteTable",
+            "dynamodb:DescribeTimeToLive",
+            "dynamodb:UpdateTimeToLive",
+            "dynamodb:DescribeContinuousBackups",
+            "dynamodb:ListTagsOfResource",
+            "dynamodb:TagResource",
+            "dynamodb:UntagResource"
+          ],
+          "Effect": "Allow",
+          "Resource": "arn:aws:dynamodb:eu-north-1:111122223333:table/rl-proposals",
+          "Sid": "ProposalTable"
+        },
+        {
+          "Action": [
+            "sns:CreateTopic",
+            "sns:DeleteTopic",
+            "sns:GetTopicAttributes",
+            "sns:SetTopicAttributes",
+            "sns:ListTagsForResource",
+            "sns:TagResource",
+            "sns:UntagResource",
+            "sns:Subscribe",
+            "sns:Unsubscribe",
+            "sns:GetSubscriptionAttributes",
+            "sns:ListSubscriptionsByTopic"
+          ],
+          "Effect": "Allow",
+          "Resource": "arn:aws:sns:eu-north-1:111122223333:rl-approval-waiting",
+          "Sid": "WaitingMailTopic"
+        },
+        {
+          "Action": [
+            "s3:PutBucketObjectLockConfiguration",
+            "s3:PutLifecycleConfiguration",
+            "s3:ListBucketVersions"
+          ],
+          "Condition": {
+            "StringEquals": {
+              "s3:ResourceAccount": "111122223333"
+            }
+          },
+          "Effect": "Allow",
+          "Resource": "arn:aws:s3:::rl-audit-111122223333-eu-north-1",
+          "Sid": "AuditBucketLockAndLifecycle"
+        },
+        {
+          "Action": [
+            "s3:DeleteObject",
+            "s3:DeleteObjectVersion",
+            "s3:BypassGovernanceRetention"
+          ],
+          "Condition": {
+            "StringEquals": {
+              "s3:ResourceAccount": "111122223333"
+            }
+          },
+          "Effect": "Allow",
+          "Resource": "arn:aws:s3:::rl-audit-111122223333-eu-north-1/*",
+          "Sid": "AuditBucketRemovalWithGovernanceBypass"
+        },
+        {
+          "Action": [
             "bedrock-agentcore:CreateGateway",
             "bedrock-agentcore:CreatePolicyEngine"
           ],
@@ -173,7 +293,8 @@
             "StringEquals": {
               "iam:PassedToService": [
                 "lambda.amazonaws.com",
-                "bedrock-agentcore.amazonaws.com"
+                "bedrock-agentcore.amazonaws.com",
+                "states.amazonaws.com"
               ]
             }
           },
@@ -306,8 +427,11 @@
             "ssm:ListTagsForResource"
           ],
           "Effect": "Allow",
-          "Resource": "arn:aws:ssm:eu-north-1:111122223333:document/rl-evidence",
-          "Sid": "EvidenceDocument"
+          "Resource": [
+            "arn:aws:ssm:eu-north-1:111122223333:document/rl-evidence",
+            "arn:aws:ssm:eu-north-1:111122223333:document/rl-runbook"
+          ],
+          "Sid": "LabDocuments"
         },
         {
           "Action": "ssm:DescribeParameters",

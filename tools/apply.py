@@ -1,8 +1,12 @@
 """Apply one root module of this repository. Owner only: Claude never runs this script.
 
-    python tools/apply.py bootstrap              # as tf-admin: IAM roles of the lab
-    python tools/apply.py infra                  # as rl-apply: buckets, Lambda, gateways, policies
-    python tools/apply.py infra --plan-only      # stop after the summary
+    python tools/apply.py bootstrap                    # as tf-admin: IAM roles of the lab
+    python tools/apply.py infra-approval               # as the apply role: Brief 8 workflow, functions, targets
+    python tools/apply.py infra-approval --plan-only   # stop after the summary
+
+infra/ and infra-agent/ are not applied from this repository (CLAUDE.md). Their states live under
+project47/, and project47 holds Brief 6 and 7 work that this tree has not taken over yet, so a plan
+from here could change those resources back. The script refuses both: apply them from project47.
 
 What it does, in order:
   1. Finds git and terraform on PATH only (never in the current directory or inside the repository).
@@ -12,8 +16,8 @@ What it does, in order:
      the lock file, a provisioner, or a module from a non-local source. `terraform plan` runs as the
      apply identity before you confirm anything, so this check and pull request review are the
      defence against malicious code, not the plan summary.
-  5. Builds the module's Lambda packages with tools/package_lambda.py (infra: the cases and live functions),
-     from this same checked checkout, so the zip that is applied is the merged code. The build runs
+  5. Builds the module's Lambda packages with tools/package_lambda.py (infra-approval: the approval
+     and proposal functions), from this same checked checkout, so the zip that is applied is the merged code. The build runs
      without any AWS_* variable: it needs no AWS and never sees the apply profile.
      terraform init (backend from backend.hcl, lock file read-only) and plan into a plan file.
   6. Prints what the plan creates, changes, replaces and destroys. A plan that destroys or replaces
@@ -41,7 +45,13 @@ ROOT = Path(__file__).resolve().parent.parent
 
 MODULES = {
     "bootstrap": {"profile": "tf-admin", "outputs_after_apply": ["aws_config_snippet"], "packages": []},
-    "infra": {"profile": "rl-apply", "outputs_after_apply": [], "packages": ["cases", "live"]},
+    "infra-approval": {"profile": "rl-apply", "outputs_after_apply": [], "packages": ["approval", "proposal"]},
+}
+
+# Root modules of this tree that are applied from project47 only (CLAUDE.md; the docstring above says why).
+APPLIED_ELSEWHERE = {
+    "infra": "project47/infra",
+    "infra-agent": "project47/infra-agent",
 }
 
 PLAN_FILE = "tfplan"
@@ -183,12 +193,21 @@ def git_problem(git: str) -> str | None:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("module", choices=sorted(MODULES))
-    parser.add_argument("--profile", help="AWS profile (default: tf-admin for bootstrap, rl-apply for infra)")
+    parser.add_argument("module", choices=sorted(MODULES) + sorted(APPLIED_ELSEWHERE))
+    parser.add_argument("--profile", help="AWS profile (default: tf-admin for bootstrap, rl-apply for infra-approval)")
     parser.add_argument("--allow-destroy", action="store_true", help="accept a plan that destroys or replaces resources")
     parser.add_argument("--plan-only", action="store_true", help="stop after printing the plan summary")
     parser.add_argument("--skip-git-check", action="store_true", help="apply a checkout that is not a clean origin/main")
     args = parser.parse_args(argv)
+
+    # Before git or terraform runs: nothing of these modules is planned from this tree.
+    if args.module in APPLIED_ELSEWHERE:
+        print(
+            f"Refusing: {args.module}/ is not applied from this repository. Its state is "
+            f"{APPLIED_ELSEWHERE[args.module]}: apply it from a checkout of project47 (CLAUDE.md).",
+            file=sys.stderr,
+        )
+        return 2
 
     module_dir = ROOT / args.module
     profile = args.profile or MODULES[args.module]["profile"]

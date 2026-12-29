@@ -1,0 +1,32 @@
+{
+  "data": {
+    "record": {
+      "action_class": "runbook_step",
+      "alert": "DatabaseBackupStale",
+      "confidence": 0.9,
+      "evidence": [
+        {
+          "id": "c5bed32d8daa8f79bcd6c05a76ec8fb58c06d22e2bf4b1b4dc0d4f838a5f38f7",
+          "key": "cases/c001/backup_status.txt"
+        }
+      ],
+      "execution_arn": "arn:aws:states:eu-north-1:<ACCOUNT_ID>:execution:rl-approval:dev-6070285c0af9c29bda3de271688b2cd8",
+      "origin": "dev",
+      "proposal_id": "dev-6070285c0af9c29bda3de271688b2cd8",
+      "revert_commit": null,
+      "root_cause": "backup_stale",
+      "runbook_step": "rerun_backup_job",
+      "shown_sha256": "ac8901b334c85b23f711a47a4c4d826f7789db6dc7fe610aebcaf179484dd4d1",
+      "ssm_step": "restart-backup-timer",
+      "started_at": "2026-12-28T13:47:51.236Z",
+      "summary": "Hand-made dev proposal for the approval runs (no agent): case c001, evidence backup_status."
+    }
+  },
+  "execution_arn": "arn:aws:states:eu-north-1:<ACCOUNT_ID>:execution:rl-approval:dev-6070285c0af9c29bda3de271688b2cd8",
+  "origin": "dev",
+  "prev_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+  "proposal_id": "dev-6070285c0af9c29bda3de271688b2cd8",
+  "seq": 0,
+  "state": "received",
+  "time": "2026-12-28T13:47:54.587Z"
+}

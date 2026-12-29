@@ -29,6 +29,8 @@ mock_provider "aws" {
 variables {
   reader_principal_arns = ["arn:aws:iam::111122223333:user/reader"]
   apply_principal_arns  = ["arn:aws:iam::111122223333:user/admin"]
+  # Brief 8
+  approver_principal_arns = ["arn:aws:iam::111122223333:user/approver"]
 }
 
 run "roles_equal_their_golden_files" {
@@ -80,26 +82,37 @@ run "statements_follow_the_wildcard_rules" {
     error_message = "No action may contain a wildcard, not even in a Deny."
   }
 
+  # Deny statements: the CI roles (no condition, never on "*"), and Brief 8's part of rl-operator
+  # (Action and Resource; a condition only on "*", where the next asserts require the region).
   assert {
     condition = alltrue(flatten([
       for role, doc in output.role_documents : [
         for name, policy in merge(doc.inline_policies, doc.managed_policies) : [
           for s in policy.Statement :
           s.Effect == "Allow" ? contains(keys(s), "Action") && length(setsubtract(keys(s), ["Sid", "Effect", "Action", "Resource", "Condition"])) == 0 : (
-            s.Effect == "Deny" && doc.path == "/rl/ci/" && !contains(flatten([s.Resource]), "*")
-            && length(setsubtract(keys(s), ["Sid", "Effect", "Action", "NotAction", "Resource"])) == 0
+            (
+              s.Effect == "Deny" && doc.path == "/rl/ci/" && !contains(flatten([s.Resource]), "*")
+              && length(setsubtract(keys(s), ["Sid", "Effect", "Action", "NotAction", "Resource"])) == 0
+              ) || (
+              s.Effect == "Deny" && role == "rl-operator" && contains(keys(s), "Action")
+              && length(setsubtract(keys(s), ["Sid", "Effect", "Action", "Resource", "Condition"])) == 0
+              && (!contains(keys(s), "Condition") || contains(flatten([s.Resource]), "*"))
+            )
           )
         ]
       ]
     ]))
-    error_message = "Allow statements have Sid, Effect, Action, Resource and optional Condition only (no NotAction, NotResource or Principal). Deny statements are only in the CI roles under /rl/ci/, without a condition and never on \"*\"."
+    error_message = "Allow statements have Sid, Effect, Action, Resource and optional Condition only (no NotAction, NotResource or Principal). Deny statements are only in the CI roles under /rl/ci/, without a condition and never on \"*\", and in rl-operator (Brief 8), with Action and Resource and a condition only on \"*\"."
   }
 
   # The only actions that may run on "*": the three AgentCore creates have no resource type in the
-  # service authorization reference (they are tied to a tag instead), six list calls, the two SSM
-  # reads of a command's results, four X-Ray writes and sampling reads, and CloudWatch metrics
-  # (which are tied to a namespace instead). None of these has a resource type to narrow (ADR 0003;
-  # Brief 7 adds the runtime create, the three runtime lists and three X-Ray actions).
+  # service authorization reference (they are tied to a tag instead), six list calls and the EC2
+  # instance lookup, the two SSM reads of a command's results, four X-Ray writes and sampling reads,
+  # and CloudWatch metrics (which are tied to a namespace instead). None of these has a resource type
+  # to narrow (ADR 0003; Brief 7 adds the runtime create, the three runtime lists and three X-Ray
+  # actions). Brief 8 adds ec2:DescribeInstances and the two task results of rl-approver, and
+  # states:ValidateStateMachineDefinition for rl-apply (the AWS provider calls it before it creates a
+  # state machine; the action has no resource type, so the denied request names stateMachine:*).
   assert {
     condition = alltrue(flatten([
       for role, doc in output.role_documents : [
@@ -115,19 +128,23 @@ run "statements_follow_the_wildcard_rules" {
               "bedrock-agentcore:ListAgentRuntimeVersions",
               "bedrock-agentcore:ListAgentRuntimeEndpoints",
               "ssm:DescribeParameters",
+              "ec2:DescribeInstances",
               "ssm:GetCommandInvocation",
+              "states:SendTaskSuccess",
+              "states:SendTaskFailure",
               "ssm:ListCommandInvocations",
               "xray:PutTraceSegments",
               "xray:PutTelemetryRecords",
               "xray:GetSamplingRules",
               "xray:GetSamplingTargets",
               "cloudwatch:PutMetricData",
+              "states:ValidateStateMachineDefinition",
             ], a)
           ] if contains(flatten([s.Resource]), "*")
         ]
       ]
     ]))
-    error_message = "\"Resource\": \"*\" is allowed only for the sixteen listed actions."
+    error_message = "\"Resource\": \"*\" is allowed only for the twenty listed actions."
   }
 
   assert {
@@ -228,7 +245,7 @@ run "dangerous_actions_stay_where_they_belong" {
         for name, policy in merge(doc.inline_policies, doc.managed_policies) : [
           for s in policy.Statement :
           contains(["rl-apply", "rl-ci-agent-deploy"], role)
-          && toset(flatten([s.Action])) == toset(["iam:CreateServiceLinkedRole"])
+          && toset(flatten([try(s.Action, [])])) == toset(["iam:CreateServiceLinkedRole"])
           && s.Resource == "arn:aws:iam::111122223333:role/aws-service-role/runtime-identity.bedrock-agentcore.amazonaws.com/AWSServiceRoleForBedrockAgentCoreRuntimeIdentity"
           && jsonencode(s.Condition) == jsonencode({ StringEquals = { "iam:AWSServiceName" = "runtime-identity.bedrock-agentcore.amazonaws.com" } })
           if contains(flatten([try(s.Action, [])]), "iam:CreateServiceLinkedRole")
@@ -243,11 +260,11 @@ run "dangerous_actions_stay_where_they_belong" {
       for name, policy in merge(output.role_documents["rl-apply"].inline_policies, output.role_documents["rl-apply"].managed_policies) : [
         for s in policy.Statement :
         s.Resource == "arn:aws:iam::111122223333:role/rl/*" &&
-        length(setsubtract(toset(flatten([s.Condition.StringEquals["iam:PassedToService"]])), ["lambda.amazonaws.com", "bedrock-agentcore.amazonaws.com"])) == 0
+        length(setsubtract(toset(flatten([s.Condition.StringEquals["iam:PassedToService"]])), ["lambda.amazonaws.com", "bedrock-agentcore.amazonaws.com", "states.amazonaws.com"])) == 0
         if contains(flatten([try(s.Action, [])]), "iam:PassRole")
       ]
     ]))
-    error_message = "rl-apply may pass only roles under /rl/, and only to Lambda and AgentCore."
+    error_message = "rl-apply may pass only roles under /rl/, and only to Lambda, AgentCore and Step Functions."
   }
 
   # CreateGateway with tags checks TagResource on the placeholder ARN gateway/* before the gateway has
@@ -336,16 +353,115 @@ run "dangerous_actions_stay_where_they_belong" {
     error_message = "Only rl-apply (gateways and runtime) and rl-ci-agent-deploy (runtime) may touch workload identities, in the default directory, for identities named rl-tools-* or rl_agent-*; tagging only rl_agent-* and its directory, with the lab's tags."
   }
 
-  # Only the live tool may ever send an SSM command.
+  # Only the live tool (Session B, rl-evidence) and the approval workflow may send an SSM command.
+  # A Deny of it (rl-operator, Brief 8) grants nothing, so only Allow statements count.
   assert {
     condition = alltrue(flatten([
       for role, doc in output.role_documents : [
         for name, policy in merge(doc.inline_policies, doc.managed_policies) : [
-          for s in policy.Statement : !contains(flatten([try(s.Action, [])]), "ssm:SendCommand") if role != "rl-tool-live"
+          for s in policy.Statement : !contains(flatten([try(s.Action, [])]), "ssm:SendCommand") if s.Effect == "Allow" && !contains(["rl-tool-live", "rl-approval-flow"], role)
         ]
       ]
     ]))
-    error_message = "ssm:SendCommand belongs to rl-tool-live only."
+    error_message = "ssm:SendCommand belongs to rl-tool-live and rl-approval-flow only."
+  }
+
+  # Brief 8, CLAUDE.md: only rl-approval-flow may send rl-runbook, and it may send nothing else:
+  # one statement on the document, one on the instances tagged as Brief 4's node (node_tag,
+  # PLAN.md open point 13).
+  assert {
+    condition = alltrue(flatten([
+      for name, policy in output.role_documents["rl-approval-flow"].inline_policies : [
+        for s in policy.Statement :
+        flatten([s.Resource]) == ["arn:aws:ssm:eu-north-1:111122223333:document/rl-runbook"] ||
+        (flatten([s.Resource]) == ["arn:aws:ec2:eu-north-1:111122223333:instance/*"] && jsonencode(s.Condition) == jsonencode({ StringEquals = { "ssm:resourceTag/Project" = "project44" } }))
+        if contains(flatten([try(s.Action, [])]), "ssm:SendCommand")
+      ]
+    ]))
+    error_message = "rl-approval-flow sends rl-runbook only, and only to instances tagged Project = project44 (node_tag)."
+  }
+
+  # No other role that may send a command (rl-tool-live, when Brief 6 Session B comes over) may name
+  # rl-runbook, a document wildcard or "*" in that statement.
+  assert {
+    condition = alltrue(flatten([
+      for role, doc in output.role_documents : [
+        for name, policy in doc.inline_policies : [
+          for s in policy.Statement : [
+            for r in flatten([s.Resource]) :
+            r != "*" && !strcontains(r, ":document/rl-runbook") && !can(regex(":document/[^:]*\\*", r))
+          ] if role != "rl-approval-flow" && s.Effect == "Allow" && contains(flatten([try(s.Action, [])]), "ssm:SendCommand")
+        ]
+      ]
+    ]))
+    error_message = "Only rl-approval-flow may send rl-runbook; no SendCommand statement names a document wildcard or \"*\"."
+  }
+
+  # Gateway roles invoke tool functions; rl-approval-flow invokes the four workflow functions.
+  assert {
+    condition = alltrue(flatten([
+      for role, doc in output.role_documents : [
+        for name, policy in doc.inline_policies : [
+          for s in policy.Statement :
+          startswith(role, "rl-gateway-") || (role == "rl-approval-flow" && alltrue([for r in flatten([s.Resource]) : can(regex(":function:rl-approval-(validate|register|check|record)$", r))]))
+          if contains(flatten([try(s.Action, [])]), "lambda:InvokeFunction")
+        ]
+      ]
+    ]))
+    error_message = "lambda:InvokeFunction belongs to the gateway roles and, for the four workflow functions, to rl-approval-flow."
+  }
+
+  # Brief 8, decision P1: each gateway role invokes its own tool function and its own submit_proposal
+  # function, never the other gateway's. The origin of a proposal follows from the function.
+  assert {
+    condition = alltrue(flatten([
+      for role, functions in {
+        "rl-gateway-cases" = ["rl-tool-cases", "rl-proposal-dev"]
+        "rl-gateway-live"  = ["rl-tool-live", "rl-proposal-live"]
+        } : [
+        for name, policy in output.role_documents[role].inline_policies : [
+          for s in policy.Statement : sort(distinct([for r in flatten([s.Resource]) : regex("function:(.+)$", r)[0]])) == sort(functions)
+          if contains(flatten([try(s.Action, [])]), "lambda:InvokeFunction")
+        ]
+      ]
+    ]))
+    error_message = "rl-gateway-cases invokes rl-tool-cases and rl-proposal-dev; rl-gateway-live invokes rl-tool-live and rl-proposal-live; nothing else."
+  }
+
+  # Brief 8: who may decide, start, write the audit record and bypass its lock.
+  assert {
+    condition = alltrue(flatten([
+      for role, doc in output.role_documents : [
+        for name, policy in doc.inline_policies : [
+          for s in policy.Statement : role == "rl-approver" if try(s.Effect, "") == "Allow" && length(setintersection(toset(flatten([try(s.Action, [])])), ["states:SendTaskSuccess", "states:SendTaskFailure"])) > 0
+        ]
+      ]
+    ]))
+    error_message = "states:SendTaskSuccess and states:SendTaskFailure belong to rl-approver only."
+  }
+
+  assert {
+    condition = alltrue(flatten([
+      for role, doc in output.role_documents : [
+        for name, policy in doc.inline_policies : [
+          for s in policy.Statement :
+          role == "rl-proposal-fn" && flatten([s.Resource]) == ["arn:aws:states:eu-north-1:111122223333:stateMachine:rl-approval"]
+          if try(s.Effect, "") == "Allow" && contains(flatten([try(s.Action, [])]), "states:StartExecution")
+        ]
+      ]
+    ]))
+    error_message = "states:StartExecution belongs to rl-proposal-fn only, on rl-approval only."
+  }
+
+  assert {
+    condition = alltrue(flatten([
+      for role, doc in output.role_documents : [
+        for name, policy in doc.inline_policies : [
+          for s in policy.Statement : role == "rl-apply" if try(s.Effect, "") == "Allow" && contains(flatten([try(s.Action, [])]), "s3:BypassGovernanceRetention")
+        ]
+      ]
+    ]))
+    error_message = "s3:BypassGovernanceRetention is allowed to rl-apply only (removing the lab); the CI roles deny it explicitly."
   }
 
   # And only the evidence document, only on the nodes that take part in live triage. SendCommand
@@ -463,11 +579,25 @@ run "dangerous_actions_stay_where_they_belong" {
     condition = alltrue(flatten([
       for role, doc in output.role_documents : [
         for name, policy in merge(doc.inline_policies, doc.managed_policies) : [
-          for s in policy.Statement : !contains(flatten([try(s.Action, [])]), "lambda:InvokeFunction") if !startswith(role, "rl-gateway-")
+          for s in policy.Statement : !contains(flatten([try(s.Action, [])]), "lambda:InvokeFunction") if !startswith(role, "rl-gateway-") && role != "rl-approval-flow"
         ]
       ]
     ]))
-    error_message = "lambda:InvokeFunction belongs to the gateway roles only."
+    error_message = "lambda:InvokeFunction belongs to the gateway roles and to rl-approval-flow only."
+  }
+
+  # Only rl-approval-fn writes to the audit bucket, and only under audit/.
+  assert {
+    condition = alltrue(flatten([
+      for role, doc in output.role_documents : [
+        for name, policy in merge(doc.inline_policies, doc.managed_policies) : [
+          for s in policy.Statement :
+          role == "rl-approval-fn" && flatten([s.Resource]) == ["arn:aws:s3:::rl-audit-111122223333-eu-north-1/audit/*"]
+          if s.Effect == "Allow" && contains(flatten([try(s.Action, [])]), "s3:PutObject") && anytrue([for r in flatten([s.Resource]) : strcontains(r, ":::rl-audit-")])
+        ]
+      ]
+    ]))
+    error_message = "Only rl-approval-fn writes to the audit bucket, under audit/ only."
   }
 
   # The acceptance check "rl-triage cannot call the live gateway" starts here.
@@ -520,17 +650,20 @@ run "shared_parts_and_ci_roles" {
       "arn:aws:bedrock-agentcore:eu-north-1:111122223333:runtime/rl_agent-??????????",
       "arn:aws:bedrock-agentcore:eu-north-1:111122223333:runtime/rl_agent-??????????/runtime-endpoint/live",
       "arn:aws:ssm:eu-north-1:111122223333:parameter/rl/agent/enabled",
+      "arn:aws:ssm:eu-north-1:111122223333:parameter/rl/drill/tool-fault",
     ])
     error_message = "The agent part of rl-operator names the runtime, its endpoint live and the kill switch parameter, nothing else."
   }
 
-  # rl-operator holds exactly that part, in its one inline policy, and no managed policy.
+  # rl-operator holds exactly its two parts, in its one inline policy, and no managed policy: Brief 7's
+  # agent part (its only allows) and Brief 8's part (Deny statements only).
   assert {
     condition = (
-      jsonencode(output.role_documents["rl-operator"].inline_policies["rl-operator"].Statement) == jsonencode(output.policy_parts["rl-operator-agent"])
+      jsonencode(output.role_documents["rl-operator"].inline_policies["rl-operator"].Statement) == jsonencode(concat(output.policy_parts["rl-operator-agent"], output.policy_parts["rl-operator-brief8"]))
       && length(output.role_documents["rl-operator"].managed_policy_arns) == 0
+      && alltrue([for s in output.policy_parts["rl-operator-brief8"] : s.Effect == "Deny"])
     )
-    error_message = "rl-operator's policy is the part rl-operator-agent and nothing else."
+    error_message = "rl-operator's policy is the part rl-operator-agent, then the part rl-operator-brief8 (Deny statements only), and nothing else."
   }
 
   # Only the operator may call the runtime or stop its sessions. (rl-apply creates the kill switch
@@ -584,7 +717,7 @@ run "shared_parts_and_ci_roles" {
       for s in values(output.role_documents["rl-ci-agent-plan"].inline_policies)[0].Statement : [
         for r in flatten([s.Resource]) :
         endswith(r, "/project47/infra-agent/terraform.tfstate.tflock") || endswith(r, "/project47/plans/*")
-      ] if s.Effect == "Allow" && length(setintersection(toset(flatten([s.Action])), ["s3:PutObject", "s3:DeleteObject"])) > 0
+      ] if s.Effect == "Allow" && length(setintersection(toset(flatten([try(s.Action, [])])), ["s3:PutObject", "s3:DeleteObject"])) > 0
     ]))
     error_message = "rl-ci-agent-plan writes only its state lock and plan files."
   }
@@ -592,7 +725,7 @@ run "shared_parts_and_ci_roles" {
   assert {
     condition = alltrue(flatten([
       for s in values(output.role_documents["rl-ci-agent-plan"].inline_policies)[0].Statement : [
-        for a in flatten([s.Action]) :
+        for a in flatten([try(s.Action, [])]) :
         contains(["s3:PutObject", "s3:DeleteObject"], a) || can(regex("^[a-z0-9-]+:(Get|List|Describe)[A-Za-z]*$", a))
       ] if s.Effect == "Allow"
     ]))
@@ -615,7 +748,7 @@ run "trust_and_shape_of_every_role" {
   assert {
     condition = alltrue([
       for role, doc in output.role_documents :
-      doc.path == (contains(["rl-plan", "rl-apply", "rl-triage", "rl-operator"], role) ? "/" : startswith(role, "rl-ci-") ? "/rl/ci/" : "/rl/")
+      doc.path == (contains(["rl-plan", "rl-apply", "rl-triage", "rl-approver", "rl-operator"], role) ? "/" : startswith(role, "rl-ci-") ? "/rl/ci/" : "/rl/")
     ])
     error_message = "Service roles live under /rl/ (the only path rl-apply may pass), GitHub Actions roles under /rl/ci/, the owner's roles under /."
   }
@@ -722,6 +855,53 @@ run "trust_and_shape_of_every_role" {
   }
 }
 
+run "brief_8_trust_policies" {
+  command = plan
+
+  assert {
+    condition = jsonencode(output.role_documents["rl-approver"].trust_policy.Statement[0]) == jsonencode({
+      Action = "sts:AssumeRole"
+      Condition = {
+        Bool            = { "aws:MultiFactorAuthPresent" = "true" }
+        NumericLessThan = { "aws:MultiFactorAuthAge" = "900" }
+      }
+      Effect    = "Allow"
+      Principal = { AWS = ["arn:aws:iam::111122223333:user/approver"] }
+      Sid       = "HumanApproverWithFreshMfa"
+    })
+    error_message = "rl-approver trusts exactly approver_principal_arns, only with MFA, and only with an MFA code younger than 900 seconds (decision A3)."
+  }
+
+  assert {
+    condition = jsonencode(output.role_documents["rl-approval-flow"].trust_policy.Statement[0].Condition) == jsonencode({
+      ArnLike      = { "aws:SourceArn" = "arn:aws:states:eu-north-1:111122223333:stateMachine:rl-approval" }
+      StringEquals = { "aws:SourceAccount" = "111122223333" }
+    }) && output.role_documents["rl-approval-flow"].trust_policy.Statement[0].Principal.Service == "states.amazonaws.com"
+    error_message = "rl-approval-flow may be assumed by Step Functions for rl-approval of this account only."
+  }
+
+  assert {
+    condition     = alltrue([for role in ["rl-approval-fn", "rl-proposal-fn"] : output.role_documents[role].trust_policy.Statement[0].Principal.Service == "lambda.amazonaws.com"])
+    error_message = "The function roles are Lambda roles."
+  }
+}
+
+run "rejects_a_reader_as_approver" {
+  command = plan
+  variables {
+    approver_principal_arns = ["arn:aws:iam::111122223333:user/reader"]
+  }
+  expect_failures = [var.approver_principal_arns]
+}
+
+run "rejects_a_role_as_approver" {
+  command = plan
+  variables {
+    approver_principal_arns = ["arn:aws:iam::111122223333:role/somebody"]
+  }
+  expect_failures = [var.approver_principal_arns]
+}
+
 run "rejects_account_root_reader" {
   command = plan
   variables {
@@ -746,6 +926,22 @@ run "rejects_empty_admin_list" {
   expect_failures = [var.apply_principal_arns]
 }
 
+run "rejects_a_node_tag_with_upper_case" {
+  command = plan
+  variables {
+    node_tag = "Project44"
+  }
+  expect_failures = [var.node_tag]
+}
+
+run "rejects_the_lab_tag_as_node_tag" {
+  command = plan
+  variables {
+    node_tag = "aws-reliability-lab"
+  }
+  expect_failures = [var.node_tag]
+}
+
 run "rejects_a_runtime_name_with_a_hyphen" {
   command = plan
   variables {
@@ -760,4 +956,126 @@ run "rejects_inference_profile_id" {
     model_id = "eu.amazon.nova-lite-v1:0"
   }
   expect_failures = [var.model_id]
+}
+
+# Brief 8, decision A3: MFA on rl-approver is the default. Turning it off is the owner's explicit choice
+# (variable approver_require_mfa, set only in the gitignored tfvars). It changes the one trust statement
+# and nothing else (the golden files of the default mode show the rest): the principals stay exactly
+# approver_principal_arns, and the statement's name says which mode is in force.
+run "approver_without_mfa_is_explicit_and_changes_only_the_trust_statement" {
+  command = plan
+
+  variables {
+    approver_require_mfa = false
+  }
+
+  assert {
+    condition = jsonencode(output.role_documents["rl-approver"].trust_policy.Statement) == jsonencode([{
+      Action    = "sts:AssumeRole"
+      Effect    = "Allow"
+      Principal = { AWS = ["arn:aws:iam::111122223333:user/approver"] }
+      Sid       = "ApproverWithoutMfa"
+    }])
+    error_message = "Without MFA the role still trusts exactly approver_principal_arns, in one statement named ApproverWithoutMfa."
+  }
+}
+
+# Brief 8, PLAN.md Phase 1 step 3, CLAUDE.md "The approval rules": rl-operator cannot run or change the
+# runbook, start, stop or answer the workflow, or change the audit record. Explicit Deny statements, so
+# no Allow elsewhere in the role (Brief 7's, a later port's) can override them.
+run "rl_operator_cannot_run_or_change_the_runbook_or_the_approval" {
+  command = plan
+
+  # UpdateAssociation: the association is its required resource type, the document an optional one
+  # (Service Authorization Reference, checked 2026-12-22), so it is denied on both.
+  assert {
+    condition = length(setsubtract(
+      toset(["ssm:SendCommand", "ssm:CreateDocument", "ssm:UpdateDocument", "ssm:UpdateDocumentDefaultVersion", "ssm:UpdateDocumentMetadata", "ssm:ModifyDocumentPermission", "ssm:DeleteDocument", "ssm:CreateAssociation", "ssm:CreateAssociationBatch", "ssm:UpdateAssociation"]),
+      toset(flatten([
+        for name, policy in output.role_documents["rl-operator"].inline_policies : [
+          for s in policy.Statement : flatten([s.Action])
+          if s.Effect == "Deny" && contains(flatten([s.Resource]), "arn:aws:ssm:eu-north-1:111122223333:document/rl-runbook")
+        ]
+      ]))
+    )) == 0
+    error_message = "rl-operator must carry an explicit Deny of every action that runs or changes document/rl-runbook."
+  }
+
+  assert {
+    condition = contains(flatten([
+      for name, policy in output.role_documents["rl-operator"].inline_policies : [
+        for s in policy.Statement : flatten([s.Action])
+        if s.Effect == "Deny" && contains(flatten([s.Resource]), "arn:aws:ssm:eu-north-1:111122223333:association/*")
+      ]
+    ]), "ssm:UpdateAssociation")
+    error_message = "rl-operator must deny ssm:UpdateAssociation on every association of the account: a State Manager association is a second way to run a document."
+  }
+
+  # A version or an alias is authorized on its own ARN (stateMachine:rl-approval:<version or alias>),
+  # which the plain ARN does not match; RedriveExecution resumes a failed execution without a new start.
+  assert {
+    condition = length(setsubtract(
+      toset(["states:StartExecution", "states:StopExecution", "states:UpdateStateMachine", "states:DeleteStateMachine", "states:RedriveExecution"]),
+      toset(flatten([
+        for name, policy in output.role_documents["rl-operator"].inline_policies : [
+          for s in policy.Statement : flatten([s.Action])
+          if s.Effect == "Deny"
+          && contains(flatten([s.Resource]), "arn:aws:states:eu-north-1:111122223333:stateMachine:rl-approval")
+          && contains(flatten([s.Resource]), "arn:aws:states:eu-north-1:111122223333:stateMachine:rl-approval:*")
+          && contains(flatten([s.Resource]), "arn:aws:states:eu-north-1:111122223333:execution:rl-approval:*")
+        ]
+      ]))
+    )) == 0
+    error_message = "rl-operator must carry an explicit Deny of start, stop, redrive and changes of the state machine rl-approval, its versions and aliases, and its executions."
+  }
+
+  assert {
+    condition = length(setsubtract(
+      toset(["states:SendTaskSuccess", "states:SendTaskFailure"]),
+      toset(flatten([
+        for name, policy in output.role_documents["rl-operator"].inline_policies : [
+          for s in policy.Statement : flatten([s.Action])
+          if s.Effect == "Deny" && contains(flatten([s.Resource]), "*") && try(s.Condition.StringEquals["aws:RequestedRegion"], "") == "eu-north-1"
+        ]
+      ]))
+    )) == 0
+    error_message = "rl-operator must carry an explicit Deny of states:SendTaskSuccess and states:SendTaskFailure (no resource type, so \"*\" with the region condition)."
+  }
+
+  # The audit bucket: no write, no delete, no way around the lock. The Deny names the bucket and its
+  # objects and carries no s3:ResourceAccount on purpose: a Deny limited to this account's buckets would
+  # let a same-named bucket elsewhere through.
+  assert {
+    condition = length(setsubtract(
+      toset(["s3:PutObject", "s3:DeleteObject", "s3:DeleteObjectVersion", "s3:BypassGovernanceRetention", "s3:PutObjectRetention", "s3:PutObjectLegalHold", "s3:PutBucketObjectLockConfiguration", "s3:PutBucketPolicy", "s3:DeleteBucketPolicy", "s3:DeleteBucket"]),
+      toset(flatten([
+        for name, policy in output.role_documents["rl-operator"].inline_policies : [
+          for s in policy.Statement : flatten([s.Action])
+          if s.Effect == "Deny"
+          && contains(flatten([s.Resource]), "arn:aws:s3:::rl-audit-111122223333-eu-north-1")
+          && contains(flatten([s.Resource]), "arn:aws:s3:::rl-audit-111122223333-eu-north-1/*")
+          && !can(s.Condition)
+        ]
+      ]))
+    )) == 0
+    error_message = "rl-operator must carry an unconditional explicit Deny of writes, deletes and lock bypass on the audit bucket and its objects."
+  }
+
+  # And no Allow of rl-operator names any of those actions, or sends a command at all.
+  assert {
+    condition = alltrue(flatten([
+      for name, policy in output.role_documents["rl-operator"].inline_policies : [
+        for s in policy.Statement : [
+          for a in flatten([s.Action]) : !contains([
+            "ssm:SendCommand", "ssm:CreateDocument", "ssm:UpdateDocument", "ssm:UpdateDocumentDefaultVersion", "ssm:UpdateDocumentMetadata",
+            "ssm:ModifyDocumentPermission", "ssm:DeleteDocument", "ssm:CreateAssociation", "ssm:CreateAssociationBatch", "ssm:UpdateAssociation",
+            "states:SendTaskSuccess", "states:SendTaskFailure", "states:StartExecution", "states:StopExecution",
+            "states:UpdateStateMachine", "states:DeleteStateMachine", "states:RedriveExecution",
+            "s3:PutObject", "s3:BypassGovernanceRetention", "s3:DeleteObject", "s3:DeleteObjectVersion",
+          ], a)
+        ] if s.Effect == "Allow"
+      ]
+    ]))
+    error_message = "No Allow of rl-operator may send a command, change a document or an association, start, stop, redrive or answer the workflow, or write, delete or bypass the audit lock."
+  }
 }

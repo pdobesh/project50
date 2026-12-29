@@ -7,15 +7,19 @@ output "aws_config_snippet" {
   description = "Add these blocks to ~/.aws/config (owner): terraform output -raw aws_config_snippet"
   value = join("\n\n", [
     for name, source in {
-      "rl-plan"     = var.reader_source_profile
-      "rl-triage"   = var.reader_source_profile
-      "rl-apply"    = var.apply_source_profile
+      "rl-plan"   = var.reader_source_profile
+      "rl-triage" = var.reader_source_profile
+      "rl-apply"  = var.apply_source_profile
+      # Brief 7: the owner calls the agent with this profile.
       "rl-operator" = var.apply_source_profile
+      # Brief 8: botocore asks for the MFA code when tools/approve.py assumes the role.
+      "rl-approver" = var.approver_source_profile
     } :
     join("\n", compact([
       "[profile ${name}]",
       "role_arn = ${aws_iam_role.this[name].arn}",
       "source_profile = ${source}",
+      name == "rl-approver" && var.approver_mfa_serial != "" ? "mfa_serial = ${var.approver_mfa_serial}" : "",
       "region = ${var.region}",
       "output = json",
       var.aws_config_ca_bundle == "" ? "" : "ca_bundle = ${var.aws_config_ca_bundle}",
