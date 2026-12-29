@@ -1,0 +1,102 @@
+# Stand-in for the rl-evidence document of Brief 3 (PLAN.md, decision X1). The live tool function
+# sends it with SSM Run Command to the instances tagged RlLiveTarget = true (decision L1; the tag is
+# step 13 of PLAN.md): the k3s nodes of project43 and project44. Their own documents,
+# <project>-rl-evidence, take other profiles, so they do not replace this file.
+#
+# What it relies on there (infra/user_data.sh.tftpl and node/ of both repositories): the k3s install
+# script links /usr/local/bin/kubectl to k3s, and that kubectl finds /etc/rancher/k3s/k3s.yaml by
+# itself; the k3s node name is not the host name; project44 backs up from the systemd timer
+# rl-backup.timer, not from a CronJob. Its Description and TimersMonotonic name the interval, 5 minutes:
+# without it nobody can tell that a backup of 20 minutes ago is late.
+#
+# The function returns at most 4,000 characters. So df leaves out the mounts of the containers, and
+# the list of pods is left out when one pod is asked for. SSM returns no output of a command that
+# timed out, so du, which visits every file under /var/lib, has a shorter limit of its own.
+#
+# k8s_workload also shows the log of the application pods (namespace app, at most 2 pods, 6 lines and
+# 800 characters each), right after the nodes so that the function's cut keeps it. A line that does not
+# fit is left out whole, never shortened: the function redacts after this script, and a shortened
+# line could keep half a secret that no rule recognises. SSM keeps the output, not yet redacted, in
+# its command history for up to 30 days.
+#
+# Read-only by design: every command only reads, kubectl is used with get, describe and logs only, and
+# systemctl with show only (gateway/tests/test_evidence_document.py checks all three). The two
+# parameters reach the script only through SSM's own checks: `profile` is one of allowedValues and
+# `pod` matches allowedPattern, so neither can carry a quote, a space or a shell character. The
+# function checks both again first. The pod detail comes from `kubectl describe`, never `-o yaml`:
+# describe prints an environment variable's name and value on one line, the shape the function's
+# redaction recognises.
+schemaVersion: "2.2"
+description: "Read-only evidence of a lab node, one profile per run (project46 stand-in, decision X1)."
+parameters:
+  profile:
+    type: String
+    description: "One of node_disk, node_kernel, k8s_workload, k8s_release, backup_status."
+    allowedValues:
+      - node_disk
+      - node_kernel
+      - k8s_workload
+      - k8s_release
+      - backup_status
+  pod:
+    type: String
+    description: "Optional pod name: lower-case letters, digits and hyphens, 1 to 63 characters."
+    default: ""
+    allowedPattern: "^([a-z0-9-]{1,63})?$"
+mainSteps:
+  - action: aws:runShellScript
+    name: collect
+    precondition:
+      StringEquals:
+        - platformType
+        - Linux
+    inputs:
+      timeoutSeconds: "15"
+      runCommand:
+        - |
+          profile='{{ profile }}'
+          pod='{{ pod }}'
+          node="$(hostname)"
+          k() { if command -v kubectl >/dev/null 2>&1; then kubectl "$@" 2>&1; else echo "kubectl is not installed on this node"; fi; }
+          echo "profile ${profile} on ${node}"
+          case "${profile}" in
+            node_disk)
+              df -h -x overlay -x tmpfs -x devtmpfs 2>&1
+              df -i -x overlay -x tmpfs -x devtmpfs 2>&1
+              sizes="$(timeout 8 du -xsh 2>/dev/null /var/lib/*)"
+              if [ $? -eq 124 ]; then echo "du stopped after 8 seconds: the sizes below are not complete"; fi
+              echo "${sizes}" | sort -rh | head -n 15
+              if command -v lsof >/dev/null 2>&1; then lsof -nP +L1 2>/dev/null | head -n 20; else echo "lsof is not installed on this node"; fi
+              ;;
+            node_kernel)
+              journalctl -k --since "-3h" --no-pager 2>&1 | tail -n 200
+              ;;
+            k8s_workload)
+              k get nodes -o wide
+              for p in $(k get pods --namespace app --selector app.kubernetes.io/name=app -o name | grep '^pod/' | head -n 2); do
+                echo "log of ${p}"
+                k logs --namespace app "${p}" --tail=6 | tac | awk '{ if (used + length($0) < 800) { used += length($0) + 1; print } }' | tac
+              done
+              if [ -n "${pod}" ]; then
+                ns="$(k get pods --all-namespaces --field-selector "metadata.name=${pod}" --no-headers -o custom-columns=NS:.metadata.namespace | head -n 1)"
+                case "${ns}" in
+                  ""|*" "*) echo "pod ${pod}: not found" ;;
+                  *) k describe pod "${pod}" --namespace "${ns}" | tail -n 120 ;;
+                esac
+              else
+                k get pods --all-namespaces
+              fi
+              k get events --all-namespaces --sort-by=.lastTimestamp | tail -n 40
+              ;;
+            k8s_release)
+              k get deployments,replicasets --all-namespaces -o wide
+              k get kustomizations.kustomize.toolkit.fluxcd.io --all-namespaces
+              echo "GitOps commits and diff: not available on this node (stand-in)"
+              ;;
+            backup_status)
+              systemctl show rl-backup.timer rl-backup.service --no-pager --property=Id,Description,LoadState,ActiveState,SubState,TimersMonotonic,LastTriggerUSec,Result,ExecMainStatus 2>&1
+              tail -n 10 /var/lib/rl-backup/runs.jsonl 2>&1
+              grep "^rl_backup_" /var/lib/node_exporter/textfile/rl_backup.prom 2>&1
+              date -u "+time now: %FT%TZ (%s)"
+              ;;
+          esac
