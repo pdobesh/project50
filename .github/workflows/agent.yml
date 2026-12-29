@@ -64,6 +64,7 @@ jobs:
         run: python -m pip install --require-hashes -r requirements-agent.txt
 
       - name: pytest, no skips
+        shell: bash  # pipefail: a failing test must not hide behind tee
         run: |
           python -m pytest agent/tests rl_common/tests tools/tests/test_package_agent.py -p no:cacheprovider -rs | tee pytest.log
           if grep -q '^SKIPPED' pytest.log; then echo "::error::a test skipped; every agent test must run on 3.13"; exit 1; fi
