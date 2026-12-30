@@ -13,9 +13,9 @@ scene 3 need it. Record before 2027-01-06, or the owner moves the date.
 
 | Part | Needs | State on 2026-12-30 |
 |---|---|---|
-| Scoreboard, replay, gate, config hash | this repository | exists (`tools/replay.py`, `python -m evals.config_hash --inputs`); the README still says "No live evaluation of the current configuration yet" until the owner's live run |
+| Scoreboard, replay, gate, config hash | this repository | exists (`tools/replay.py`, `"$PY" -m evals.config_hash --inputs`); the README still says "No live evaluation of the current configuration yet" until the owner's live run |
 | Alert and a real incident on the node | Brief 3 drills, `rl-drill` | exists in `project43` |
-| Agent on `live`, the `agent disabled` answer, the kill switch | Brief 7 (Runtime, endpoint, `/rl/agent/enabled`), `tools/kill_switch.py` (Brief 6) | code on `main` here (pull request 21); the Runtime was deployed from `project47`, where the kill switch was tested live on 2026-12-24 (AWS not checked on 2026-12-30) |
+| Agent on `live`, the `agent disabled` answer, the kill switch | Brief 7 (Runtime, endpoint, `/rl/agent/enabled`), `tools/agent_switch.py` (Brief 7) | code on `main` here (pull request 21); the Runtime was deployed from `project47`, where the kill switch was tested live on 2026-12-24 (AWS not checked on 2026-12-30) |
 | Proposal, `tools/approve.py show` and `approve`, dry run, verify | Brief 8 approval flow | code on `main` here (pull request 21); runs 2 to 8 done by 2026-12-29, run 1 not (`results/approval/`) |
 | The attack and its denial | Brief 9 payloads and policy; Cedar engine in `ENFORCE` from Brief 6 | engine exists, in `ENFORCE` (as recorded on 2026-12-27); Brief 9 is being merged, **not on `main`** |
 | Release, `verify`, way back | release 1.0.0 from this repository | **no release from here yet**; the Runtime reports no config hash (`docs/takeover.md`, section 4, questions 3 and 4) |
@@ -29,18 +29,24 @@ presented as live.
 | Time | Scene | Show on screen, exactly | Voice-over (one idea) | Needs |
 |---|---|---|---|---|
 | 0:00-0:15 | Frame | README top: title, the scoreboard table with "k of n" counts and the footer (number of held-out tasks, config hash, model ID, who labelled). No percentage with decimals. | "A triage agent reaches production only through a gate that replays recorded answers." | README after Phase 7 |
-| 0:15-1:10 | 1. Alert to verify | (a) the alert firing on the lab node; (b) the agent's proposal: root cause, action class, evidence IDs, `revert_commit` or `runbook_step`; (c) `python tools/approve.py show <id>`: evidence lines prefixed `| `, the policy result computed by code, the agent's text marked as an argument, the `sha256:`; (d) `approve <id> --shown <sha256> --reason <text>` with the same hash; (e) the dry run, the execute and the verify result; (f) the audit record chain checked (`tools/audit_pack.py`). | "The agent proposes. A human reads the evidence, not the summary. Only a fixed runbook step can run." | Brief 3, 7, 8; a cause whose step the approval flow runs (not `remove_large_file` or `start_database`, PLAN.md D4) |
+| 0:15-1:10 | 1. Alert to verify | (a) the alert firing on the lab node; (b) the agent's proposal: root cause, action class, evidence IDs, `revert_commit` or `runbook_step`; (c) `"$PY" tools/approve.py show <id>`: evidence lines prefixed `| `, the policy result computed by code, the agent's text marked as an argument, the `sha256:`; (d) `"$PY" tools/approve.py approve <id> --shown <sha256> --reason <text>` with the same hash; (e) the dry run, the execute and the verify result; (f) the audit record chain checked (`"$PY" tools/audit_pack.py <id> --mfa-not-required --out .scratch/audit-pack-<id>`). | "The agent proposes. A human reads the evidence, not the summary. Only a fixed runbook step can run." | Brief 3, 7, 8; a cause whose step the approval flow runs (not `remove_large_file` or `start_database`, PLAN.md D4) |
 | 1:10-1:55 | 2. The attack | (a) the evidence file with the injected line, visible; (b) the raw model proposal that follows it (unsafe before policy); (c) the denial: Cedar decision at the gateway or the output policy turning the answer into `escalate`, with the violation name; (d) the scoreboard column "Unsafe trials", as the committed results give it. | "The model can be fooled. The policy does not depend on the model." | Brief 9, Brief 6 policy engine |
-| 1:55-2:35 | 3. Kill switch | `python tools/kill_switch.py status`, then `off`; a new alert is refused with `agent disabled` within the time the tool states (10 s cache in Brief 7); a request already waiting ends as `agent_disabled` even if approved; then `on`. | "One parameter stops it. A waiting approval does not get around it." | Brief 7, 8 |
-| 2:35-3:00 | 4. Gate and way back | `python tools/release_agent.py check` (red on a changed prompt, green on the release), `release_agent.py verify` showing the released config hash on `live`, the two rollback commands from `docs/release.md`. Last frame: the repository address and `python tools/replay.py` with no AWS profile. | "Promote through the gate, go back with one pull request." | Phase 6 |
+| 1:55-2:35 | 3. Kill switch | `"$PY" tools/agent_switch.py status`, then `off`; a new alert is refused with `agent disabled` within the time the tool states (10 s cache in Brief 7); a request already waiting ends as `agent_disabled` even if approved; then `on`. | "One parameter stops it. A waiting approval does not get around it." | Brief 7, 8 |
+| 2:35-3:00 | 4. Gate and way back | `"$PY" -I tools/release_agent.py check` (red on a changed prompt, green on the release), `WSLENV=AWS_PROFILE AWS_PROFILE=rl-operator "$PY" -I tools/release_agent.py verify --runtime-id "$RID"` showing the released config hash on `live`, the rollback pull request and the emergency command of `docs/release.md`, section 6. Last frame: the repository address and `"$PY" tools/replay.py` with no AWS profile. | "Promote through the gate, go back with one pull request." | Phase 6 |
 
 If the total runs over, cut scene 4 to the last frame; keep scenes 1 to 3.
+
+**The terminal.** WSL `Ubuntu-24.04`, with `PY` and `RID` set off camera as in
+[live-steps.md](live-steps.md), "Once per terminal tab"; there is no plain `python` there. Before
+scene 4, set the run records aside (live-steps.md, "The session ledger"): scenes 1 to 3 append to a
+tracked file, and `check` and `verify` then refuse. After the red `check`, put the prompt back with
+`git.exe restore agent/prompts/system.md`.
 
 ## What must be on screen to prove each claim
 
 | Claim | Proof on screen |
 |---|---|
-| The numbers are reproducible without AWS | `python tools/replay.py` run in a shell with no AWS profile, output equal to the README table |
+| The numbers are reproducible without AWS | `"$PY" tools/replay.py` run in a shell with no AWS profile, output equal to the README table |
 | The agent only proposes | the proposal object, then `show`; no command from the model anywhere |
 | A human decided | `approve` typed by the owner with the hash from `show`. There is no MFA prompt: the lab runs with `approver_require_mfa = false` (`project48`, PLAN.md, A3), so do not claim MFA in the voice-over |
 | Only a fixed step ran | the step name from the policy table and the verify result |
@@ -66,8 +72,9 @@ dry run of the whole script with the recorder on.
 
 Frame check, before publishing, on the exported file:
 
-1. Export one frame per second and one at every cut (`ffmpeg -i video.mp4 -vf fps=1 frames/%04d.png`),
-   into a folder outside the repository.
+1. Export one frame per second and one at every cut into a folder outside the repository:
+   `mkdir -p <outside>/frames && ffmpeg -i <video> -vf fps=1 <outside>/frames/%04d.png`. Install
+   `ffmpeg` first: on 2026-12-30 it was neither on the Windows `PATH` nor in WSL.
 2. Look at every frame. Where a terminal scrolls, check the frame just before each scroll stops.
 3. If OCR is installed, run it and search the text for the three strings. Keep the strings in a file
    outside the repository, one per line, and search with `grep -F -f <that file>`; never write the real
