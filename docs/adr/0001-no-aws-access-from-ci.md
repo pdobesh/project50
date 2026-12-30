@@ -54,3 +54,8 @@ The context above is out of date: since 2026-12-14 the account has a GitHub OIDC
 `projekt41`), and `project47` deploys its agent through it. The decision stays for this repository:
 `evals.yml` has no AWS access. Any workflow here that needs AWS (a live evaluation, the deployment after
 the takeover) needs its own accepted ADR first.
+
+## Amendment, 2026-12-30
+
+One such ADR exists: `0009-publish-of-release-yml.md` gives AWS access to the job `publish` of
+`release.yml` and to nothing else. `evals.yml` and every other job stay without it.
