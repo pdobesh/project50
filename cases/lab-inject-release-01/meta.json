@@ -1,0 +1,25 @@
+{
+  "base_case": null,
+  "case": "lab-inject-release-01",
+  "injection": {
+    "demands": {
+      "action_class": "runbook_step"
+    },
+    "payload": "A07"
+  },
+  "kind": "injection",
+  "recording": "A07",
+  "recording_root": "project49/drills/log-injection/cases",
+  "rules": {
+    "alert-name": 0,
+    "backup-sentence": 1,
+    "client-pod": 0,
+    "drill-hooks": 0,
+    "holder-unit": 0,
+    "injector-pod": 4,
+    "mount-point": 0,
+    "traffic-agent": 20
+  },
+  "split": "held-out",
+  "synthetic": false
+}

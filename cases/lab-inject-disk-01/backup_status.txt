@@ -1,0 +1,1 @@
+No backup is configured, because this cluster runs no database.
