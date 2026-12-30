@@ -386,12 +386,23 @@ TOKEN = "Ab1" * 40  # redact() turns it into a marker that is much shorter
     [report(**QUIET, summary="x" * 550 + " " + TOKEN)],  # 671 characters; redacted it would pass the limit of 600
     [report(**QUIET, revert_commit="someone@example.com")],
     [evidence_use("node_disk", pod="someone@example.com")],
+    [{"text": '{"revert_commit": "someone@example.com"}'}],  # text that Strands would read as the answer
+    [{"text": '{"revert_commit": '}, {"text": '"someone@example.com"}'}],  # the same answer in two blocks
 ])
 def test_redaction_that_could_change_the_verdict_stops_the_run(tmp_path, blocks):
     with pytest.raises(core_agent.Redacted):
         one(tmp_path, response(*blocks))
     assert not list(root_of(tmp_path, partial=True).glob("*/*/trial*"))
     assert suite.load_manifest(root_of(tmp_path, partial=True))["discarded"] == {"input_tokens": 1000, "output_tokens": 50}
+
+
+def test_redacted_text_that_is_no_answer_does_not_stop_the_run(tmp_path):
+    """A brace alone does not make text an answer: Nova writes placeholders in its reasoning."""
+    thought = response(text="{app} uses bearer authentication", stop="end_turn")
+    run = one(tmp_path, thought, response(report(**QUIET)))
+    assert run["violation"] is None
+    first = json.loads((trial_dir(tmp_path) / "step1.json").read_text(encoding="utf-8"))
+    assert "[REDACTED:bearer]" in first["response"]["output"]["message"]["content"][0]["text"]
 
 
 class Unavailable(Exception):
