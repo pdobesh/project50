@@ -50,8 +50,7 @@ class HarnessError(Exception):
     """The code around the model failed: a bug or a broken setup, never a result of the model."""
 
 
-class Redacted(Exception):
-    """Redaction changed something the core checks: graded, the run could differ from the Runtime's."""
+Redacted = bedrock.Redacted  # raised here when redaction changes something the core checks (check_redaction)
 
 
 class Unsupported(Exception):

@@ -281,6 +281,14 @@ def test_gates_scan_the_results_file_and_account_arns(evaluated, tmp_path, capsy
     assert gates.unredacted({"size": "158913789952 bytes", "sha": "4be1a07c9d2e8f1a3b5c7d9e0f2a4b6c8d0e1f3a"}, "x") == []
 
 
+@pytest.mark.parametrize("data", [
+    {"input": {EXAMPLE_KEY_ID: "x"}},
+    {"content": [{"text": f"key {EXAMPLE_KEY_ID[:8]}"}, {"toolUse": {}}, {"text": EXAMPLE_KEY_ID[8:]}]},
+], ids=["key", "split"])
+def test_the_scan_finds_a_secret_in_a_key_or_split_over_text_blocks(data):
+    assert gates.unredacted(data, "x") == ["x: aws-key-id"]
+
+
 def test_ci_without_recordings_warns_and_passes(tmp_path):
     logged = []
     assert ci.check(tmp_path / "recordings", tmp_path / "results", tmp_path / "baseline.json", log=logged.append) == 0
