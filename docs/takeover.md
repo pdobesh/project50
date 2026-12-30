@@ -62,14 +62,14 @@ Rows 1 to 4, 8 and 10 were looked at again on 2026-12-30, when the owner decided
 
 | # | Question | State | Proof, and what is left |
 |---|---|---|---|
-| 1 | Who builds the zip | **settled:** 47 | `tools/package_agent.py`; `package.yml` builds and checks a zip here. `release.yml`, which publishes it, was left out |
+| 1 | Who builds the zip | **settled:** 47 | `tools/package_agent.py`; `package.yml` builds and checks a zip here. `release.yml` publishes it, started by hand and approved in the environment `prod` (ADR 0009); never run |
 | 2 | Fields, form of `version` | **settled** (owner, 2026-12-24) | semantic `version`, 47's date as `build`; `release_agent.py package` adds them to the artifact of `release_json.py` |
-| 3 | Who writes `config_hash`, `results`, changelog | **wired**, never run | `tools/release_pr.py` calls `release_agent.py package`. It starts from a `release.yml` run, and there is none here |
-| 4 | `RL_CONFIG_HASH` | **open** | not found in `agent/`, `infra-agent/` or `tools/`; `verify` ends with exit 2 against such a Runtime |
+| 3 | Who writes `config_hash`, `results`, changelog | **wired**, never run | `tools/release_pr.py` calls `release_agent.py package`. It starts from a `release.yml` run |
+| 4 | `RL_CONFIG_HASH` | **wired**, never run | `infra-agent/` passes the hash of `agent/release.json` to the Runtime, which reports it; `verify` ends with exit 2 against a Runtime built before that |
 | 5 | Rule 7 and `runtime_version` | **settled** (owner, option (a)) | `tools/release_agent.py`, `live_version_problems` |
 | 6 | Smoke test before `live` moves | **settled** (owner, 2026-12-30): none | move `live`, then `verify`, with the rollback ready. `rl-operator` may use the endpoint `live` only; there is no second endpoint |
 | 7 | Frozen control task | **settled** (owner, 2026-12-30): none | `triage` uses the live gateway; the request modes are `info`, `triage`, `selfcheck` |
-| 8 | Names | **settled** | `live_version` belongs in `infra-agent/agent.auto.tfvars`, which was left out |
+| 8 | Names | **settled** | `live_version` belongs in `infra-agent/agent.auto.tfvars`, which the first release adds |
 | 9 | Profile of `verify` | **settled in the code, the decision is open** | `rl-operator` has no `GetAgentRuntimeEndpoint`; `verify` says "not compared". Adding it is the owner's choice |
 | 10 | Agent files | **settled** | `AGENT_MODULES` and `DATA_FILES` in `tools/package_agent.py`; the core's files are hashed (section 3) |
 

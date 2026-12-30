@@ -62,7 +62,7 @@ override_resource {
 }
 
 variables {
-  release_file     = "tests/fixtures/release.json"
+  release_file     = "tests/fixtures/release-committed.json"
   platform_version = "V1"
   live_version     = "2"
 }
@@ -97,16 +97,17 @@ run "runtime_follows_the_decisions" {
 
   assert {
     condition = jsonencode(sort(keys(output.settings.environment_variables))) == jsonencode(sort([
-      "RL_GATEWAY_URL", "RL_CASES_GATEWAY_URL", "RL_MODEL_ID", "RL_REGION", "RL_RELEASE", "RL_PROMPT_HASH", "UNIFIED_TRACES_DESTINATION_ENABLED",
+      "RL_GATEWAY_URL", "RL_CASES_GATEWAY_URL", "RL_MODEL_ID", "RL_REGION", "RL_RELEASE", "RL_CONFIG_HASH", "RL_PROMPT_HASH", "UNIFIED_TRACES_DESTINATION_ENABLED",
     ]))
-    error_message = "The environment is exactly the seven variables of decisions T2, A8 and O1."
+    error_message = "The environment is exactly the eight variables of decisions T2, A8 and O1 and project50 V5."
   }
 
   assert {
     condition = (
       output.settings.environment_variables.RL_MODEL_ID == "amazon.nova-lite-v1:0" &&
       output.settings.environment_variables.RL_REGION == "eu-north-1" &&
-      output.settings.environment_variables.RL_RELEASE == "2026.12.17-1" &&
+      output.settings.environment_variables.RL_RELEASE == "1.0.0" &&
+      output.settings.environment_variables.RL_CONFIG_HASH == "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc" &&
       output.settings.environment_variables.RL_PROMPT_HASH == "194713ad972b9125a463802fa203cc68e814e7b681bece09a1975df5efd0fa11" &&
       output.settings.environment_variables.UNIFIED_TRACES_DESTINATION_ENABLED == "false" &&
       startswith(output.settings.environment_variables.RL_GATEWAY_URL, "https://rl-tools-live-") &&

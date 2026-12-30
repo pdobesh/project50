@@ -42,6 +42,7 @@ from bedrock_agentcore.runtime import BedrockAgentCoreApp
 # Set by infra-agent/ (decision T2). Release data only: none of them is a secret.
 RELEASE_VARIABLES = {
     "release": "RL_RELEASE",
+    "config_hash": "RL_CONFIG_HASH",  # what verify compares (project50 PLAN.md, V5)
     "prompt_hash": "RL_PROMPT_HASH",
     "model_id": "RL_MODEL_ID",
     "region": "RL_REGION",

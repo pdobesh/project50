@@ -44,7 +44,7 @@ class Gateway:
         return self.answer or tools.LocalGateway().call(tool, {**arguments, "source": ENTRY.source})
 
 
-CONTRACT = {"mode", "release", "prompt_hash", "model_id", "region", "alert", "triage", "tool_calls", "responses"}
+CONTRACT = {"mode", "release", "config_hash", "prompt_hash", "model_id", "region", "alert", "triage", "tool_calls", "responses"}
 
 
 def answer_with(**fields):

@@ -7,7 +7,8 @@ In `release.yml`, a job without AWS access (`publish` may not upload an artifact
     RELEASE_JSON='...' python tools/release_pr.py write-artifact --out release-json
 
 On a laptop, with the project's Python, as the owner or as Claude with the owner's `gh` login (a pull
-request opened with the workflow token would not start the plan workflow):
+request opened with the workflow token would not start the workflows, so the required check `evals` would
+not run):
 
     python tools/release_pr.py 12345678901 --version 1.0.0    # run ID of the release.yml run
     python tools/release_pr.py open 1.0.0                     # after the security gate
@@ -20,8 +21,12 @@ nothing is written and the branch is removed. A later release with a new config 
 reference (`--reference-rerun <its A/A results file>`).
 
 The second commits the staged files, runs `release_agent.py check --release`, pushes the branch and opens
-the pull request. Nothing is pushed when the check fails. Merging that pull request makes `terraform.yml`
-plan the new runtime version; the owner approves the apply.
+the pull request. Nothing is pushed when the check fails. After the merge the owner applies `infra-agent/`,
+which makes the new runtime version; `live` moves with the next pull request.
+
+The first release also brings `infra-agent/agent.auto.tfvars` into the repository (platform_version and the
+live_version that AWS serves now): write it on the release branch and `git add` it before `open`. Later
+releases must not change it.
 
 It never touches a branch other than `release/<version>` (except to go back when package refuses) and
 never uses a force.
@@ -46,7 +51,8 @@ TARGET = "agent/release.json"
 CHANGELOG = "agent/CHANGELOG.md"
 REFERENCE = "evals/gate/reference.json"
 README = "README.md"
-RELEASE_FILES = (TARGET, CHANGELOG, REFERENCE, README)  # all that a release commit may hold
+TFVARS = "infra-agent/agent.auto.tfvars"  # part of the first release only, the one that creates it
+RELEASE_FILES = (TARGET, CHANGELOG, REFERENCE, README)  # and, for the first release, TFVARS
 RUN_ID = re.compile(r"[0-9]{6,20}")
 
 
@@ -87,10 +93,10 @@ def body(release: dict, run_id: str) -> str:
     return (
         f"Release `{release['version']}` of the agent zip, published by release.yml run {run_id}.\n\n"
         "## What merging does\n"
-        "`terraform.yml` plans `infra-agent/` with this `agent/release.json`: the plan must show the runtime "
-        "updated in place (a new runtime version) and nothing else. After the merge the owner approves the "
-        "apply in the environment `prod`. The endpoint `live` stays on `live_version`; moving it is the "
-        "next pull request (decision T6).\n\n"
+        "Nothing is applied by itself. After the merge the owner plans and applies `infra-agent/` with this "
+        "`agent/release.json`: the plan must show the runtime updated in place (a new runtime version) and "
+        "nothing else. The endpoint `live` stays on `live_version`; moving it is the next pull request "
+        "(decision T6).\n\n"
         f"- build: `{release['build']}`\n"
         f"- commit: `{release['git_sha']}`\n"
         f"- zip SHA-256: `{release['zip_sha256']}`\n"
@@ -188,11 +194,17 @@ def open_pr(args, env, run=subprocess.run) -> int:
     if git("diff", "--name-only", run=run):
         raise Failure("there are unstaged changes: the security gate has to see what is committed")
     staged = git("diff", "--cached", "--name-only", run=run).splitlines()
-    other = sorted(set(staged) - set(RELEASE_FILES))
+    git("fetch", "origin", "main", run=run)
+    # Terraform has no default for live_version and platform_version, so the file has to arrive with the first
+    # release: a pull request of its own would fail gate rule 7 while there is no agent/release.json.
+    first_pin = not git("ls-tree", "--name-only", "origin/main", "--", TFVARS, run=run)
+    other = sorted(set(staged) - set(RELEASE_FILES) - ({TFVARS} if first_pin else set()))
     if other:
         raise Failure("staged files that are no part of a release: " + ", ".join(other))
+    if first_pin and TFVARS not in staged and not git("ls-tree", "--name-only", "HEAD", "--", TFVARS, run=run):
+        raise Failure(f"the first release brings {TFVARS}: write platform_version and the live_version that "
+                      "live serves now, then git add it")
     run_id = release["published_by_run"]
-    git("fetch", "origin", "main", run=run)
     if staged:
         git("commit", "--message", f"Release {version} of the agent zip\n\nrelease.yml run {run_id}.", run=run)
     release_tool("check", "--release", "--base", "origin/main", run=run)

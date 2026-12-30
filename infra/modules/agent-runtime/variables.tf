@@ -66,6 +66,7 @@ variable "environment" {
     model_id          = string
     region            = string
     release           = string
+    config_hash       = string
     prompt_hash       = string
   })
 
@@ -82,6 +83,11 @@ variable "environment" {
   validation {
     condition     = var.environment.region == "eu-north-1"
     error_message = "The lab runs in eu-north-1 only."
+  }
+
+  validation {
+    condition     = can(regex("^[a-f0-9]{64}$", var.environment.config_hash))
+    error_message = "config_hash is a SHA-256 in hex (project50 PLAN.md, V5): release_agent.py package writes it."
   }
 
   validation {

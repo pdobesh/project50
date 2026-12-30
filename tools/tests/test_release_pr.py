@@ -46,12 +46,14 @@ class Fake:
     to --dir; `release_agent.py package` writes what the real one would."""
 
     def __init__(self, artifact=None, dirty="", on_main_sha=None, ancestor=True, info=None, refuse=None,
-                 staged=("agent/release.json", "agent/CHANGELOG.md"), unstaged="", head="release/1.0.0"):
+                 staged=("agent/release.json", "agent/CHANGELOG.md"), unstaged="", head="release/1.0.0",
+                 tfvars=("origin/main", "HEAD")):
         self.calls = []
         self.refuse, self.staged, self.unstaged, self.head = refuse, staged, unstaged, head
         self.info = info if info is not None else {"workflowName": "release", "headBranch": "main", "conclusion": "success"}
         self.artifact = artifact if artifact is not None else release()
         self.dirty, self.ancestor = dirty, ancestor
+        self.tfvars = tfvars  # the commits that have agent.auto.tfvars
         self.on_main_sha = on_main_sha or "f" * 40
 
     def __call__(self, command, cwd=None, capture_output=True, text=True, check=False):
@@ -74,6 +76,8 @@ class Fake:
             return ok()
         if tool == "gh" and args[:2] == ["pr", "create"]:
             return ok("https://github.com/pdobesh/project47/pull/99\n")
+        if tool == "git" and args[0] == "ls-tree":
+            return ok(release_pr.TFVARS if args[2] in self.tfvars else "")
         if tool == "git" and args[0] == "status":
             return ok(self.dirty)
         if tool == "git" and args[:2] == ["rev-parse", "--abbrev-ref"]:
@@ -172,6 +176,31 @@ def test_open_pushes_nothing_that_is_not_a_checked_release(repo, capsys, change,
     assert not any(c[:2] in (["git", "push"], ["gh", "pr"]) for c in fake.calls)
 
 
+TFVARS_STAGED = ("agent/release.json", "agent/CHANGELOG.md", "infra-agent/agent.auto.tfvars")
+
+
+@pytest.mark.parametrize("staged, tfvars", [
+    (TFVARS_STAGED, ()),  # the first release, not yet committed
+    ((), ("HEAD",)),  # the same, `open` run again after the commit
+])
+def test_the_first_release_brings_the_pin_of_live(repo, capsys, staged, tfvars):
+    (repo / "agent" / "release.json").write_text(json.dumps(committed(release())), encoding="utf-8")
+    fake = Fake(staged=staged, tfvars=tfvars)
+    assert release_pr.main(["open", "1.0.0"], {}, fake) == 0, capsys.readouterr().err
+    assert any(c[:2] == ["git", "push"] for c in fake.calls)
+
+
+@pytest.mark.parametrize("staged, tfvars, message", [
+    (("agent/release.json", "agent/CHANGELOG.md"), (), "the first release brings infra-agent/agent.auto.tfvars"),
+    (TFVARS_STAGED, ("origin/main", "HEAD"), "no part of a release: infra-agent/agent.auto.tfvars"),
+])
+def test_the_pin_of_live_comes_with_the_first_release_and_no_other(repo, capsys, staged, tfvars, message):
+    (repo / "agent" / "release.json").write_text(json.dumps(committed(release())), encoding="utf-8")
+    fake = Fake(staged=staged, tfvars=tfvars)
+    assert release_pr.main(["open", "1.0.0"], {}, fake) == 1
+    assert message in capsys.readouterr().err and never_published(fake)
+
+
 def test_open_refuses_the_artifact_as_the_publish_job_wrote_it(repo, capsys):
     (repo / "agent" / "release.json").write_text(json.dumps(release()), encoding="utf-8")
     fake = Fake()
@@ -211,6 +240,11 @@ def test_with_real_git_a_refusal_removes_the_branch_and_a_release_reaches_origin
     assert sh("branch", "--show-current") == "main" and "release/" not in sh("branch", "--list")
     assert release_pr.main(args, {}, run(Fake(artifact=artifact))) == 0
     assert sh("diff", "--cached", "--name-only") == "agent/release.json"
+    assert release_pr.main(["open", "1.0.0"], {}, run(Fake())) == 1
+    assert "agent.auto.tfvars" in capsys.readouterr().err
+    (work / "infra-agent").mkdir()
+    (work / "infra-agent" / "agent.auto.tfvars").write_text('live_version = "6"\n', encoding="utf-8")
+    sh("add", "infra-agent/agent.auto.tfvars")
     assert release_pr.main(["open", "1.0.0"], {}, run(Fake())) == 0, capsys.readouterr().err
     assert sh("ls-remote", "--heads", "origin", "release/1.0.0").startswith(sh("rev-parse", "HEAD"))
     assert validate_committed(json.loads((work / "agent" / "release.json").read_text(encoding="utf-8"))) == []

@@ -21,6 +21,13 @@ def test_the_fixture_of_infra_agent_is_a_valid_release():
     assert validate(release) == []
 
 
+def test_the_committed_fixture_of_infra_agent_is_that_artifact_completed():
+    """What `terraform test` of infra-agent reads: the shape `release_agent.py package` writes."""
+    committed = json.loads(FIXTURE.with_name("release-committed.json").read_text(encoding="utf-8"))
+    assert validate_committed(committed) == []
+    assert {**{key: committed[key] for key in RELEASE_KEYS}, "version": committed["build"]} == good()
+
+
 @pytest.mark.parametrize("key, value, expected", [
     ("version", "1.0.0", "version has an unexpected form"),
     ("git_sha", "abc", "git_sha has an unexpected form"),

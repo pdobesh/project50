@@ -13,6 +13,7 @@ locals {
     RL_MODEL_ID          = var.environment.model_id
     RL_REGION            = var.environment.region
     RL_RELEASE           = var.environment.release
+    RL_CONFIG_HASH       = var.environment.config_hash
     RL_PROMPT_HASH       = var.environment.prompt_hash
     # Spans go to aws/spans, where Brief 6 already reads the gateway spans (decision O1).
     UNIFIED_TRACES_DESTINATION_ENABLED = "false"
