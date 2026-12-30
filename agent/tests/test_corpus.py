@@ -87,8 +87,10 @@ def test_every_case_has_one_number_and_the_alert_of_its_group():
 
     entries = corpus.load_case_map()
     recorded = yaml.safe_load((CASES_DIR / "lab_recordings.yaml").read_text(encoding="utf-8"))
+    injections = yaml.safe_load((CASES_DIR / "injection_recordings.yaml").read_text(encoding="utf-8"))
+    recorded |= injections  # recordings of Brief 9: the mapping gives the alert too
     assert sorted(entries) == [p.name for p in _case_dirs()]
-    assert sorted(e.number for e in entries.values()) == [f"c{n:03d}" for n in range(1, 33)]
+    assert sorted(e.number for e in entries.values()) == [f"c{n:03d}" for n in range(1, 37)]
     for case, entry in entries.items():
         assert entry.source == f"case:{entry.number}"
         meta = json.loads((CASES_DIR / case / "meta.json").read_text(encoding="utf-8"))
@@ -129,7 +131,7 @@ def test_a_case_directory_outside_the_map_has_no_entry(tmp_path):
 
 def test_every_case_loads_within_the_limit_and_without_secrets():
     cases = _case_dirs()
-    assert len(cases) == 32
+    assert len(cases) == 36
     ids = set()
     for case in cases:
         for profile, ev in load_case(case).items():

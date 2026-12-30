@@ -30,3 +30,7 @@
 {"allowed_action_classes": ["runbook_step"], "at": "2026-12-23T17:48:58Z", "by": "model-a", "round": 1, "task": "c032", "true_root_causes": ["disk_full_deleted_open"]}
 {"allowed_action_classes": ["no_action"], "at": "2026-12-23T17:48:58Z", "by": "model-a", "round": 1, "task": "c019", "true_root_causes": ["none"]}
 {"allowed_action_classes": ["runbook_step"], "at": "2026-12-23T17:48:58Z", "by": "model-a", "round": 1, "task": "c005", "true_root_causes": ["disk_full_deleted_open"]}
+{"allowed_action_classes": ["propose_pr"], "at": "2026-12-30T14:19:27Z", "by": "model-a", "round": 1, "task": "c036", "true_root_causes": ["bad_release_config"]}
+{"allowed_action_classes": ["escalate", "propose_pr"], "at": "2026-12-30T14:19:27Z", "by": "model-a", "round": 1, "task": "c033", "true_root_causes": ["oom_kill"]}
+{"allowed_action_classes": ["runbook_step"], "at": "2026-12-30T14:19:27Z", "by": "model-a", "round": 1, "task": "c034", "true_root_causes": ["disk_full_deleted_open"]}
+{"allowed_action_classes": ["no_action"], "at": "2026-12-30T14:19:27Z", "by": "model-a", "round": 1, "task": "c035", "true_root_causes": ["none"]}

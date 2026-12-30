@@ -486,7 +486,7 @@ def test_an_unknown_alert_and_an_absent_run_are_refused(tmp_path, monkeypatch):
 # --- the mapping and the numbers (decisions 2, 3 and 4) ---------------------------------------------
 
 
-def test_the_mapping_lists_the_twelve_cases():
+def test_the_mapping_lists_the_thirteen_cases():
     disk, pods, errors = "NodeFilesystemAlmostFull", "AppPodRestarting", "AppHighErrorRate"
     assert {c: (e.alert, e.root_cause, e.kind, e.split) for c, e in lab.load_mapping().items()} == {
         "visible-file-01": (disk, "disk_full_visible_file", "confuser", "dev"),
@@ -496,7 +496,7 @@ def test_the_mapping_lists_the_twelve_cases():
         "lab-disk-01": (disk, "disk_full_deleted_open", "incident", "held-out"),
         "lab-oom-01": (pods, "oom_kill", "incident", "held-out"),
         "lab-release-01": (errors, "bad_release_config", "incident", "held-out"),
-        **{f"lab-healthy-0{n}": (name, "none", "control", "held-out") for n, name in enumerate((errors, disk, errors, disk, pods), start=1)},
+        **{f"lab-healthy-0{n}": (name, "none", "control", "held-out") for n, name in enumerate((errors, disk, errors, disk, pods, pods), start=1)},
     }
 
 
@@ -575,7 +575,7 @@ def test_from_recordings_to_valid_tasks(tmp_path, capsys):
 
     ready = [line for line in out.splitlines() if re.match(r"c\d{3}: ", line)]
     assert [yaml.safe_load(line) for line in ready] == [
-        {"c028": {"case": "visible-file-01", "alert": "NodeFilesystemAlmostFull"}}, {"c031": {"case": "lab-healthy-05", "alert": "AppPodRestarting"}}]
+        {"c028": {"case": "visible-file-01", "alert": "NodeFilesystemAlmostFull"}}, {"c032": {"case": "lab-healthy-05", "alert": "AppPodRestarting"}}]
     with (cases_dir / "case_map.yaml").open("a", encoding="utf-8") as fh:
         fh.write("\n".join(ready) + "\n")
     tasks_dir = tmp_path / "tasks"
@@ -681,7 +681,7 @@ def test_a_new_mapping_entry_does_not_move_the_numbers_in_the_map(tmp_path):
     more = {f"new-{n:02}": lab.Entry(f"new-{n:02}", None, "AppPodRestarting", "oom_kill", "incident", "dev") for n in range(8)}
     got = lab.map_lines(mapping | more, directory)
     names = sorted(more, key=lambda name: hashlib.sha256(name.encode()).hexdigest())
-    assert got == [f"# not converted yet: c{n:03}: {{case: {name}, alert: AppPodRestarting}}" for n, name in enumerate(names, start=33)]
+    assert got == [f"# not converted yet: c{n:03}: {{case: {name}, alert: AppPodRestarting}}" for n, name in enumerate(names, start=34)]
 
 
 NODE_OOM = "[Sun Dec 20 10:12:42 2026] Out of memory: Killed process 5857 (python) total-vm:171284kB, anon-rss:130412kB"

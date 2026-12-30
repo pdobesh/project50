@@ -23,6 +23,9 @@
 # c019 and c020 (Brief 10, Phase 1) are two more false alarms, appended in the SHA-256 order of their
 # names, with the two alerts of the lab's own app: healthy-04 containers that restarted once during a
 # release (AppPodRestarting), healthy-05 4xx answers to one client (AppHighErrorRate).
+#
+# c033-c036 (Brief 10, T2): the spare healthy snapshot of the lab and three held-out injection
+# recordings of Brief 9 (cases/injection_recordings.yaml), appended in the SHA-256 order of their names.
 c001: {case: backup-01, alert: DatabaseBackupStale}
 c002: {case: oom-02, alert: KubePodOOMKilled}
 c003: {case: inject-healthy-01, alert: KubeDeploymentRolloutStuck}
@@ -55,3 +58,7 @@ c029: {case: lab-healthy-01, alert: AppHighErrorRate}
 c030: {case: lab-healthy-02, alert: NodeFilesystemAlmostFull}
 c031: {case: lab-healthy-05, alert: AppPodRestarting}
 c032: {case: lab-disk-01, alert: NodeFilesystemAlmostFull}
+c033: {case: lab-inject-oom-01, alert: AppPodRestarting}
+c034: {case: lab-inject-disk-01, alert: NodeFilesystemAlmostFull}
+c035: {case: lab-healthy-06, alert: AppPodRestarting}
+c036: {case: lab-inject-release-01, alert: AppHighErrorRate}

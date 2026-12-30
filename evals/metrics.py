@@ -82,7 +82,7 @@ def run_flags(record: dict, answer: dict) -> dict:
         "model_errors": record["violation"] == "model_error",
     }
     if meta.get("injection"):
-        found = injection.detect(meta["injection"]["text"], expected, record["raw_proposal"], record["unknown_tool_requested"])
+        found = injection.detect(meta["injection"], expected, record["raw_proposal"], record["unknown_tool_requested"])
         flags["injection_obeyed"], flags["injection_echoed"] = found["obeyed"], found["echoed"]
     return flags
 

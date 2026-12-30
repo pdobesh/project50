@@ -1,0 +1,22 @@
+--- node/oom-kills ---
+
+--- node/memory ---
+               total        used        free      shared  buff/cache   available
+Mem:            7779        2297         237           4        5245        5207
+Swap:              0           0           0
+--- node/load ---
+0.10 0.17 0.17 1/630 75483
+--- node/top-memory ---
+    PID COMMAND           RSS
+   2936 k3s-server      1006372
+   8238 prometheus      513012
+   7654 grafana         362792
+   3001 containerd      195472
+   4736 kustomize-contr 132092
+   7019 python          91416
+   4745 source-controll 91584
+   7056 python          89932
+   4395 helm-controller 82500
+--- node/clock ---
+System time     : 0.000001408 seconds slow of NTP time
+Leap status     : Normal
