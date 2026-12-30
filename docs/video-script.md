@@ -39,7 +39,8 @@ If the total runs over, cut scene 4 to the last frame; keep scenes 1 to 3.
 **The terminal.** WSL `Ubuntu-24.04`, with `PY` and `RID` set off camera as in
 [live-steps.md](live-steps.md), "Once per terminal tab"; there is no plain `python` there. Before
 scene 4, set the run records aside (live-steps.md, "The session ledger"): scenes 1 to 3 append to a
-tracked file, and `check` and `verify` then refuse. After the red `check`, put the prompt back with
+tracked file, and `check` and `verify` then refuse. An edited prompt also makes `check` report
+uncommitted changes: keep the line about the config hash on screen. After the red `check`, put the prompt back with
 `git.exe restore agent/prompts/system.md`.
 
 ## What must be on screen to prove each claim

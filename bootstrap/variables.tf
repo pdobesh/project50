@@ -166,7 +166,8 @@ variable "approver_mfa_serial" {
 
 # The GitHub repository whose Actions may assume the /rl/ci/ roles (PLAN.md decision D1). Public
 # identifiers, not secrets. The numeric IDs come from the repository's OIDC subject format
-# (repos/pdobesh/project47/actions/oidc/customization/sub: use_default, immutable subject).
+# (repos/pdobesh/project50/actions/oidc/customization/sub: use_default, immutable subject). Moved from
+# project47 to project50 with the takeover (docs/takeover.md, section 7, step 1 (a)); state keys stay.
 variable "github_owner" {
   description = "Owner of the repository whose workflows may assume the CI roles."
   type        = string
@@ -187,13 +188,13 @@ variable "github_owner_id" {
 variable "github_repo" {
   description = "Repository whose workflows may assume the CI roles."
   type        = string
-  default     = "project47"
+  default     = "project50"
 }
 
 variable "github_repo_id" {
   description = "Numeric ID of github_repo, as in the immutable OIDC subject."
   type        = string
-  default     = "1499406547"
+  default     = "1499535531"
 
   validation {
     condition     = can(regex("^[0-9]+$", var.github_repo_id))

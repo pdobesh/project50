@@ -82,9 +82,10 @@ Before step 4, check in Billing that there is credit left and that the Bedrock b
 The cases need no deployment: the function reads them from S3. The runbooks are built into the zips,
 so this updates `rl-tool-cases` and `rl-tool-live`, and the live agent reads the new texts too.
 
-From now on apply `infra/` and `infra-agent/` from this repository only: a plain apply from `project47`
-or `project48` puts the old runbooks back (takeover.md section 8). Run it with `--plan-only` first and
-read the summary.
+From now on apply `infra/`, `infra-agent/` and `bootstrap/` from this repository only: a plain apply
+from `project47` or `project48` puts the old runbooks back (takeover.md section 8), and one of
+`bootstrap/` would give the CI roles back to `project47` **(inferred)**. Run it with `--plan-only` first
+and read the summary.
 
 ```bash
 cp ../project47/infra/backend.hcl infra/          # ignored by Git

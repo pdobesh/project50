@@ -37,18 +37,21 @@ each role's golden file shows it under `managed_policies`. The CI roles deny eve
 ## The CI roles (`/rl/ci/`, Brief 7 PLAN.md decision D1, in `project47`)
 
 `rl-ci-agent-plan` and `rl-ci-agent-deploy` trust GitHub's OIDC provider (owned by `projekt41`) for
-the repository `project47` only (`var.github_repo`), with `StringEquals` on the immutable subject
-(numeric owner and repository IDs). No workflow of this repository can assume them. Each carries
+the repository `project50` only (`var.github_repo`; `project47` until the takeover, `docs/takeover.md`
+section 7, step 1 (a); the state keys keep their `project47/` prefix), with `StringEquals` on the
+immutable subject (numeric owner and repository IDs). Each role has one statement, pinned to one
+workflow file on `main`: `rl-ci-agent-plan` trusts `terraform.yml` on a push of `main`,
+`rl-ci-agent-deploy` trusts `release.yml` on `main` in the environment `prod`. No statement names the
+`pull_request` subject: a pull request runs the branch's own workflow files, so any branch of this
+public repository could switch it on, and no job here plans (owner's decision of 2026-12-30). Today
+no workflow of this repository requests an ID token (there is no `release.yml` here, and
+`terraform.yml` has only its check job), so none assumes them. Each carries
 explicit denies. With the five of `rl-operator` (part `rl-operator-brief8`, above), they are the only
 Deny statements in this module:
 
 - everything but the named IAM reads (`NotAction`, no wildcard) on `role/rl/ci/*`,
   `policy/rl/rl-agent-stack`, the OIDC provider, and the Brief 6 state keys of `bootstrap/` and `infra/`;
 - `s3:BypassGovernanceRetention` on the state and artifacts buckets.
-
-Access Analyzer warns `SPECIFIC_GITHUB_REPO_AND_BRANCH_RECOMMENDED` on the pull request statement of
-`rl-ci-agent-plan`: a pull request has no branch to pin, so the statement requires the workflow name
-instead. `tools/check_golden.py` lists it as accepted.
 
 `resource-policies/<name>.json.tftpl` holds the account-wide resource policies of
 `../observability.tf` (Transaction Search and the delivery policies, ADR 0003), with the same

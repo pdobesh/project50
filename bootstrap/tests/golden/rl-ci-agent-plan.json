@@ -176,10 +176,10 @@
           "StringEquals": {
             "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
             "token.actions.githubusercontent.com:job_workflow_ref": [
-              "pdobesh/project47/.github/workflows/terraform.yml@refs/heads/main"
+              "pdobesh/project50/.github/workflows/terraform.yml@refs/heads/main"
             ],
             "token.actions.githubusercontent.com:sub": [
-              "repo:pdobesh@354404008/project47@1499406547:ref:refs/heads/main"
+              "repo:pdobesh@354404008/project50@1499535531:ref:refs/heads/main"
             ]
           }
         },
@@ -188,25 +188,6 @@
           "Federated": "arn:aws:iam::111122223333:oidc-provider/token.actions.githubusercontent.com"
         },
         "Sid": "Main"
-      },
-      {
-        "Action": "sts:AssumeRoleWithWebIdentity",
-        "Condition": {
-          "StringEquals": {
-            "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
-            "token.actions.githubusercontent.com:sub": [
-              "repo:pdobesh@354404008/project47@1499406547:pull_request"
-            ],
-            "token.actions.githubusercontent.com:workflow": [
-              "terraform"
-            ]
-          }
-        },
-        "Effect": "Allow",
-        "Principal": {
-          "Federated": "arn:aws:iam::111122223333:oidc-provider/token.actions.githubusercontent.com"
-        },
-        "Sid": "PullRequest"
       }
     ],
     "Version": "2012-10-17"
