@@ -43,6 +43,7 @@ variables {
     model_id          = "amazon.nova-lite-v1:0"
     region            = "eu-north-1"
     release           = "1.0.0+abc1234"
+    config_hash       = "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
     prompt_hash       = "194713ad972b9125a463802fa203cc68e814e7b681bece09a1975df5efd0fa11"
   }
   tags = {
@@ -96,6 +97,7 @@ run "the_cases_gateway_is_not_the_live_gateway" {
       model_id          = "amazon.nova-lite-v1:0"
       region            = "eu-north-1"
       release           = "1.0.0+abc1234"
+      config_hash       = "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
       prompt_hash       = "194713ad972b9125a463802fa203cc68e814e7b681bece09a1975df5efd0fa11"
     }
   }
@@ -113,6 +115,25 @@ run "the_live_gateway_is_not_the_cases_gateway" {
       model_id          = "amazon.nova-lite-v1:0"
       region            = "eu-north-1"
       release           = "1.0.0+abc1234"
+      config_hash       = "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+      prompt_hash       = "194713ad972b9125a463802fa203cc68e814e7b681bece09a1975df5efd0fa11"
+    }
+  }
+
+  expect_failures = [var.environment]
+}
+
+run "a_config_hash_that_is_not_a_sha256_is_refused" {
+  command = plan
+
+  variables {
+    environment = {
+      gateway_url       = "https://rl-tools-live-a1b2c3d4e5.gateway.bedrock-agentcore.eu-north-1.amazonaws.com/mcp"
+      cases_gateway_url = "https://rl-tools-cases-f6e5d4c3b2.gateway.bedrock-agentcore.eu-north-1.amazonaws.com/mcp"
+      model_id          = "amazon.nova-lite-v1:0"
+      region            = "eu-north-1"
+      release           = "1.0.0+abc1234"
+      config_hash       = "cfg-cccccccccccc"
       prompt_hash       = "194713ad972b9125a463802fa203cc68e814e7b681bece09a1975df5efd0fa11"
     }
   }

@@ -32,7 +32,7 @@ variable "live_version" {
 }
 
 variable "release_file" {
-  description = "agent/release.json as tools/release_pr.py committed it: version, git SHA, zip hashes, S3 key and version ID, prompt hash, model ID."
+  description = "agent/release.json as tools/release_pr.py committed it: version, config hash, git SHA, zip hashes, S3 key and version ID, prompt hash, model ID."
   type        = string
   default     = "../agent/release.json"
 }

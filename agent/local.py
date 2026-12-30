@@ -236,7 +236,13 @@ def run_case(entry: CaseEntry, gateway) -> dict:
 
     llm = model.build({model.ENV_MODEL_ID: MODEL_ID, model.ENV_REGION: REGION})
     run = core.run_through(gateway, entry, llm, prompts.system_prompt())
-    release = {"release": None, "prompt_hash": prompts.prompt_hash(), "model_id": MODEL_ID, "region": REGION}
+    release = {
+        "release": None,
+        "config_hash": None,
+        "prompt_hash": prompts.prompt_hash(),
+        "model_id": MODEL_ID,
+        "region": REGION,
+    }
     return {"mode": "triage", **release, **run}
 
 

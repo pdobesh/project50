@@ -21,7 +21,8 @@ locals {
     ManagedBy = "infra-agent"
   }
 
-  # The released zip: what tools/release_pr.py wrote after the owner approved `publish` (decision P4).
+  # The released zip: what tools/release_pr.py wrote after the zip was published (decision P4), completed by
+  # tools/release_agent.py package (version, config hash, evaluated results).
   release = jsondecode(file(var.release_file))
 
   artifacts_bucket = "rl-artifacts-${local.account_id}-${var.region}"
@@ -59,6 +60,7 @@ module "agent_runtime" {
     model_id          = local.release.model_id
     region            = var.region
     release           = local.release.version
+    config_hash       = local.release.config_hash
     prompt_hash       = local.release.prompt_hash
   }
 

@@ -18,12 +18,14 @@ REPO = Path(__file__).resolve().parents[2]
 
 def test_info_returns_the_release_data_from_the_environment(monkeypatch):
     monkeypatch.setenv("RL_RELEASE", "1.0.0+abc1234")
+    monkeypatch.setenv("RL_CONFIG_HASH", "c" * 64)
     monkeypatch.setenv("RL_PROMPT_HASH", "f" * 64)
     monkeypatch.setenv("RL_MODEL_ID", "amazon.nova-lite-v1:0")
     monkeypatch.delenv("RL_REGION", raising=False)
     assert runtime_app.invoke({"mode": "info"}) == {
         "mode": "info",
         "release": "1.0.0+abc1234",
+        "config_hash": "c" * 64,
         "prompt_hash": "f" * 64,
         "model_id": "amazon.nova-lite-v1:0",
         "region": None,
