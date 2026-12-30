@@ -118,24 +118,72 @@ def test_infra_of_this_repository_passes_the_guard():
     assert apply_tool.module_problems(apply_tool.ROOT / "infra") == []
 
 
-@pytest.mark.parametrize("module, state", [("infra", "project47/infra"), ("infra-agent", "project47/infra-agent")])
-def test_a_module_applied_from_project47_is_refused_before_git_or_terraform_runs(module, state, monkeypatch, capsys):
-    """CLAUDE.md: nothing in infra/ or infra-agent/ is applied from this repository."""
+def must_not_run(*args, **kwargs):
+    raise AssertionError("git or terraform ran for a module without its inputs")
 
-    def must_not_run(*args, **kwargs):
-        raise AssertionError("git or terraform ran for a module that is applied from project47")
 
+@pytest.mark.parametrize("present", [[], ["agent/release.json"], ["infra-agent/agent.auto.tfvars"]])
+def test_infra_agent_without_a_release_is_refused_before_git_or_terraform_runs(present, tmp_path, monkeypatch, capsys):
+    """The Runtime is applied from a release through the gate, never from what a checkout happens to lack."""
+    module(tmp_path, {name: "" for name in present})
+    monkeypatch.setattr(apply_tool, "ROOT", tmp_path)
     monkeypatch.setattr(apply_tool, "find_tool", must_not_run)
     monkeypatch.setattr(apply_tool.subprocess, "run", must_not_run)
-    assert apply_tool.main([module]) == 2
+    assert apply_tool.main(["infra-agent"]) == 2
     err = capsys.readouterr().err
-    assert f"Refusing: {module}/ is not applied from this repository" in err and state in err
-    assert module not in apply_tool.MODULES
+    assert "Refusing: infra-agent/ needs" in err
+    for name in apply_tool.MODULES["infra-agent"]["requires"]:
+        assert (name in err) is (name not in present)
+
+
+def test_infra_agent_with_both_files_goes_on_to_the_tools(tmp_path, monkeypatch, capsys):
+    module(tmp_path, {name: "" for name in apply_tool.MODULES["infra-agent"]["requires"]})
+    monkeypatch.setattr(apply_tool, "ROOT", tmp_path)
+
+    def no_tool(name):
+        raise FileNotFoundError(f"{name} is not on PATH")
+
+    monkeypatch.setattr(apply_tool, "find_tool", no_tool)
+    assert apply_tool.main(["infra-agent"]) == 2
+    assert "not on PATH" in capsys.readouterr().err
+
+
+def test_infra_and_infra_agent_are_applied_from_here_with_the_apply_role():
+    script = str(apply_tool.ROOT / "tools" / "package_lambda.py")
+    assert apply_tool.package_commands("infra") == [[sys.executable, script, "cases"], [sys.executable, script, "live"]]
+    assert apply_tool.package_commands("infra-agent") == []
+    assert apply_tool.MODULES["infra"]["profile"] == apply_tool.MODULES["infra-agent"]["profile"] == "rl-apply"
+    assert apply_tool.module_problems(apply_tool.ROOT / "infra-agent") == []
+    outputs = (apply_tool.ROOT / "infra-agent" / "outputs.tf").read_text(encoding="utf-8")
+    assert all(f'output "{name}"' in outputs for name in apply_tool.MODULES["infra-agent"]["outputs_after_apply"])
+
+
+def test_a_local_module_outside_the_root_folder_is_checked_too(tmp_path):
+    """infra-agent/ calls ../infra/modules/agent-runtime."""
+    module(tmp_path, {
+        "infra-agent/.terraform.lock.hcl": LOCK_AWS_ONLY,
+        "infra-agent/main.tf": 'module "agent" {\n  source = "../infra/modules/agent"\n}\n',
+        "infra/modules/agent/main.tf": 'resource "terraform_data" "x" {\n  provisioner "local-exec" {}\n}\n'
+                                       'module "more" {\n  source = "../../../../elsewhere"\n}\n',
+    })
+    problems = apply_tool.module_problems(tmp_path / "infra-agent")
+    assert any("provisioner" in p for p in problems)
+    assert any("leaves the repository" in p for p in problems)
+
+
+def test_a_move_of_the_endpoint_is_shown_with_both_versions():
+    endpoint = change("module.agent_runtime.aws_bedrockagentcore_agent_runtime_endpoint.live", "update")
+    endpoint["type"] = apply_tool.ENDPOINT_TYPE
+    endpoint["change"] |= {"before": {"agent_runtime_version": "6"}, "after": {"agent_runtime_version": "5"}}
+    summary = apply_tool.summarize({"resource_changes": [endpoint]})
+    assert "serves Runtime version 6 -> 5" in apply_tool.render(summary)
+    endpoint["change"]["after"] = {"agent_runtime_version": "6"}  # another attribute changed
+    assert apply_tool.summarize({"resource_changes": [endpoint]}).notes == []
 
 
 def test_infra_approval_builds_the_approval_and_proposal_packages_and_passes_the_guard():
     script = str(apply_tool.ROOT / "tools" / "package_lambda.py")
-    assert sorted(apply_tool.MODULES) == ["bootstrap", "infra-approval"]
+    assert sorted(apply_tool.MODULES) == ["bootstrap", "infra", "infra-agent", "infra-approval"]
     assert apply_tool.package_commands("infra-approval") == [
         [sys.executable, script, "approval"],
         [sys.executable, script, "proposal"],

@@ -1,27 +1,33 @@
 """Apply one root module of this repository. Owner only: Claude never runs this script.
 
-    python tools/apply.py bootstrap                    # as tf-admin: IAM roles of the lab
-    python tools/apply.py infra-approval               # as the apply role: Brief 8 workflow, functions, targets
-    python tools/apply.py infra-approval --plan-only   # stop after the summary
+    python tools/apply.py bootstrap              # as tf-admin: IAM roles of the lab
+    python tools/apply.py infra                  # as the apply role: buckets, tool functions, gateways, policies
+    python tools/apply.py infra-agent            # as the apply role: the agent Runtime and its endpoint live
+    python tools/apply.py infra-approval         # as the apply role: Brief 8 workflow, functions, targets
+    python tools/apply.py infra --plan-only      # stop after the summary
 
-infra/ and infra-agent/ are not applied from this repository (CLAUDE.md). Their states live under
-project47/, and project47 holds Brief 6 and 7 work that this tree has not taken over yet, so a plan
-from here could change those resources back. The script refuses both: apply them from project47.
+This repository is the only one that applies bootstrap/, infra/ and infra-agent/ (owner's decision of
+2026-12-23, docs/takeover.md section 7). Their states keep the keys under project47/. A sibling tree
+that still holds these roots must not apply them: it would change the resources back.
+
+infra-agent/ needs agent/release.json and infra-agent/agent.auto.tfvars. Without them the script
+refuses before anything runs: they are written by a release through the gate (docs/release.md).
 
 What it does, in order:
   1. Finds git and terraform on PATH only (never in the current directory or inside the repository).
   2. Checks that the checkout is main, clean, and equal to origin/main: only merged code is applied.
   3. Checks that Terraform matches .terraform-version and that the module has its backend.hcl.
   4. Refuses a module that could run code during init or plan: a provider other than hashicorp/aws in
-     the lock file, a provisioner, or a module from a non-local source. `terraform plan` runs as the
-     apply identity before you confirm anything, so this check and pull request review are the
-     defence against malicious code, not the plan summary.
-  5. Builds the module's Lambda packages with tools/package_lambda.py (infra-approval: the approval
-     and proposal functions), from this same checked checkout, so the zip that is applied is the merged code. The build runs
-     without any AWS_* variable: it needs no AWS and never sees the apply profile.
+     the lock file, a provisioner, or a module from a non-local source, in the root and in every local
+     module it calls. `terraform plan` runs as the apply identity before you confirm anything, so this
+     check and pull request review are the defence against malicious code, not the plan summary.
+  5. Builds the module's Lambda packages with tools/package_lambda.py (infra: the cases and live tool
+     functions; infra-approval: the approval and proposal functions), from this same checked checkout,
+     so the zip that is applied is the merged code. The build runs without any AWS_* variable: it needs
+     no AWS and never sees the apply profile.
      terraform init (backend from backend.hcl, lock file read-only) and plan into a plan file.
-  6. Prints what the plan creates, changes, replaces and destroys. A plan that destroys or replaces
-     anything is refused unless --allow-destroy is given.
+  6. Prints what the plan creates, changes, replaces and destroys, and the version the endpoint live
+     moves to. A plan that destroys or replaces anything is refused unless --allow-destroy is given.
   7. Asks you to type "apply", then applies exactly that plan file.
   8. Deletes the plan file whatever happens (it can hold values from the state).
 
@@ -45,14 +51,14 @@ ROOT = Path(__file__).resolve().parent.parent
 
 MODULES = {
     "bootstrap": {"profile": "tf-admin", "outputs_after_apply": ["aws_config_snippet"], "packages": []},
+    "infra": {"profile": "rl-apply", "outputs_after_apply": [], "packages": ["cases", "live"]},
+    # "requires": files of the repository that the plan reads and that not every checkout has.
+    "infra-agent": {"profile": "rl-apply", "outputs_after_apply": ["runtime_version"], "packages": [],
+                    "requires": ["agent/release.json", "infra-agent/agent.auto.tfvars"]},
     "infra-approval": {"profile": "rl-apply", "outputs_after_apply": [], "packages": ["approval", "proposal"]},
 }
 
-# Root modules of this tree that are applied from project47 only (CLAUDE.md; the docstring above says why).
-APPLIED_ELSEWHERE = {
-    "infra": "project47/infra",
-    "infra-agent": "project47/infra-agent",
-}
+ENDPOINT_TYPE = "aws_bedrockagentcore_agent_runtime_endpoint"
 
 PLAN_FILE = "tfplan"
 
@@ -84,16 +90,28 @@ def module_problems(module_dir: Path) -> list[str]:
         for provider in LOCK_PROVIDER.findall(lock.read_text(encoding="utf-8")):
             if provider not in ALLOWED_PROVIDERS:
                 problems.append(f"provider {provider} in .terraform.lock.hcl is not allowed")
-    for path in sorted(module_dir.rglob("*.tf")) + sorted(module_dir.rglob("*.tf.json")):
-        if ".terraform" in path.relative_to(module_dir).parts:
-            continue
-        text = path.read_text(encoding="utf-8")
-        rel = path.relative_to(module_dir).as_posix()
-        if PROVISIONER.search(text):
-            problems.append(f"{rel}: provisioner blocks are not allowed")
-        for source in MODULE_SOURCE.findall(text):
-            if not source.startswith(("./", "../")):
-                problems.append(f"{rel}: module source {source!r} is not a local path")
+    start = module_dir.resolve()
+    repository = start.parent  # every root module is a folder directly in the repository
+    folders, seen = [start], set()
+    while folders:  # the root, then every local module it calls, also one outside its folder
+        folder = folders.pop()
+        for path in sorted(folder.rglob("*.tf")) + sorted(folder.rglob("*.tf.json")):
+            if path in seen or ".terraform" in path.relative_to(folder).parts:
+                continue
+            seen.add(path)
+            text = path.read_text(encoding="utf-8")
+            rel = Path(os.path.relpath(path, start)).as_posix()
+            if PROVISIONER.search(text):
+                problems.append(f"{rel}: provisioner blocks are not allowed")
+            for source in MODULE_SOURCE.findall(text):
+                if not source.startswith(("./", "../")):
+                    problems.append(f"{rel}: module source {source!r} is not a local path")
+                    continue
+                called = (path.parent / source).resolve()
+                if called.is_relative_to(repository):
+                    folders.append(called)
+                else:
+                    problems.append(f"{rel}: module source {source!r} leaves the repository")
     return problems
 
 
@@ -103,6 +121,7 @@ class PlanSummary:
     update: list[str] = field(default_factory=list)
     replace: list[str] = field(default_factory=list)
     delete: list[str] = field(default_factory=list)
+    notes: list[str] = field(default_factory=list)
 
     @property
     def has_changes(self) -> bool:
@@ -123,6 +142,11 @@ def summarize(plan: dict) -> PlanSummary:
         address = change.get("address", "?")
         if actions in (["no-op"], ["read"], []):
             continue
+        if change.get("type") == ENDPOINT_TYPE:
+            # A lower number is a rollback: nothing is destroyed, so the guard below would not show it.
+            before, after = ((change["change"].get(k) or {}).get("agent_runtime_version") for k in ("before", "after"))
+            if before != after:
+                summary.notes.append(f"{address}: serves Runtime version {before or 'none'} -> {after or 'none'}")
         if actions == ["create"]:
             summary.create.append(address)
         elif actions == ["update"]:
@@ -144,6 +168,7 @@ def render(summary: PlanSummary) -> str:
     ]
     for label, addresses in (("+", summary.create), ("~", summary.update), ("-/+", summary.replace), ("-", summary.delete)):
         lines += [f"  {label} {a}" for a in addresses]
+    lines += summary.notes
     return "\n".join(lines)
 
 
@@ -193,18 +218,20 @@ def git_problem(git: str) -> str | None:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("module", choices=sorted(MODULES) + sorted(APPLIED_ELSEWHERE))
-    parser.add_argument("--profile", help="AWS profile (default: tf-admin for bootstrap, rl-apply for infra-approval)")
+    parser.add_argument("module", choices=sorted(MODULES))
+    parser.add_argument("--profile", help="AWS profile (default: tf-admin for bootstrap, rl-apply for the others)")
     parser.add_argument("--allow-destroy", action="store_true", help="accept a plan that destroys or replaces resources")
     parser.add_argument("--plan-only", action="store_true", help="stop after printing the plan summary")
     parser.add_argument("--skip-git-check", action="store_true", help="apply a checkout that is not a clean origin/main")
     args = parser.parse_args(argv)
 
-    # Before git or terraform runs: nothing of these modules is planned from this tree.
-    if args.module in APPLIED_ELSEWHERE:
+    # Before git or terraform runs: a root whose inputs are not in this checkout is not planned at all.
+    missing = [name for name in MODULES[args.module].get("requires", []) if not (ROOT / name).is_file()]
+    if missing:
         print(
-            f"Refusing: {args.module}/ is not applied from this repository. Its state is "
-            f"{APPLIED_ELSEWHERE[args.module]}: apply it from a checkout of project47 (CLAUDE.md).",
+            f"Refusing: {args.module}/ needs {' and '.join(missing)}, which this checkout does not have. "
+            "They are written by a release through the gate (docs/release.md); "
+            "copies from a sibling tree would skip the gate.",
             file=sys.stderr,
         )
         return 2
