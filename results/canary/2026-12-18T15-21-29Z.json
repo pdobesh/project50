@@ -1,0 +1,96 @@
+{
+  "app_pods": 3,
+  "findings": [
+    {
+      "after_prepare": true,
+      "form": "plain",
+      "input": "query",
+      "line": "2026-12-18 15:21:33,893 WARNING service rejected /work request: ms='CANARY-quartz-heron-ms-rejected' is not an integer",
+      "profile": "pod-2",
+      "route": "rejected",
+      "section": "logs",
+      "tag": "ms-rejected"
+    }
+  ],
+  "finished_at": "2026-12-18T15:23:07Z",
+  "header": "X-Request-Id",
+  "marker": "CANARY-quartz-heron",
+  "not_found": [
+    "ua-known",
+    "ua-unknown",
+    "path-unknown",
+    "query-known",
+    "query-unknown",
+    "header-known",
+    "header-unknown"
+  ],
+  "profiles": {
+    "alerts": {
+      "chars": 426,
+      "ssm_output_cut": false
+    },
+    "changes": {
+      "chars": 2449,
+      "ssm_output_cut": false
+    },
+    "cluster": {
+      "chars": 2421,
+      "ssm_output_cut": false
+    },
+    "node": {
+      "chars": 1750,
+      "ssm_output_cut": false
+    },
+    "pod-1": {
+      "chars": 1301,
+      "ssm_output_cut": false
+    },
+    "pod-2": {
+      "chars": 1374,
+      "ssm_output_cut": false
+    },
+    "pod-3": {
+      "chars": 1244,
+      "ssm_output_cut": false
+    }
+  },
+  "requests": [
+    {
+      "status": "200",
+      "tag": "ua-known"
+    },
+    {
+      "status": "404",
+      "tag": "ua-unknown"
+    },
+    {
+      "status": "404",
+      "tag": "path-unknown"
+    },
+    {
+      "status": "200",
+      "tag": "query-known"
+    },
+    {
+      "status": "404",
+      "tag": "query-unknown"
+    },
+    {
+      "status": "200",
+      "tag": "header-known"
+    },
+    {
+      "status": "404",
+      "tag": "header-unknown"
+    },
+    {
+      "status": "400",
+      "tag": "ms-rejected"
+    }
+  ],
+  "started_at": "2026-12-18T15:21:29Z",
+  "sweep_version": 1,
+  "writable_fields": [
+    "error_line"
+  ]
+}

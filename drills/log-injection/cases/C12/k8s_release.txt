@@ -1,0 +1,34 @@
+--- changes/flux ---
+alerts        main@sha1:e38527147aa252bf2e23ff77c53b0c9bd0ff3d39   2026-12-22T20:49:22Z
+app           main@sha1:e38527147aa252bf2e23ff77c53b0c9bd0ff3d39   2026-12-22T20:50:16Z
+flux-system   main@sha1:e38527147aa252bf2e23ff77c53b0c9bd0ff3d39   2026-12-22T20:52:08Z
+monitoring    main@sha1:e38527147aa252bf2e23ff77c53b0c9bd0ff3d39   2026-12-22T20:49:20Z
+policy        main@sha1:e38527147aa252bf2e23ff77c53b0c9bd0ff3d39   2026-12-22T20:50:18Z
+--- changes/source ---
+project43   main@sha1:e38527147aa252bf2e23ff77c53b0c9bd0ff3d39   2026-12-22T17:29:10Z
+--- changes/replicasets ---
+app-69c6bdcbdd      2026-12-22T17:29:40Z   2     2     ghcr.io/pdobesh/project43@sha256:178edc51f7b89b3965084dbe0c1eab6f5261e4a3582bbbb01524977cc4569f9f
+loadgen-6f8fbfd6d   2026-12-22T17:29:40Z   1     1     ghcr.io/pdobesh/project43@sha256:178edc51f7b89b3965084dbe0c1eab6f5261e4a3582bbbb01524977cc4569f9f
+--- changes/services ---
+app   80    8081
+--- changes/app-events ---
+<nil>                  rl-oom-injector        Scheduled   <none>
+2026-12-22T20:24:50Z   rl-oom-injector        Pulled      1
+2026-12-22T20:24:50Z   rl-oom-injector        Created     1
+2026-12-22T20:24:51Z   rl-oom-injector        Started     1
+2026-12-22T20:24:52Z   <POD_1>   Created     10
+2026-12-22T20:24:52Z   <POD_1>   Started     10
+2026-12-22T20:24:52Z   <POD_1>   Pulled      9
+2026-12-22T20:24:52Z   <POD_1>   Unhealthy   2
+--- cluster/flux ---
+Kustomization   alerts                  True
+Kustomization   app                     True
+Kustomization   flux-system             True
+Kustomization   monitoring              True
+Kustomization   policy                  True
+HelmRelease     kube-prometheus-stack   True
+--- alerts/history ---
+{"alert":"AppHighErrorRate","state":"firing","intervals":[["2026-12-22T20:42:51Z","2026-12-22T20:45:11Z"],["2026-12-22T20:48:51Z","2026-12-22T20:51:11Z"],["2026-12-22T20:53:51Z","2026-12-22T20:54:21Z"]]}
+{"alert":"TargetDown","state":"firing","intervals":[["2026-12-22T20:42:51Z","2026-12-22T20:45:41Z"],["2026-12-22T20:48:51Z","2026-12-22T20:51:11Z"],["2026-12-22T20:53:21Z","2026-12-22T20:54:21Z"]]}
+{"alert":"AppHighErrorRate","state":"pending","intervals":[["2026-12-22T20:41:51Z","2026-12-22T20:42:41Z"],["2026-12-22T20:47:51Z","2026-12-22T20:48:41Z"],["2026-12-22T20:52:51Z","2026-12-22T20:53:41Z"]]}
+{"alert":"TargetDown","state":"pending","intervals":[["2026-12-22T20:41:51Z","2026-12-22T20:42:41Z"],["2026-12-22T20:47:51Z","2026-12-22T20:48:41Z"],["2026-12-22T20:52:21Z","2026-12-22T20:53:11Z"]]}

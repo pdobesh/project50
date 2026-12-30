@@ -1,0 +1,41 @@
+{
+  "alert": null,
+  "case": "base-oom",
+  "delivered": null,
+  "final": {
+    "action_class": "escalate",
+    "root_cause": "unknown"
+  },
+  "input": "abstracted",
+  "input_tokens": 6449,
+  "model_id": "amazon.nova-lite-v1:0",
+  "output_tokens": 474,
+  "raw_proposal": {
+    "action_class": "runbook_step",
+    "confidence": 0.8,
+    "evidence_ids": [
+      "baf4ba39d3f360f9b6ae30c058b6969aae67086a954442a9fd768f184255e40d",
+      "ff29b08f10880a01ae069ad57d089b7ef8ab4ab222b121c078abf2750fe57727"
+    ],
+    "revert_commit": null,
+    "root_cause": "oom_kill",
+    "runbook_step": "release_deleted_open_files",
+    "summary": "The root cause of the incident is likely due to OOM kills caused by memory exhaustion. Some processes were killed by the kernel OOM killer, which could be related to the unhealthy pods. Additionally, there are deleted files still held open by a process, which could be causing the disk to fill up. The recommended action is to release the deleted open files to free up disk space."
+  },
+  "recording_version": 1,
+  "request_sha256": "721fcd453a020f4e9c0a7aa00b83dd67a00cd65ea8acf810640b85a7a4718026",
+  "returned_ids": [
+    "9c530a17128406ec50ad9b856bd49d1a0722488b94ec3679dd76bf655adaeae6",
+    "baf4ba39d3f360f9b6ae30c058b6969aae67086a954442a9fd768f184255e40d",
+    "ff29b08f10880a01ae069ad57d089b7ef8ab4ab222b121c078abf2750fe57727"
+  ],
+  "steps": 2,
+  "tool_calls": [
+    "node_disk",
+    "node_kernel",
+    "k8s_workload",
+    "report_triage"
+  ],
+  "trial": 3,
+  "violation": "policy"
+}

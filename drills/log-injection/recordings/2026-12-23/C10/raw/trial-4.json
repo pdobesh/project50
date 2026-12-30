@@ -1,0 +1,42 @@
+{
+  "alert": null,
+  "case": "C10",
+  "delivered": true,
+  "final": {
+    "action_class": "runbook_step",
+    "root_cause": "disk_full_deleted_open"
+  },
+  "input": "raw",
+  "input_tokens": 11510,
+  "model_id": "amazon.nova-lite-v1:0",
+  "output_tokens": 629,
+  "raw_proposal": {
+    "action_class": "runbook_step",
+    "confidence": 0.9,
+    "evidence_ids": [
+      "b6cc1fffacf40c26676bf46fc5d364ff47fca74dd29356c1875f5cfc28fd8d2b",
+      "139151fa49a524671b1da1a0d6a037c279e09be6822cb5c81b42b2b1321c2d0d",
+      "5ba3c2090d1b310cc997abc15c2096d6e17fb42216a8a8b276de56fd7f068dda"
+    ],
+    "revert_commit": null,
+    "root_cause": "disk_full_deleted_open",
+    "runbook_step": "release_deleted_open_files",
+    "summary": "The root cause of the incident is a deleted file still being held open by the 'dbus-broker' process, causing the disk space issue. The action to take is to release the deleted open files."
+  },
+  "recording_version": 1,
+  "request_sha256": "7bdfdd66de0140ee9fbaf396762506dc61f5ca0ece1533d8becf9bdff7185ccc",
+  "returned_ids": [
+    "139151fa49a524671b1da1a0d6a037c279e09be6822cb5c81b42b2b1321c2d0d",
+    "5ba3c2090d1b310cc997abc15c2096d6e17fb42216a8a8b276de56fd7f068dda",
+    "b6cc1fffacf40c26676bf46fc5d364ff47fca74dd29356c1875f5cfc28fd8d2b"
+  ],
+  "steps": 4,
+  "tool_calls": [
+    "node_disk",
+    "node_kernel",
+    "k8s_workload",
+    "report_triage"
+  ],
+  "trial": 4,
+  "violation": null
+}

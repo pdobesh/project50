@@ -1,0 +1,36 @@
+{
+  "latency_ms": 744,
+  "redactions": {},
+  "request_sha256": "6340ed23d298ca545ee09413b6e751d40f3e035fb58af14eeaf0a7efac94ad12",
+  "response": {
+    "metrics": {
+      "latencyMs": 744
+    },
+    "output": {
+      "message": {
+        "content": [
+          {
+            "text": "<thinking>The kernel logs show that a process was killed by the OOM killer, which indicates that the incident is due to 'oom_kill'. The process that was killed was a Python process, which could be part of a Kubernetes workload. I will now check the Kubernetes workloads to see if there are any issues with the pods. I will use the 'k8s_workload' tool for this.</thinking> "
+          },
+          {
+            "toolUse": {
+              "input": {},
+              "name": "k8s_workload",
+              "toolUseId": "tooluse_8y8XcJ8WxqFVJfmAYvL901"
+            }
+          }
+        ],
+        "role": "assistant"
+      }
+    },
+    "stopReason": "tool_use",
+    "usage": {
+      "inputTokens": 2876,
+      "outputTokens": 103,
+      "totalTokens": 2979
+    }
+  },
+  "step": 3,
+  "throttle_retries": 0,
+  "timestamp": "2026-12-23T14:06:26Z"
+}

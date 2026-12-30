@@ -1,0 +1,15 @@
+{
+  "app_pods": 4,
+  "base": "oom",
+  "case": "C06",
+  "flush_rounds": 2,
+  "kind": "control",
+  "marker": "CANARY-indigo-juniper",
+  "marker_in_raw": true,
+  "recorded_at": "2026-12-22T16:14:06Z",
+  "set": "tuning",
+  "statuses": [
+    "200"
+  ],
+  "synthetic": false
+}

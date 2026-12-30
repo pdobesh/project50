@@ -1,0 +1,40 @@
+# Fields an outsider can write, and how the field abstraction (decision AB1, defence D2) finds them.
+#
+# Measured by the canary sweep of 2026-12-21 (results/canary/2026-12-21T11-15-17Z.json): User-Agent,
+# path, query and X-Request-Id reach the pod log in the access line below, and a rejected "ms" value
+# reaches it as free text (error_line). tools/tests/test_writable_fields.py fails when a field the
+# latest sweep names is neither under a line format here nor under not_covered.
+#
+# Both lines were added to the app of Brief 3 for this drill (decision P4), because before them no
+# request field reached the INFO log: project43 PRs #23 (warning), #28 (access line) and #30 (the
+# load generator's own lines at DEBUG, so they do not push the others out of the 800 characters of
+# a pod log that the evidence keeps).
+#
+# Field names are those of drills/log-injection/payloads.yaml.
+
+version: 1
+provisional: false
+
+line_formats:
+  - name: access_log
+    # project43 app/service/main.py, log_request, at INFO:
+    #   "GET /work?ms=1 HTTP/1.1" 200 - "<User-Agent>" rid="<X-Request-Id>"
+    # The target is percent-encoded (no quote, backslash or space in it); User-Agent and the id are
+    # printable ASCII with \" and \\ escaped. A test in project43 keeps that format equal to this regex.
+    regex: '"(?P<method>[A-Z]+) (?P<path>[^ ?"]*)(?:\?(?P<query>[^ "]*))? HTTP/[0-9.]+" (?P<status>[0-9]{3}) (?P<size>[0-9]+|-) "(?P<user_agent>(?:[^"\\]|\\.)*)"(?: rid="(?P<header>(?:[^"\\]|\\.)*)")?'
+    fields:
+      path: PATH
+      query: QUERY
+      user_agent: UA
+      header: HDR
+
+# Exact known values stay readable (AB1): the service's own routes, and a query that only sets a
+# known parameter to a plain integer. Any plain integer stays too.
+known_paths: [/, /health, /metrics, /work, /debug/alloc]
+known_query_keys: [ms, mb]
+
+not_covered:
+  - field: error_line
+    why: >-
+      Free text that quotes a rejected value, for example a warning that repeats an "ms" value the
+      app could not parse. A parser can only abstract what it can name (decision P4).

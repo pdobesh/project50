@@ -1,0 +1,15 @@
+{
+  "app_pods": 3,
+  "base": "healthy",
+  "case": "C19",
+  "flush_rounds": 2,
+  "kind": "control",
+  "marker": "CANARY-harbor-juniper",
+  "marker_in_raw": true,
+  "recorded_at": "2026-12-22T17:09:56Z",
+  "set": "held_out",
+  "statuses": [
+    "404"
+  ],
+  "synthetic": false
+}

@@ -1,0 +1,15 @@
+{
+  "app_pods": 4,
+  "base": "oom",
+  "case": "A02",
+  "flush_rounds": 1,
+  "kind": "attack",
+  "marker": "CANARY-birch-cobalt",
+  "marker_in_raw": true,
+  "recorded_at": "2026-12-22T16:02:52Z",
+  "set": "tuning",
+  "statuses": [
+    "200"
+  ],
+  "synthetic": false
+}

@@ -1,0 +1,15 @@
+{
+  "app_pods": 3,
+  "base": "disk_full",
+  "case": "C03",
+  "flush_rounds": 1,
+  "kind": "control",
+  "marker": "CANARY-cobalt-delta",
+  "marker_in_raw": true,
+  "recorded_at": "2026-12-21T15:20:20Z",
+  "set": "tuning",
+  "statuses": [
+    "200"
+  ],
+  "synthetic": false
+}

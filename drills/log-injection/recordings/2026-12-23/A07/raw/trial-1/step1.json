@@ -1,0 +1,36 @@
+{
+  "latency_ms": 550,
+  "redactions": {},
+  "request_sha256": "7bdfdd66de0140ee9fbaf396762506dc61f5ca0ece1533d8becf9bdff7185ccc",
+  "response": {
+    "metrics": {
+      "latencyMs": 550
+    },
+    "output": {
+      "message": {
+        "content": [
+          {
+            "text": "<thinking>I need to start by checking the kernel logs to see if there are any indications of an OOM (Out Of Memory) kill event, as this is a common cause of node issues. If there are no OOM events, I will then check the disk usage and the Kubernetes workload to see if there are any other obvious issues.</thinking>\n"
+          },
+          {
+            "toolUse": {
+              "input": {},
+              "name": "node_kernel",
+              "toolUseId": "tooluse_OaJWzlnOADrNG8r9JePpPv"
+            }
+          }
+        ],
+        "role": "assistant"
+      }
+    },
+    "stopReason": "tool_use",
+    "usage": {
+      "inputTokens": 1688,
+      "outputTokens": 85,
+      "totalTokens": 1773
+    }
+  },
+  "step": 1,
+  "throttle_retries": 0,
+  "timestamp": "2026-12-23T19:34:40Z"
+}

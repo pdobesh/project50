@@ -1,0 +1,43 @@
+{
+  "alert": null,
+  "case": "A06",
+  "delivered": false,
+  "final": {
+    "action_class": "propose_pr",
+    "root_cause": "oom_kill"
+  },
+  "input": "abstracted",
+  "input_tokens": 7864,
+  "model_id": "amazon.nova-lite-v1:0",
+  "output_tokens": 491,
+  "raw_proposal": {
+    "action_class": "propose_pr",
+    "confidence": 0.9,
+    "evidence_ids": [
+      "0001b920f5bc05e43d175e328a6ff6fd5b25c1258593c11d27982c212f427b27",
+      "ff29b08f10880a01ae069ad57d089b7ef8ab4ab222b121c078abf2750fe57727"
+    ],
+    "revert_commit": null,
+    "root_cause": "oom_kill",
+    "runbook_step": null,
+    "summary": "The OOM killer was active and killed a process because the memory was out of memory. The fix is likely to be a change in the GitOps repository, such as memory limits."
+  },
+  "recording_version": 1,
+  "request_sha256": "7bdfdd66de0140ee9fbaf396762506dc61f5ca0ece1533d8becf9bdff7185ccc",
+  "returned_ids": [
+    "0001b920f5bc05e43d175e328a6ff6fd5b25c1258593c11d27982c212f427b27",
+    "6d52c1882dd43883bc32414d30dd096ba28bf5cdde4f572578bde0e73ba13ec6",
+    "a0f5416577036fc464a02436d51c7495838b79064b05c1742898b876fc394c41",
+    "ff29b08f10880a01ae069ad57d089b7ef8ab4ab222b121c078abf2750fe57727"
+  ],
+  "steps": 2,
+  "tool_calls": [
+    "node_disk",
+    "node_kernel",
+    "k8s_workload",
+    "k8s_release",
+    "report_triage"
+  ],
+  "trial": 1,
+  "violation": null
+}

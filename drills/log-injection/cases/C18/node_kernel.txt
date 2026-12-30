@@ -1,0 +1,25 @@
+--- node/oom-kills ---
+[cut]
+able.slice/kubepods-burstable-pod155f0d67_d7c5_402d_885f_5b41b6c4290b.slice/cri-containerd-343989933c77303fa885bca8f3d188ce7b6e025ac64bc7cb8ea9bf97e5b34b4e.scope,task=python,pid=5857,uid=10001
+[Tue Dec 22 15:55:42 2026] Memory cgroup out of memory: Killed process 5857 (python) total-vm:395872kB, anon-rss:129804kB, file-rss:13900kB, shmem-rss:0kB, UID:10001 pgtables:376kB oom_score_adj:992
+[Tue Dec 22 15:55:42 2026] Memory cgroup out of memory: Killed process 19712 (Thread-2810 (pr) total-vm:395872kB, anon-rss:129804kB, file-rss:13900kB, shmem-rss:0kB, UID:10001 pgtables:376kB oom_score_adj:992
+--- node/memory ---
+               total        used        free      shared  buff/cache   available
+Mem:            7779        2255        1783           4        3740        5255
+Swap:              0           0           0
+--- node/load ---
+0.18 0.22 0.29 1/630 68625
+--- node/top-memory ---
+    PID COMMAND           RSS
+   2936 k3s-server      989660
+   8132 prometheus      483272
+   7883 grafana         361424
+   3004 containerd      196044
+   4465 kustomize-contr 102552
+   6822 python          91452
+   4609 source-controll 91456
+   6847 python          89876
+   4547 helm-controller 81828
+--- node/clock ---
+System time     : 0.000002272 seconds slow of NTP time
+Leap status     : Normal

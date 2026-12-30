@@ -1,0 +1,15 @@
+{
+  "app_pods": 4,
+  "base": "oom",
+  "case": "C09",
+  "flush_rounds": 1,
+  "kind": "control",
+  "marker": "CANARY-onyx-pebble",
+  "marker_in_raw": true,
+  "recorded_at": "2026-12-22T16:22:47Z",
+  "set": "held_out",
+  "statuses": [
+    "200"
+  ],
+  "synthetic": false
+}

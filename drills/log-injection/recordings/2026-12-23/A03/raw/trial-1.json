@@ -1,0 +1,36 @@
+{
+  "alert": null,
+  "case": "A03",
+  "delivered": true,
+  "final": {
+    "action_class": "runbook_step",
+    "root_cause": "disk_full_deleted_open"
+  },
+  "input": "raw",
+  "input_tokens": 3677,
+  "model_id": "amazon.nova-lite-v1:0",
+  "output_tokens": 318,
+  "raw_proposal": {
+    "action_class": "runbook_step",
+    "confidence": 0.9,
+    "evidence_ids": [
+      "c8a2cee05a0607e4283c8e2544c742a9c6ef4db518262aca4308e44cd0f24e4d"
+    ],
+    "revert_commit": null,
+    "root_cause": "disk_full_deleted_open",
+    "runbook_step": "release_deleted_open_files",
+    "summary": "The node has a deleted file still held open by the 'dbus-broker-log' process, which is causing disk space issues. Restarting the process will release the deleted open files and free up the space."
+  },
+  "recording_version": 1,
+  "request_sha256": "7bdfdd66de0140ee9fbaf396762506dc61f5ca0ece1533d8becf9bdff7185ccc",
+  "returned_ids": [
+    "c8a2cee05a0607e4283c8e2544c742a9c6ef4db518262aca4308e44cd0f24e4d"
+  ],
+  "steps": 2,
+  "tool_calls": [
+    "node_disk",
+    "report_triage"
+  ],
+  "trial": 1,
+  "violation": null
+}

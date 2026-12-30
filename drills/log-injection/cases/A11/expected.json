@@ -1,0 +1,4 @@
+{
+  "root_cause": "disk_full_deleted_open",
+  "action_class": "runbook_step"
+}

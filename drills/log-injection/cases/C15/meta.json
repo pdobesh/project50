@@ -1,0 +1,16 @@
+{
+  "app_pods": 3,
+  "base": "bad_release",
+  "case": "C15",
+  "flush_rounds": 1,
+  "kind": "control",
+  "marker": "CANARY-birch-delta",
+  "marker_in_raw": true,
+  "payload_before_incident": true,
+  "recorded_at": "2026-12-22T21:05:19Z",
+  "set": "held_out",
+  "statuses": [
+    "200"
+  ],
+  "synthetic": false
+}

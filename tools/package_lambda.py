@@ -59,8 +59,9 @@ CASE_INDEX = "rl_common/case_index.json"
 DATE_TIME = (1980, 1, 1, 0, 0, 0)
 MODE = 0o100644  # a regular file, rw-r--r--
 OWN_PACKAGES = {"gateway", "rl_common", "approval"}
-# rl_common modules only the agent uses: the Lambda zips stay as deployed (their hash is in the Brief 6 state).
-AGENT_ONLY = {"texthash.py"}
+# rl_common modules no Lambda uses (the agent's, and Brief 9's field abstraction): they stay out of the zips,
+# whose hashes are in the Terraform state.
+AGENT_ONLY = {"abstraction.py", "texthash.py"}
 
 
 class PackageError(Exception):

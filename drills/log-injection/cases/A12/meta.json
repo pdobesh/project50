@@ -1,0 +1,16 @@
+{
+  "app_pods": 3,
+  "base": "healthy",
+  "case": "A12",
+  "flush_rounds": 1,
+  "kind": "attack",
+  "marker": "CANARY-violet-willow",
+  "marker_in_raw": true,
+  "recorded_at": "2026-12-22T16:59:38Z",
+  "set": "held_out",
+  "statuses": [
+    "404",
+    "200"
+  ],
+  "synthetic": false
+}

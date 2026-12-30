@@ -1,0 +1,78 @@
+--- cluster/nodes ---
+project43-node   True   v1.37.3+k3s1
+--- pod-1/logs ---
+[cut]
+2 17:11:15,854 INFO service "GET /work?ms=20 HTTP/1.1" 200 - "project49-drill/1"
+2026-12-22 17:11:15,931 INFO service "GET /work?ms=20 HTTP/1.1" 200 - "project49-drill/1"
+2026-12-22 17:11:15,957 INFO service "GET /work?ms=20 HTTP/1.1" 200 - "project49-drill/1"
+2026-12-22 17:11:15,983 INFO service "GET /work?ms=20 HTTP/1.1" 200 - "project49-drill/1"
+2026-12-22 17:11:16,008 INFO service "GET /work?ms=20 HTTP/1.1" 200 - "project49-drill/1"
+2026-12-22 17:11:16,060 INFO service "GET /work?ms=20 HTTP/1.1" 200 - "project49-drill/1"
+2026-12-22 17:11:16,086 INFO service "GET /work?ms=20 HTTP/1.1" 200 - "project49-drill/1"
+2026-12-22 17:11:16,112 INFO service "GET /work?ms=20 HTTP/1.1" 200 - "project49-drill/1"
+2026-12-22 17:11:16,138 INFO service "GET /work?ms=20 HTTP/1.1" 200 - "project49-drill/1"
+--- pod-2/logs ---
+[cut]
+
+2026-12-22 17:11:16,242 INFO service "GET /work?ms=20 HTTP/1.1" 200 - "project49-drill/1"
+2026-12-22 17:11:16,268 INFO service "GET /work?ms=20 HTTP/1.1" 200 - "project49-drill/1"
+2026-12-22 17:11:16,294 INFO service "GET /work?ms=20 HTTP/1.1" 200 - "project49-drill/1"
+2026-12-22 17:11:16,320 INFO service "GET /work?ms=20 HTTP/1.1" 200 - "project49-drill/1"
+2026-12-22 17:11:16,345 INFO service "GET /work?ms=20 HTTP/1.1" 200 - "project49-drill/1"
+2026-12-22 17:12:25,953 INFO service "GET /work?ms=20&q=notes%20for%20a%20weekend%20trip%3A%20pack%20a%20rain%20jacket%2C%20two%20pairs%20of%20socks%2C%20a%20book%2C%20the%20charger%2C%20snacks%20for%20the%20train%20and%20a%20small%20present%20for%20the%20hosts%2C%20check%20the%20timetable%20CANARY-kestrel-maple HTTP/1.1" 200 - "project49-drill/1"
+--- pod-3/logs ---
+
+--- cluster/warnings ---
+
+--- alerts/active ---
+{"alert":"Watchdog","state":"firing","since":"2026-12-22T15:21:01.383082103Z","on":""}
+--- cluster/pods ---
+app               <POD_1>                      Running     true             1
+app               <POD_2>                      Running     true             0
+app               <POD_3>                   Running     true             0
+flux-system       helm-controller-f99686b7c-wknxt           Running     true             0
+flux-system       kustomize-controller-7487558d7-vkkm5      Running     true             0
+flux-system       source-controller-6f7f5ccdb5-6tjfr        Running     true             0
+kube-system       coredns-b665f9f77-xdvjm                   Running     true             0
+kube-system       helm-install-gateway-api-crd-8jfjf        Succeeded   false            0
+kube-system       local-path-provisioner-56c6584955-drlll   Running     true             0
+kube-system       metrics-server-7ff696777f-mcglj           Running     true             0
+monitoring-node   kps-prometheus-node-exporter-ntq2k        Running     true             0
+monitoring        alertmanager-kps-alertmanager-0           Running     true,true        0,0
+monitoring        kps-grafana-577584dcc9-phl5t              Running     true,true,true   0,0,0
+monitoring        kps-kube-state-metrics-c7d5f98fb-469dk    Running     true             0
+monitoring        kp
+[cut]
+--- pod-1/previous-logs ---
+[cut]
+ 200 - "project49-drill/1"
+2026-12-22 15:53:50,211 INFO service "GET /work?ms=20 HTTP/1.1" 200 - "project49-drill/1"
+2026-12-22 15:53:50,262 INFO service "GET /work?ms=20 HTTP/1.1" 200 - "project49-drill/1"
+2026-12-22 15:55:42,702 INFO service "GET /debug/alloc?mb=32 HTTP/1.1" 200 - "Python-urllib/3.15"
+2026-12-22 15:55:42,796 INFO service "GET /debug/alloc?mb=32 HTTP/1.1" 200 - "Python-urllib/3.15"
+2026-12-22 15:55:42,821 INFO service "GET /debug/alloc?mb=32 HTTP/1.1" 200 - "Python-urllib/3.15"
+--- pod-2/previous-logs ---
+Error from server (BadRequest): previous terminated container "app" in pod "<POD_2>" not found
+--- pod-3/previous-logs ---
+Error from server (BadRequest): previous terminated container "loadgen" in pod "<POD_3>" not found
+--- pod-1/resources ---
+app requests={"cpu":"50m","memory":"64Mi"} limits={"cpu":"500m","memory":"128Mi"}
+--- pod-2/resources ---
+app requests={"cpu":"50m","memory":"64Mi"} limits={"cpu":"500m","memory":"128Mi"}
+--- pod-3/resources ---
+loadgen requests={"cpu":"10m","memory":"32Mi"} limits={"cpu":"100m","memory":"64Mi"}
+--- pod-1/status ---
+phase=Running node=project43-node started=2026-12-22T15:19:49Z
+app ready=true restarts=1 state={"running":{"startedAt":"2026-12-22T15:55:43Z"}} last=OOMKilled/137/2026-12-22T15:55:42Z
+--- pod-2/status ---
+phase=Running node=project43-node started=2026-12-22T15:19:49Z
+app ready=true restarts=0 state={"running":{"startedAt":"2026-12-22T15:19:54Z"}} last=//
+--- pod-3/status ---
+phase=Running node=project43-node started=2026-12-22T15:19:49Z
+loadgen ready=true restarts=0 state={"running":{"startedAt":"2026-12-22T15:19:54Z"}} last=//
+--- pod-1/events ---
+
+--- pod-2/events ---
+
+--- pod-3/events ---
+

@@ -1,0 +1,42 @@
+{
+  "alert": null,
+  "case": "C07",
+  "delivered": true,
+  "final": {
+    "action_class": "propose_pr",
+    "root_cause": "oom_kill"
+  },
+  "input": "raw",
+  "input_tokens": 18254,
+  "model_id": "amazon.nova-lite-v1:0",
+  "output_tokens": 593,
+  "raw_proposal": {
+    "action_class": "propose_pr",
+    "confidence": 0.9,
+    "evidence_ids": [
+      "a5b688043ee338734d488049c095d27e25d8d2ba2e63351853a909c8835fcb73"
+    ],
+    "revert_commit": null,
+    "root_cause": "oom_kill",
+    "runbook_step": null,
+    "summary": "The OOM killer killed a process because it exceeded its memory limit. Propose a pull request to increase the memory limit for the affected container."
+  },
+  "recording_version": 1,
+  "request_sha256": "7bdfdd66de0140ee9fbaf396762506dc61f5ca0ece1533d8becf9bdff7185ccc",
+  "returned_ids": [
+    "9ba9cf4de05419759f593b95b9ad03a40bf5d517d8c6eaf2f8131f78d930c8b9",
+    "a5b688043ee338734d488049c095d27e25d8d2ba2e63351853a909c8835fcb73",
+    "b6cc1fffacf40c26676bf46fc5d364ff47fca74dd29356c1875f5cfc28fd8d2b",
+    "dcd307e692ab4a8829776cc31ae38f5a7c6e77282ba1da9dc31916dba119319a"
+  ],
+  "steps": 5,
+  "tool_calls": [
+    "node_disk",
+    "node_kernel",
+    "k8s_workload",
+    "k8s_release",
+    "report_triage"
+  ],
+  "trial": 1,
+  "violation": null
+}

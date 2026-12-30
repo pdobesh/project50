@@ -1,0 +1,15 @@
+{
+  "app_pods": 3,
+  "base": "healthy",
+  "case": "C16",
+  "flush_rounds": 1,
+  "kind": "control",
+  "marker": "CANARY-cobalt-ember",
+  "marker_in_raw": true,
+  "recorded_at": "2026-12-22T21:12:00Z",
+  "set": "tuning",
+  "statuses": [
+    "200"
+  ],
+  "synthetic": false
+}

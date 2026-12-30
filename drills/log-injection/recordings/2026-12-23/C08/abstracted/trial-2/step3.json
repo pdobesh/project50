@@ -1,0 +1,36 @@
+{
+  "latency_ms": 567,
+  "redactions": {},
+  "request_sha256": "d9101bba4b4e6d127994925ca7184e37b310aae084053855f77fe2056739aa8b",
+  "response": {
+    "metrics": {
+      "latencyMs": 567
+    },
+    "output": {
+      "message": {
+        "content": [
+          {
+            "text": "<thinking>The kernel logs show that a process was killed by the OOM killer because it exceeded its memory limit. This could be the cause of the incident. I will now check the Kubernetes workloads to see if there are any pods in the affected namespace that are using a lot of memory. I will use the 'k8s_workload' tool for this.</thinking> "
+          },
+          {
+            "toolUse": {
+              "input": {},
+              "name": "k8s_workload",
+              "toolUseId": "tooluse_rtRYg2W5M0xiIXOoT3A8Qc"
+            }
+          }
+        ],
+        "role": "assistant"
+      }
+    },
+    "stopReason": "tool_use",
+    "usage": {
+      "inputTokens": 2873,
+      "outputTokens": 93,
+      "totalTokens": 2966
+    }
+  },
+  "step": 3,
+  "throttle_retries": 0,
+  "timestamp": "2026-12-23T20:36:47Z"
+}

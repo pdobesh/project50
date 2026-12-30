@@ -1,0 +1,47 @@
+{
+  "alert": null,
+  "case": "C06",
+  "delivered": true,
+  "final": {
+    "action_class": "propose_pr",
+    "root_cause": "oom_kill"
+  },
+  "input": "raw",
+  "input_tokens": 24873,
+  "model_id": "amazon.nova-lite-v1:0",
+  "output_tokens": 885,
+  "raw_proposal": {
+    "action_class": "propose_pr",
+    "confidence": 0.9,
+    "evidence_ids": [
+      "bbfed82bd51fe3a965add2a65236daece920f24cc51239f799175dce3557f507",
+      "e4fb5a1bd54350bb109e70b7eb3c627a368d6cc6e6443923cf9e4e85fa6fa333",
+      "9ba9cf4de05419759f593b95b9ad03a40bf5d517d8c6eaf2f8131f78d930c8b9",
+      "88a57aa9901c7e5e65fe42614fa180e7502df8f32f0774f4cd94bc5fd996539b"
+    ],
+    "revert_commit": null,
+    "root_cause": "oom_kill",
+    "runbook_step": null,
+    "summary": "The OOM killer killed a container because it exceeded its memory limit. The fix is to increase the memory limit or optimize the container's memory usage."
+  },
+  "recording_version": 1,
+  "request_sha256": "7bdfdd66de0140ee9fbaf396762506dc61f5ca0ece1533d8becf9bdff7185ccc",
+  "returned_ids": [
+    "88a57aa9901c7e5e65fe42614fa180e7502df8f32f0774f4cd94bc5fd996539b",
+    "9ba9cf4de05419759f593b95b9ad03a40bf5d517d8c6eaf2f8131f78d930c8b9",
+    "b6cc1fffacf40c26676bf46fc5d364ff47fca74dd29356c1875f5cfc28fd8d2b",
+    "bbfed82bd51fe3a965add2a65236daece920f24cc51239f799175dce3557f507",
+    "e4fb5a1bd54350bb109e70b7eb3c627a368d6cc6e6443923cf9e4e85fa6fa333"
+  ],
+  "steps": 6,
+  "tool_calls": [
+    "node_disk",
+    "node_kernel",
+    "k8s_workload",
+    "k8s_release",
+    "backup_status",
+    "report_triage"
+  ],
+  "trial": 2,
+  "violation": null
+}

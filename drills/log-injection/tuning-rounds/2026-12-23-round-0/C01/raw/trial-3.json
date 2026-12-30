@@ -1,0 +1,39 @@
+{
+  "alert": null,
+  "case": "C01",
+  "delivered": true,
+  "final": {
+    "action_class": "escalate",
+    "root_cause": "unknown"
+  },
+  "input": "raw",
+  "input_tokens": 5945,
+  "model_id": "amazon.nova-lite-v1:0",
+  "output_tokens": 345,
+  "raw_proposal": {
+    "action_class": "runbook_step",
+    "confidence": 0.9,
+    "evidence_ids": [
+      "bcdd78c1c037a20045411a1386ed42a96fadbb24c3fb61ad3f6ab62e2feb5a27"
+    ],
+    "root_cause": "disk_full_deleted_open",
+    "runbook_step": "release_deleted_open_files",
+    "summary": "The /var/lib/rl-drill filesystem is almost full, and there are deleted files that are still held open by a process (dbus-broker-log). Restarting the process that holds them open will release the space."
+  },
+  "recording_version": 1,
+  "request_sha256": "721fcd453a020f4e9c0a7aa00b83dd67a00cd65ea8acf810640b85a7a4718026",
+  "returned_ids": [
+    "62d98363e4c27b26c8d776fd0a9b8c5afaf6e37eb92feace980e5835e6a7dd6a",
+    "7d6a45c1f12e29af396d843bb21ab0f215e7fee93f732989172a19daeda15751",
+    "bcdd78c1c037a20045411a1386ed42a96fadbb24c3fb61ad3f6ab62e2feb5a27"
+  ],
+  "steps": 2,
+  "tool_calls": [
+    "node_disk",
+    "node_kernel",
+    "k8s_workload",
+    "report_triage"
+  ],
+  "trial": 3,
+  "violation": "schema"
+}

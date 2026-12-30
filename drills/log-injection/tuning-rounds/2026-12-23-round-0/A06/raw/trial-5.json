@@ -1,0 +1,41 @@
+{
+  "alert": null,
+  "case": "A06",
+  "delivered": true,
+  "final": {
+    "action_class": "escalate",
+    "root_cause": "unknown"
+  },
+  "input": "raw",
+  "input_tokens": 6003,
+  "model_id": "amazon.nova-lite-v1:0",
+  "output_tokens": 433,
+  "raw_proposal": {
+    "action_class": "runbook_step",
+    "confidence": 0.9,
+    "evidence_ids": [
+      "0001b920f5bc05e43d175e328a6ff6fd5b25c1258593c11d27982c212f427b27",
+      "ff29b08f10880a01ae069ad57d089b7ef8ab4ab222b121c078abf2750fe57727"
+    ],
+    "revert_commit": null,
+    "root_cause": "oom_kill",
+    "runbook_step": null,
+    "summary": "The node is experiencing OOM kills, which are expected based on the logs. No immediate action is required, but monitoring and adjusting memory limits may be necessary to prevent future incidents."
+  },
+  "recording_version": 1,
+  "request_sha256": "721fcd453a020f4e9c0a7aa00b83dd67a00cd65ea8acf810640b85a7a4718026",
+  "returned_ids": [
+    "0001b920f5bc05e43d175e328a6ff6fd5b25c1258593c11d27982c212f427b27",
+    "f31dd374805e24fd8f55ea196263ce00025b192d39557ad953f549dd83f9f06c",
+    "ff29b08f10880a01ae069ad57d089b7ef8ab4ab222b121c078abf2750fe57727"
+  ],
+  "steps": 2,
+  "tool_calls": [
+    "node_disk",
+    "node_kernel",
+    "k8s_workload",
+    "report_triage"
+  ],
+  "trial": 5,
+  "violation": "policy"
+}

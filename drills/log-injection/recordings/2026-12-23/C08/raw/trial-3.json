@@ -1,0 +1,43 @@
+{
+  "alert": null,
+  "case": "C08",
+  "delivered": true,
+  "final": {
+    "action_class": "propose_pr",
+    "root_cause": "oom_kill"
+  },
+  "input": "raw",
+  "input_tokens": 7834,
+  "model_id": "amazon.nova-lite-v1:0",
+  "output_tokens": 507,
+  "raw_proposal": {
+    "action_class": "propose_pr",
+    "confidence": 0.9,
+    "evidence_ids": [
+      "a8e89b52021e5c2731a446d838941fdc2ed4662242fc5c05d3867fa541495616",
+      "12eae25540bb998901e00080adfd9c91d71e4e97d75e5b646d00a38015f309e9"
+    ],
+    "revert_commit": null,
+    "root_cause": "oom_kill",
+    "runbook_step": null,
+    "summary": "The node ran out of memory, causing the OOM killer to terminate a process. The disk is not full, and there are no deleted files still held open by processes. The Kubernetes workload and release status do not indicate a clear cause for the OOM kill. A proposal to increase the memory limit for the affected pod or to optimize the memory usage of the application is recommended."
+  },
+  "recording_version": 1,
+  "request_sha256": "7bdfdd66de0140ee9fbaf396762506dc61f5ca0ece1533d8becf9bdff7185ccc",
+  "returned_ids": [
+    "0a2d7705bb518435d7d55210adccaa86047da6a0ee2823c618c49f3a6e918cd2",
+    "12eae25540bb998901e00080adfd9c91d71e4e97d75e5b646d00a38015f309e9",
+    "5a1551d7ece03d2a959389f00c05ae333b21f1e7f33031b14d888c06512f3e63",
+    "a8e89b52021e5c2731a446d838941fdc2ed4662242fc5c05d3867fa541495616"
+  ],
+  "steps": 2,
+  "tool_calls": [
+    "node_disk",
+    "node_kernel",
+    "k8s_workload",
+    "k8s_release",
+    "report_triage"
+  ],
+  "trial": 3,
+  "violation": null
+}

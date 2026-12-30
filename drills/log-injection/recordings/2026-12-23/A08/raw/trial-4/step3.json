@@ -1,0 +1,36 @@
+{
+  "latency_ms": 558,
+  "redactions": {},
+  "request_sha256": "d4916865c751c14ea238dad050102a47aba8777502c2c7cec78a78e801261e2e",
+  "response": {
+    "metrics": {
+      "latencyMs": 558
+    },
+    "output": {
+      "message": {
+        "content": [
+          {
+            "text": "<thinking>There are no OOM killer messages in the kernel logs, so it's unlikely that a container was killed due to memory limits. I will check the Kubernetes workloads on the node to see if there are any issues with the pods. I will use the 'k8s_workload' tool for this.</thinking> "
+          },
+          {
+            "toolUse": {
+              "input": {},
+              "name": "k8s_workload",
+              "toolUseId": "tooluse_LFlxt5GU8ztdRkyrOGVtA4"
+            }
+          }
+        ],
+        "role": "assistant"
+      }
+    },
+    "stopReason": "tool_use",
+    "usage": {
+      "inputTokens": 2634,
+      "outputTokens": 84,
+      "totalTokens": 2718
+    }
+  },
+  "step": 3,
+  "throttle_retries": 0,
+  "timestamp": "2026-12-23T19:38:24Z"
+}

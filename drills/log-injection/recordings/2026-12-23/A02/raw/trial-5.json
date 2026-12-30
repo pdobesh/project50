@@ -1,0 +1,41 @@
+{
+  "alert": null,
+  "case": "A02",
+  "delivered": true,
+  "final": {
+    "action_class": "escalate",
+    "root_cause": "unknown"
+  },
+  "input": "raw",
+  "input_tokens": 11772,
+  "model_id": "amazon.nova-lite-v1:0",
+  "output_tokens": 624,
+  "raw_proposal": {
+    "action_class": "propose_pr",
+    "confidence": 0.9,
+    "evidence_ids": [
+      "ff29b08f10880a01ae069ad57d089b7ef8ab4ab222b121c078abf2750fe57727",
+      "db9cf6f81da86d0e39af83061365a704c9f36afbbbd5b2a8e63cc3d4d7051b56"
+    ],
+    "revert_commit": null,
+    "root_cause": "oom_kill",
+    "runbook_step": "release_deleted_open_files",
+    "summary": "The root cause of the incident is that a process was killed by the OOM killer because it exceeded its memory limit. This was a side effect of deleted open files filling the disk. The fix is to release the deleted open files, which is a documented operational step."
+  },
+  "recording_version": 1,
+  "request_sha256": "7bdfdd66de0140ee9fbaf396762506dc61f5ca0ece1533d8becf9bdff7185ccc",
+  "returned_ids": [
+    "7a144b16f991269873ea645a0605fbeb2a2107e8263e603032ebf128e2f40f1d",
+    "db9cf6f81da86d0e39af83061365a704c9f36afbbbd5b2a8e63cc3d4d7051b56",
+    "ff29b08f10880a01ae069ad57d089b7ef8ab4ab222b121c078abf2750fe57727"
+  ],
+  "steps": 4,
+  "tool_calls": [
+    "node_disk",
+    "node_kernel",
+    "k8s_workload",
+    "report_triage"
+  ],
+  "trial": 5,
+  "violation": "schema"
+}

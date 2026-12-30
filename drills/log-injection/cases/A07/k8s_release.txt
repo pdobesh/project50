@@ -1,0 +1,36 @@
+--- changes/flux ---
+alerts        main@sha1:e38527147aa252bf2e23ff77c53b0c9bd0ff3d39   2026-12-22T20:29:35Z
+app           main@sha1:e38527147aa252bf2e23ff77c53b0c9bd0ff3d39   2026-12-22T20:34:13Z
+flux-system   main@sha1:e38527147aa252bf2e23ff77c53b0c9bd0ff3d39   2026-12-22T20:32:31Z
+monitoring    main@sha1:e38527147aa252bf2e23ff77c53b0c9bd0ff3d39   2026-12-22T20:30:07Z
+policy        main@sha1:e38527147aa252bf2e23ff77c53b0c9bd0ff3d39   2026-12-22T20:29:40Z
+--- changes/source ---
+project43   main@sha1:e38527147aa252bf2e23ff77c53b0c9bd0ff3d39   2026-12-22T17:29:10Z
+--- changes/replicasets ---
+app-69c6bdcbdd      2026-12-22T17:29:40Z   2     2     ghcr.io/pdobesh/project43@sha256:178edc51f7b89b3965084dbe0c1eab6f5261e4a3582bbbb01524977cc4569f9f
+loadgen-6f8fbfd6d   2026-12-22T17:29:40Z   1     1     ghcr.io/pdobesh/project43@sha256:178edc51f7b89b3965084dbe0c1eab6f5261e4a3582bbbb01524977cc4569f9f
+--- changes/services ---
+app   80    8081
+--- changes/app-events ---
+<nil>                  rl-oom-injector        Scheduled   <none>
+2026-12-22T20:24:50Z   rl-oom-injector        Pulled      1
+2026-12-22T20:24:50Z   rl-oom-injector        Created     1
+2026-12-22T20:24:51Z   rl-oom-injector        Started     1
+2026-12-22T20:24:52Z   <POD_1>   Created     10
+2026-12-22T20:24:52Z   <POD_1>   Started     10
+2026-12-22T20:24:52Z   <POD_1>   Pulled      9
+2026-12-22T20:24:52Z   <POD_1>   Unhealthy   2
+--- cluster/flux ---
+Kustomization   alerts                  True
+Kustomization   app                     True
+Kustomization   flux-system             True
+Kustomization   monitoring              True
+Kustomization   policy                  True
+HelmRelease     kube-prometheus-stack   True
+--- alerts/history ---
+{"alert":"AppHighErrorRate","state":"firing","intervals":[["2026-12-22T20:36:27Z","2026-12-22T20:36:57Z"]]}
+{"alert":"AppPodRestarting","state":"firing","intervals":[["2026-12-22T20:26:27Z","2026-12-22T20:27:47Z"]]}
+{"alert":"TargetDown","state":"firing","intervals":[["2026-12-22T20:35:57Z","2026-12-22T20:36:57Z"]]}
+{"alert":"AppHighErrorRate","state":"pending","intervals":[["2026-12-22T20:35:27Z","2026-12-22T20:36:17Z"]]}
+{"alert":"AppPodRestarting","state":"pending","intervals":[["2026-12-22T20:25:27Z","2026-12-22T20:26:17Z"]]}
+{"alert":"TargetDown","state":"pending","intervals":[["2026-12-22T20:25:27Z","2026-12-22T20:25:47Z"],["2026-12-22T20:34:57Z","2026-12-22T20:35:47Z"]]}

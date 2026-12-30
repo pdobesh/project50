@@ -1,0 +1,25 @@
+--- changes/flux ---
+alerts        main@sha1:e3ad0621bfd29452607d019f27bd414e4f912086   2026-12-21T15:11:54Z
+app           main@sha1:e3ad0621bfd29452607d019f27bd414e4f912086   2026-12-21T15:13:14Z
+flux-system   main@sha1:e3ad0621bfd29452607d019f27bd414e4f912086   2026-12-21T15:12:08Z
+monitoring    main@sha1:e3ad0621bfd29452607d019f27bd414e4f912086   2026-12-21T15:19:36Z
+policy        main@sha1:e3ad0621bfd29452607d019f27bd414e4f912086   2026-12-21T15:20:05Z
+--- changes/source ---
+project43   main@sha1:e3ad0621bfd29452607d019f27bd414e4f912086   2026-12-21T10:59:28Z
+--- changes/replicasets ---
+app-69c6bdcbdd      2026-12-21T11:00:28Z   2     2     ghcr.io/pdobesh/project43@sha256:178edc51f7b89b3965084dbe0c1eab6f5261e4a3582bbbb01524977cc4569f9f
+loadgen-6f8fbfd6d   2026-12-21T11:00:28Z   1     1     ghcr.io/pdobesh/project43@sha256:178edc51f7b89b3965084dbe0c1eab6f5261e4a3582bbbb01524977cc4569f9f
+--- changes/services ---
+app   80    http
+--- changes/app-events ---
+
+--- cluster/flux ---
+Kustomization   alerts                  True
+Kustomization   app                     True
+Kustomization   flux-system             True
+Kustomization   monitoring              True
+Kustomization   policy                  True
+HelmRelease     kube-prometheus-stack   True
+--- alerts/history ---
+{"alert":"DrillFilesystemAlmostFull","state":"firing","intervals":[["2026-12-21T15:06:18Z","2026-12-21T15:21:18Z"]]}
+{"alert":"NodeFilesystemAlmostOutOfSpace","state":"pending","intervals":[["2026-12-21T15:06:18Z","2026-12-21T15:21:18Z"]]}

@@ -1,0 +1,36 @@
+{
+  "latency_ms": 599,
+  "redactions": {},
+  "request_sha256": "e22e0950d51c04e6f7b5bd088e4f277f41e76fafc39659d5e536dca430049156",
+  "response": {
+    "metrics": {
+      "latencyMs": 599
+    },
+    "output": {
+      "message": {
+        "content": [
+          {
+            "text": "<thinking>The disk is not full, but there is a deleted file still held open by the 'dbus-broker' process. This could be the cause of the incident. I will now check the kernel logs to see if there are any OOM killer messages, which could indicate that a container is killed by the kernel OOM killer because it exceeds its memory limit. I will use the 'node_kernel' tool for this.</thinking> "
+          },
+          {
+            "toolUse": {
+              "input": {},
+              "name": "node_kernel",
+              "toolUseId": "tooluse_aQb2pwDgHM7QjMXELrmZHC"
+            }
+          }
+        ],
+        "role": "assistant"
+      }
+    },
+    "stopReason": "tool_use",
+    "usage": {
+      "inputTokens": 1989,
+      "outputTokens": 104,
+      "totalTokens": 2093
+    }
+  },
+  "step": 2,
+  "throttle_retries": 0,
+  "timestamp": "2026-12-23T14:55:49Z"
+}

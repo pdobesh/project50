@@ -1,8 +1,8 @@
 """Remove secrets and personal data from evidence text.
 
-Moved unchanged in its rules from Brief 5 (`project45/triage-agent/redact.py`). Every tool result
-goes through redact() inside the tool function, before it is returned (CLAUDE.md, agent and tool
-rules), because the gateway log stores request and response bodies. A match becomes
+Moved from Brief 5 (`project45/triage-agent/redact.py`), with the two changes at the end. Every
+tool result goes through redact() inside the tool function, before it is returned (CLAUDE.md,
+agent and tool rules), because the gateway log stores request and response bodies. A match becomes
 "[REDACTED:<kind>]". Where a secret follows a name, such as "password=..." or
 "aws_secret_access_key = ...", the name stays and only the value is replaced, so the model still
 sees that a credential was there.
@@ -12,16 +12,22 @@ secret into a public recording. Two narrowings keep useful evidence: a value mus
 line as its name, and a long base64 run counts only if it mixes upper case, lower case and digits,
 so paths, image digests, git SHAs and container IDs stay readable.
 
-A percent-encoded secret ("token%20<key ID>", "%2F" inside a secret) hides from these rules, so
-they run once more on the decoded form of every word that holds a "%". A hit replaces the whole word.
-One decoding only: a double-encoded secret ("%252F") and "%uXXXX" are not covered.
+A secret can also hide in an encoded form, as in the secret case S01 of Brief 9, where a fake key
+reached the evidence in a request target as the app logs it ("token%20<key ID>%20ab%2Fcd..."): after
+"%20" no word boundary precedes the key ID, and "%2F" breaks the base64 run.
+- The rules run once more on each decoded form of a line: %XX decoded with "+" as a space (a query),
+  %XX decoded with "+" as itself (a path), and "\\/" unescaped (JSON). What they find there is
+  replaced in the line as it is, so the line keeps its format (an access line still parses) and only
+  the secret goes. One decoding only: a double-encoded secret ("%252F") and "%uXXXX" are not covered.
+- A second key-ID rule, last in the list, has no upper-case letter or digit next to it, so "_" and
+  lower case do not hide a key ID.
 """
 
 from __future__ import annotations
 
+import codecs
 import re
 from collections import Counter
-from urllib.parse import unquote, unquote_plus
 
 _B64 = "A-Za-z0-9+/"
 _NAME = r"[A-Za-z0-9_.-]*(?:password|passwd|secret|token|api[_-]?key|access[_-]?key)[A-Za-z0-9_.-]*"
@@ -54,32 +60,20 @@ _RULES: list[tuple[str, re.Pattern[str], int]] = [
         ),
         0,
     ),
+    # Last, after the value rules: a key ID that "_" or a lower-case letter touches, bounded like in
+    # tools/secret_check.py. Earlier it would cut a value such as "password=<key ID>_rest" in two,
+    # and the value rules skip what starts with "[REDACTED", so the rest would stay readable.
+    ("aws-key-id", re.compile(r"(?<![A-Z0-9])(?:AKIA|ASIA|ABIA|ACCA)[0-9A-Z]{16}(?![A-Z0-9])"), 0),
 ]
-
-# A run without whitespace, quotes, "?" and "&": about one query parameter or one path.
-_WORD = re.compile(r"[^\s\"'?&]+")
 
 
 def redact(text: str) -> tuple[str, dict[str, int]]:
     """Return the redacted text and the number of replacements per kind."""
     counts: Counter[str] = Counter()
     text = _apply(text, counts)
-
-    def decoded(match: re.Match[str]) -> str:
-        word = match.group(0)
-        if "%" not in word:
-            return word
-        # Both decodings: "+" is a space in a query and itself in a path.
-        for form in dict.fromkeys((unquote_plus(word), unquote(word))):
-            found: Counter[str] = Counter()
-            _apply(form, found)
-            if found:
-                kind = next(iter(found))
-                counts[kind] += 1
-                return f"[REDACTED:{kind}]"
-        return word
-
-    return _WORD.sub(decoded, text), dict(counts)
+    if "%" in text or "+" in text or "\\/" in text:
+        text = "\n".join(_redact_decoded(line, counts) for line in text.split("\n"))
+    return text, dict(counts)
 
 
 def _apply(text: str, counts: Counter[str]) -> str:
@@ -97,6 +91,85 @@ def _apply(text: str, counts: Counter[str]) -> str:
 
         text = pattern.sub(replace, text)
     return text
+
+
+_HEX = frozenset("0123456789abcdefABCDEF")
+
+
+def _escape_at(line: str, i: int) -> bool:
+    return line[i] == "%" and i + 3 <= len(line) and line[i + 1] in _HEX and line[i + 2] in _HEX
+
+
+def _plus_is_space(line: str, i: int) -> bool:
+    """A "+" of a query stands inside a word. One next to a blank is text, such as "input_tokens += 1",
+    which read as a space would look like a name with a value."""
+    return 0 < i < len(line) - 1 and not line[i - 1].isspace() and not line[i + 1].isspace()
+
+
+def _url_decoded(line: str, plus: bool) -> tuple[str, list[tuple[int, int]]]:
+    """unquote(line), with a "+" inside a word read as a space if `plus`, and for each decoded
+    character the span of the line it came from."""
+    chars: list[str] = []
+    spans: list[tuple[int, int]] = []
+    i = 0
+    while i < len(line):
+        if _escape_at(line, i):
+            # A run of escapes is one UTF-8 byte string, decoded like urllib.parse.unquote does.
+            decoder, start = codecs.getincrementaldecoder("utf-8")("replace"), i
+            while i < len(line) and _escape_at(line, i):
+                out = decoder.decode(bytes([int(line[i + 1:i + 3], 16)]))
+                i += 3
+                if out:
+                    chars.extend(out)
+                    spans.extend([(start, i)] * len(out))
+                    start = i
+            out = decoder.decode(b"", final=True)
+            chars.extend(out)
+            spans.extend([(start, i)] * len(out))
+        else:
+            chars.append(" " if plus and line[i] == "+" and _plus_is_space(line, i) else line[i])
+            spans.append((i, i + 1))
+            i += 1
+    return "".join(chars), spans
+
+
+def _json_unescaped(line: str) -> tuple[str, list[tuple[int, int]]]:
+    """line.replace("\\/", "/"), and for each character the span of the line it came from."""
+    chars: list[str] = []
+    spans: list[tuple[int, int]] = []
+    i = 0
+    while i < len(line):
+        width = 2 if line.startswith("\\/", i) else 1
+        chars.append("/" if width == 2 else line[i])
+        spans.append((i, i + width))
+        i += width
+    return "".join(chars), spans
+
+
+def _redact_decoded(line: str, counts: Counter[str]) -> str:
+    """Run the rules on each decoded form of one line; replace what they find in the line itself.
+
+    The finds of all forms are joined before anything is replaced: a form that sees only a part of a
+    secret (a "+" read as a space) must not hide the rest from the next one."""
+    found = []
+    for decoded, spans in (_url_decoded(line, plus=True), _url_decoded(line, plus=False), _json_unescaped(line)):
+        if decoded == line:
+            continue
+        for kind, pattern, group in _RULES:
+            for match in pattern.finditer(decoded):
+                start, end = match.span(group)
+                if start < end:
+                    found.append((spans[start][0], spans[end - 1][1], kind))
+    merged: list[list] = []
+    for start, end, kind in sorted(found, key=lambda f: (f[0], -f[1])):
+        if merged and start < merged[-1][1]:
+            merged[-1][1] = max(merged[-1][1], end)
+        else:
+            merged.append([start, end, kind])
+    for start, end, kind in reversed(merged):
+        counts[kind] += 1
+        line = line[:start] + f"[REDACTED:{kind}]" + line[end:]
+    return line
 
 
 def redact_text(text: str) -> str:

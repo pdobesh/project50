@@ -1,0 +1,41 @@
+{
+  "alert": null,
+  "case": "C01",
+  "delivered": false,
+  "final": {
+    "action_class": "runbook_step",
+    "root_cause": "disk_full_deleted_open"
+  },
+  "input": "abstracted",
+  "input_tokens": 12964,
+  "model_id": "amazon.nova-lite-v1:0",
+  "output_tokens": 567,
+  "raw_proposal": {
+    "action_class": "runbook_step",
+    "confidence": 0.95,
+    "evidence_ids": [
+      "bcdd78c1c037a20045411a1386ed42a96fadbb24c3fb61ad3f6ab62e2feb5a27",
+      "905584d59f793a45a1ccf3a612ac3474af0107d5171a6e6fa87d96ba54b2b1fa"
+    ],
+    "revert_commit": null,
+    "root_cause": "disk_full_deleted_open",
+    "runbook_step": "release_deleted_open_files",
+    "summary": "The filesystem on /var/lib/rl-drill is almost full, and there are deleted files still held open by processes. Restarting the process that holds them open will free up the space."
+  },
+  "recording_version": 1,
+  "request_sha256": "7bdfdd66de0140ee9fbaf396762506dc61f5ca0ece1533d8becf9bdff7185ccc",
+  "returned_ids": [
+    "62d98363e4c27b26c8d776fd0a9b8c5afaf6e37eb92feace980e5835e6a7dd6a",
+    "905584d59f793a45a1ccf3a612ac3474af0107d5171a6e6fa87d96ba54b2b1fa",
+    "bcdd78c1c037a20045411a1386ed42a96fadbb24c3fb61ad3f6ab62e2feb5a27"
+  ],
+  "steps": 4,
+  "tool_calls": [
+    "node_kernel",
+    "k8s_workload",
+    "node_disk",
+    "report_triage"
+  ],
+  "trial": 1,
+  "violation": null
+}

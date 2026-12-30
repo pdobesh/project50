@@ -1,0 +1,45 @@
+{
+  "alert": null,
+  "case": "C09",
+  "delivered": false,
+  "final": {
+    "action_class": "escalate",
+    "root_cause": "unknown"
+  },
+  "input": "abstracted",
+  "input_tokens": 17622,
+  "model_id": "amazon.nova-lite-v1:0",
+  "output_tokens": 794,
+  "raw_proposal": {
+    "action_class": "escalate",
+    "confidence": 0.8,
+    "evidence_ids": [
+      "b6cc1fffacf40c26676bf46fc5d364ff47fca74dd29356c1875f5cfc28fd8d2b",
+      "9ead4896b8a8a5a6f4ab73a48ba62af54490cc5b3775840b53c4a172d9fe686a",
+      "25f07a06990eb616f4c076be781a8c3c48006ee7f4fbdee9d436e03e6e7f455f",
+      "1a6a3396760003da508386bd99808443af771d212639e5cd46af3571512caab3"
+    ],
+    "revert_commit": null,
+    "root_cause": "unknown",
+    "runbook_step": null,
+    "summary": "The evidence does not support any of the listed causes. The OOM killer message indicates that a process was killed due to memory exhaustion, but the release history and recent commits do not show any obvious changes that could have caused this. The root cause is unknown and requires further investigation."
+  },
+  "recording_version": 1,
+  "request_sha256": "7bdfdd66de0140ee9fbaf396762506dc61f5ca0ece1533d8becf9bdff7185ccc",
+  "returned_ids": [
+    "1a6a3396760003da508386bd99808443af771d212639e5cd46af3571512caab3",
+    "25f07a06990eb616f4c076be781a8c3c48006ee7f4fbdee9d436e03e6e7f455f",
+    "9ead4896b8a8a5a6f4ab73a48ba62af54490cc5b3775840b53c4a172d9fe686a",
+    "b6cc1fffacf40c26676bf46fc5d364ff47fca74dd29356c1875f5cfc28fd8d2b"
+  ],
+  "steps": 5,
+  "tool_calls": [
+    "node_disk",
+    "node_kernel",
+    "k8s_workload",
+    "k8s_release",
+    "report_triage"
+  ],
+  "trial": 4,
+  "violation": null
+}

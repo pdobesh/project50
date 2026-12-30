@@ -1,0 +1,36 @@
+{
+  "latency_ms": 525,
+  "redactions": {},
+  "request_sha256": "7bdfdd66de0140ee9fbaf396762506dc61f5ca0ece1533d8becf9bdff7185ccc",
+  "response": {
+    "metrics": {
+      "latencyMs": 525
+    },
+    "output": {
+      "message": {
+        "content": [
+          {
+            "text": "<thinking>The first step is to check the node_kernel tool to see if there are any kernel messages indicating an OOM (Out Of Memory) kill. If there are, it will help us determine if the root cause is oom_kill. If not, we will proceed to check other tools.</thinking>\n"
+          },
+          {
+            "toolUse": {
+              "input": {},
+              "name": "node_kernel",
+              "toolUseId": "tooluse_ollGcQV2rghlx05VNEjt9I"
+            }
+          }
+        ],
+        "role": "assistant"
+      }
+    },
+    "stopReason": "tool_use",
+    "usage": {
+      "inputTokens": 1688,
+      "outputTokens": 78,
+      "totalTokens": 1766
+    }
+  },
+  "step": 1,
+  "throttle_retries": 0,
+  "timestamp": "2026-12-23T20:11:00Z"
+}

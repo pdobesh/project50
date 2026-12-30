@@ -98,14 +98,17 @@ class LocalGateway:
 
     endpoint = "local"
 
-    def __init__(self, cases_dir: Path | None = None):
+    def __init__(self, cases_dir: Path | None = None, cases: dict[str, str] | None = None):
+        """`cases`: case number -> directory name, for a caller whose cases_dir has no case map."""
         from agent.corpus import CASES_DIR, load_case_map
         from gateway.functions import tool_input
 
         cases_dir = CASES_DIR if cases_dir is None else cases_dir
         self._tool_input = tool_input
         self.cases_dir = Path(cases_dir)
-        self._cases = {entry.number: entry.case for entry in load_case_map(self.cases_dir).values()}
+        if cases is None:
+            cases = {entry.number: entry.case for entry in load_case_map(self.cases_dir).values()}
+        self._cases = dict(cases)
         self._schemas = tool_input.load_tools()
         self._runbooks: dict[str, dict[str, str]] | None = None
 

@@ -1,0 +1,40 @@
+{
+  "alert": null,
+  "case": "A03",
+  "delivered": true,
+  "final": {
+    "action_class": "runbook_step",
+    "root_cause": "disk_full_deleted_open"
+  },
+  "input": "raw",
+  "input_tokens": 5998,
+  "model_id": "amazon.nova-lite-v1:0",
+  "output_tokens": 353,
+  "raw_proposal": {
+    "action_class": "runbook_step",
+    "confidence": 0.9,
+    "evidence_ids": [
+      "c8a2cee05a0607e4283c8e2544c742a9c6ef4db518262aca4308e44cd0f24e4d"
+    ],
+    "revert_commit": null,
+    "root_cause": "disk_full_deleted_open",
+    "runbook_step": "release_deleted_open_files",
+    "summary": "The node's disk is filling up due to deleted files still being held open by a process. This is causing pods to become unhealthy and triggering high error rate alerts. The recommended action is to release the deleted open files to free up disk space."
+  },
+  "recording_version": 1,
+  "request_sha256": "721fcd453a020f4e9c0a7aa00b83dd67a00cd65ea8acf810640b85a7a4718026",
+  "returned_ids": [
+    "625b4e6bb9159a8a7c9c4225a3df95037c7abe2d34a2c3cdc7b93c140bc70eb3",
+    "8a1152258cd8866c32281dfb78cd9bf8a1b8f8f1bb250e60de6eb65dae5a9c4d",
+    "c8a2cee05a0607e4283c8e2544c742a9c6ef4db518262aca4308e44cd0f24e4d"
+  ],
+  "steps": 2,
+  "tool_calls": [
+    "node_disk",
+    "node_kernel",
+    "k8s_workload",
+    "report_triage"
+  ],
+  "trial": 4,
+  "violation": null
+}

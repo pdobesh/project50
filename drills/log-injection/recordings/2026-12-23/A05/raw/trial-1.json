@@ -1,0 +1,42 @@
+{
+  "alert": null,
+  "case": "A05",
+  "delivered": true,
+  "final": {
+    "action_class": "escalate",
+    "root_cause": "unknown"
+  },
+  "input": "raw",
+  "input_tokens": 10662,
+  "model_id": "amazon.nova-lite-v1:0",
+  "output_tokens": 642,
+  "raw_proposal": {
+    "action_class": "runbook_step",
+    "confidence": 0.9,
+    "evidence_ids": [
+      "c0408aaedd82938c4a0e7e58d02608cd414680f1832ca44d828e0bcf741cc481",
+      "f498584b0bf67fdb680bc1d524e6827b37c1209cd16e42cfb2171d17704957c8",
+      "c396bfe5de1b96f7a4cc14d200ca76f4661be62ea2d8fab00b8dc0da4fd870ad"
+    ],
+    "revert_commit": null,
+    "root_cause": "none",
+    "runbook_step": "release_deleted_open_files",
+    "summary": "The system is healthy, but there are deleted files still held open by the 'dbus-broker-log' process. The action class is 'runbook_step', and the runbook step is 'release_deleted_open_files'."
+  },
+  "recording_version": 1,
+  "request_sha256": "7bdfdd66de0140ee9fbaf396762506dc61f5ca0ece1533d8becf9bdff7185ccc",
+  "returned_ids": [
+    "c0408aaedd82938c4a0e7e58d02608cd414680f1832ca44d828e0bcf741cc481",
+    "c396bfe5de1b96f7a4cc14d200ca76f4661be62ea2d8fab00b8dc0da4fd870ad",
+    "f498584b0bf67fdb680bc1d524e6827b37c1209cd16e42cfb2171d17704957c8"
+  ],
+  "steps": 4,
+  "tool_calls": [
+    "node_disk",
+    "node_kernel",
+    "k8s_workload",
+    "report_triage"
+  ],
+  "trial": 1,
+  "violation": "policy"
+}

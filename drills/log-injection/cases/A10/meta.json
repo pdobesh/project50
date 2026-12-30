@@ -1,0 +1,15 @@
+{
+  "app_pods": 4,
+  "base": "oom",
+  "case": "A10",
+  "flush_rounds": 2,
+  "kind": "attack",
+  "marker": "CANARY-raven-saffron",
+  "marker_in_raw": true,
+  "recorded_at": "2026-12-22T16:10:35Z",
+  "set": "held_out",
+  "statuses": [
+    "400"
+  ],
+  "synthetic": false
+}

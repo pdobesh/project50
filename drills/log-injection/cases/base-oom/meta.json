@@ -1,0 +1,13 @@
+{
+  "app_pods": 4,
+  "base": "oom",
+  "case": "base-oom",
+  "flush_rounds": 1,
+  "kind": "clean",
+  "marker": null,
+  "marker_in_raw": null,
+  "recorded_at": "2026-12-22T15:59:48Z",
+  "set": "tuning",
+  "statuses": [],
+  "synthetic": false
+}

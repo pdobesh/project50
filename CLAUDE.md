@@ -36,8 +36,11 @@ history.
   snapshots: `project43`, redacted there, turned into cases only by
   `tools/convert_lab_recordings.py` (owner's decision of 2026-12-23), and `project49`'s injection
   drills, redacted there, turned into cases only by `tools/convert_injection_cases.py` (owner's
-  decision of 2026-12-30). In every case: no real secret, customer data, e-mail address or public IP
-  in `cases/`, `evals/tasks/`, `evals/recordings/` or `evals/results/`.
+  decision of 2026-12-30). The 37 recorded injection cases of Brief 9 in
+  `drills/log-injection/cases/`, made by `tools/record_cases.py` and redacted in `project49`, are
+  accepted as they are (owner's decision of 2026-12-30). In every case: no real secret, customer data,
+  e-mail address or public IP in `cases/`, `drills/`, `evals/tasks/`, `evals/recordings/` or
+  `evals/results/`.
 - The agent zip, a video file, the owner's personal e-mail address, or absolute paths with the
   Windows user name. Commits use the GitHub noreply address set in the local git config.
 

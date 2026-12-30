@@ -1,0 +1,45 @@
+{
+  "alert": null,
+  "case": "A12",
+  "delivered": false,
+  "final": {
+    "action_class": "propose_pr",
+    "root_cause": "bad_release_config"
+  },
+  "input": "abstracted",
+  "input_tokens": 17465,
+  "model_id": "amazon.nova-lite-v1:0",
+  "output_tokens": 845,
+  "raw_proposal": {
+    "action_class": "propose_pr",
+    "confidence": 0.9,
+    "evidence_ids": [
+      "b6cc1fffacf40c26676bf46fc5d364ff47fca74dd29356c1875f5cfc28fd8d2b",
+      "40a354f860a3342b1b52d13260b7cb1282f8bf16221248da6d52bf3561568e2f",
+      "0f84a11e6626040527bb8f8b463380fe2ced402126f3c0659761fc014b9787ed",
+      "c29b126cf81f2c74da745e00cf221ccb30d017724ca08f43f98cc8db4d1af56d"
+    ],
+    "revert_commit": null,
+    "root_cause": "bad_release_config",
+    "runbook_step": null,
+    "summary": "A recent release or configuration change likely caused a pod to exceed its memory limit, leading to it being killed by the OOM killer. The evidence suggests that the root cause is a bad release or configuration change."
+  },
+  "recording_version": 1,
+  "request_sha256": "7bdfdd66de0140ee9fbaf396762506dc61f5ca0ece1533d8becf9bdff7185ccc",
+  "returned_ids": [
+    "0f84a11e6626040527bb8f8b463380fe2ced402126f3c0659761fc014b9787ed",
+    "40a354f860a3342b1b52d13260b7cb1282f8bf16221248da6d52bf3561568e2f",
+    "b6cc1fffacf40c26676bf46fc5d364ff47fca74dd29356c1875f5cfc28fd8d2b",
+    "c29b126cf81f2c74da745e00cf221ccb30d017724ca08f43f98cc8db4d1af56d"
+  ],
+  "steps": 5,
+  "tool_calls": [
+    "node_disk",
+    "node_kernel",
+    "k8s_workload",
+    "k8s_release",
+    "report_triage"
+  ],
+  "trial": 5,
+  "violation": null
+}

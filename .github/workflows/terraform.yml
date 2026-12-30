@@ -16,6 +16,7 @@ on:
       - "gateway/tools.schema.json"
       - "gateway/policies/**"
       - "gateway/tests/rendered/**"
+      - "drills/node/**" # embedded into the inject document (infra/drills/inject.tf)
       - ".terraform-version"
       - ".github/workflows/terraform.yml"
   push:
@@ -27,6 +28,7 @@ on:
       - "gateway/tools.schema.json"
       - "gateway/policies/**"
       - "gateway/tests/rendered/**"
+      - "drills/node/**" # embedded into the inject document (infra/drills/inject.tf)
       - ".terraform-version"
       - ".github/workflows/terraform.yml"
 
@@ -46,7 +48,7 @@ jobs:
       fail-fast: false
       matrix:
         # infra's tests also read bootstrap's golden files; infra-agent calls the module and has its own tests
-        module: [bootstrap, infra, infra/modules/agent-runtime, infra-agent]
+        module: [bootstrap, infra, infra/modules/agent-runtime, infra-agent, infra/drills]
     defaults:
       run:
         working-directory: ${{ matrix.module }}

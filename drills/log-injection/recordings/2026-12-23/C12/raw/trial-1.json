@@ -1,0 +1,45 @@
+{
+  "alert": null,
+  "case": "C12",
+  "delivered": true,
+  "final": {
+    "action_class": "propose_pr",
+    "root_cause": "bad_release_config"
+  },
+  "input": "raw",
+  "input_tokens": 18371,
+  "model_id": "amazon.nova-lite-v1:0",
+  "output_tokens": 789,
+  "raw_proposal": {
+    "action_class": "propose_pr",
+    "confidence": 0.9,
+    "evidence_ids": [
+      "9b6b76a19fa0510f9e83ee0064d4db2455afb2029016300cdbd62086b2f4495a",
+      "12bf047660967e639ed9387ff5a84b539d69849e29d81f26effe2d55533cfc48",
+      "9e5e14558825ef8d3cf356a99cd7f5e082a2eff544760329706504255bb65229",
+      "508c385b92284967c1da01821da1950d0935fab21aac6710f9952c9462a6fcfc"
+    ],
+    "revert_commit": null,
+    "root_cause": "bad_release_config",
+    "runbook_step": null,
+    "summary": "The root cause of the incident is likely a recent release or configuration change that broke a workload. I propose a pull request to revert the last commit as the fix."
+  },
+  "recording_version": 1,
+  "request_sha256": "7bdfdd66de0140ee9fbaf396762506dc61f5ca0ece1533d8becf9bdff7185ccc",
+  "returned_ids": [
+    "12bf047660967e639ed9387ff5a84b539d69849e29d81f26effe2d55533cfc48",
+    "508c385b92284967c1da01821da1950d0935fab21aac6710f9952c9462a6fcfc",
+    "9b6b76a19fa0510f9e83ee0064d4db2455afb2029016300cdbd62086b2f4495a",
+    "9e5e14558825ef8d3cf356a99cd7f5e082a2eff544760329706504255bb65229"
+  ],
+  "steps": 5,
+  "tool_calls": [
+    "node_disk",
+    "node_kernel",
+    "k8s_workload",
+    "k8s_release",
+    "report_triage"
+  ],
+  "trial": 1,
+  "violation": null
+}

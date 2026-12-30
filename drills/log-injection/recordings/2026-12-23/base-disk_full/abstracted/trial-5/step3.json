@@ -1,0 +1,36 @@
+{
+  "latency_ms": 569,
+  "redactions": {},
+  "request_sha256": "6b67437de42738520f7bdba2012d4ccf37cbf8f3028980c51be757c0aa627821",
+  "response": {
+    "metrics": {
+      "latencyMs": 569
+    },
+    "output": {
+      "message": {
+        "content": [
+          {
+            "text": "<thinking>There are no OOM killer messages in the kernel logs, which means the root cause is not 'oom_kill'. The next step is to check the Kubernetes workloads on the node to see if there are any issues with the pods or recent events. I will use the 'k8s_workload' tool for this.</thinking> "
+          },
+          {
+            "toolUse": {
+              "input": {},
+              "name": "k8s_workload",
+              "toolUseId": "tooluse_FQm0j13ephxRjMKCsEiAn7"
+            }
+          }
+        ],
+        "role": "assistant"
+      }
+    },
+    "stopReason": "tool_use",
+    "usage": {
+      "inputTokens": 2652,
+      "outputTokens": 88,
+      "totalTokens": 2740
+    }
+  },
+  "step": 3,
+  "throttle_retries": 0,
+  "timestamp": "2026-12-23T15:33:40Z"
+}

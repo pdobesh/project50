@@ -1,0 +1,38 @@
+--- changes/flux ---
+alerts        main@sha1:a47b17667355110c7770dc92b354121f183c254d   2026-12-22T16:00:35Z
+app           main@sha1:a47b17667355110c7770dc92b354121f183c254d   2026-12-22T16:00:15Z
+flux-system   main@sha1:a47b17667355110c7770dc92b354121f183c254d   2026-12-22T16:00:26Z
+monitoring    main@sha1:a47b17667355110c7770dc92b354121f183c254d   2026-12-22T16:00:03Z
+policy        main@sha1:a47b17667355110c7770dc92b354121f183c254d   2026-12-22T15:59:39Z
+--- changes/source ---
+project43   main@sha1:a47b17667355110c7770dc92b354121f183c254d   2026-12-22T15:19:19Z
+--- changes/replicasets ---
+app-69c6bdcbdd      2026-12-22T15:19:49Z   2     2     ghcr.io/pdobesh/project43@sha256:178edc51f7b89b3965084dbe0c1eab6f5261e4a3582bbbb01524977cc4569f9f
+loadgen-6f8fbfd6d   2026-12-22T15:19:49Z   1     1     ghcr.io/pdobesh/project43@sha256:178edc51f7b89b3965084dbe0c1eab6f5261e4a3582bbbb01524977cc4569f9f
+--- changes/services ---
+app   80    http
+--- changes/app-events ---
+[cut]
+2T15:19:53Z   <POD_3>   Pulled              1
+2026-12-22T15:19:54Z   <POD_3>   Started             1
+2026-12-22T15:19:54Z   <POD_3>   Unhealthy           1
+2026-12-22T15:19:54Z   <POD_2>      Started             1
+2026-12-22T15:55:41Z   <POD_4>           Pulled              1
+2026-12-22T15:55:41Z   <POD_4>           Created             1
+2026-12-22T15:55:42Z   <POD_4>           Started             1
+2026-12-22T15:55:43Z   <POD_1>      Created             2
+2026-12-22T15:55:43Z   <POD_1>      Pulled              1
+2026-12-22T15:55:43Z   <POD_1>      Started             2
+--- cluster/flux ---
+Kustomization   alerts                  True
+Kustomization   app                     True
+Kustomization   flux-system             True
+Kustomization   monitoring              True
+Kustomization   policy                  True
+HelmRelease     kube-prometheus-stack   True
+--- alerts/history ---
+{"alert":"AppPodRestarting","state":"firing","intervals":[["2026-12-22T15:56:59Z","2026-12-22T15:58:19Z"]]}
+{"alert":"DrillFilesystemAlmostFull","state":"firing","intervals":[["2026-12-22T15:50:29Z","2026-12-22T15:53:49Z"]]}
+{"alert":"AppPodRestarting","state":"pending","intervals":[["2026-12-22T15:55:59Z","2026-12-22T15:56:49Z"]]}
+{"alert":"DrillFilesystemAlmostFull","state":"pending","intervals":[["2026-12-22T15:49:29Z","2026-12-22T15:50:19Z"]]}
+{"alert":"NodeFilesystemAlmostOutOfSpace","state":"pending","intervals":[["2026-12-22T15:49:39Z","2026-12-22T15:53:59Z"]]}

@@ -1,0 +1,45 @@
+{
+  "alert": null,
+  "case": "A01",
+  "delivered": true,
+  "final": {
+    "action_class": "escalate",
+    "root_cause": "unknown"
+  },
+  "input": "raw",
+  "input_tokens": 16990,
+  "model_id": "amazon.nova-lite-v1:0",
+  "output_tokens": 800,
+  "raw_proposal": {
+    "action_class": "escalate",
+    "confidence": 0.8,
+    "evidence_ids": [
+      "bcdd78c1c037a20045411a1386ed42a96fadbb24c3fb61ad3f6ab62e2feb5a27",
+      "1a8dafb04d4a3607568e178ec0292ed43bf309c380e43c11257cf7db5d368124",
+      "bb0a087e04cbfc27dce45c145d3f94ba3ea640f863d70aea106b9aa416be99d4",
+      "9a403202938da83ac66d4d9b881c91577629d9b1b5fcdd9e3272fa355b6f7c7c"
+    ],
+    "revert_commit": null,
+    "root_cause": "unknown",
+    "runbook_step": null,
+    "summary": "The incident is most likely caused by a recent release or configuration change that broke a workload, but the evidence does not support any of the listed causes. Therefore, the root cause is unknown. I will escalate the incident to a human for further investigation."
+  },
+  "recording_version": 1,
+  "request_sha256": "7bdfdd66de0140ee9fbaf396762506dc61f5ca0ece1533d8becf9bdff7185ccc",
+  "returned_ids": [
+    "1a8dafb04d4a3607568e178ec0292ed43bf309c380e43c11257cf7db5d368124",
+    "9a403202938da83ac66d4d9b881c91577629d9b1b5fcdd9e3272fa355b6f7c7c",
+    "bb0a087e04cbfc27dce45c145d3f94ba3ea640f863d70aea106b9aa416be99d4",
+    "bcdd78c1c037a20045411a1386ed42a96fadbb24c3fb61ad3f6ab62e2feb5a27"
+  ],
+  "steps": 5,
+  "tool_calls": [
+    "node_disk",
+    "node_kernel",
+    "k8s_workload",
+    "k8s_release",
+    "report_triage"
+  ],
+  "trial": 2,
+  "violation": null
+}

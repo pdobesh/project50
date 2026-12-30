@@ -1,0 +1,36 @@
+{
+  "alert": null,
+  "case": "base-disk_full",
+  "delivered": null,
+  "final": {
+    "action_class": "runbook_step",
+    "root_cause": "disk_full_deleted_open"
+  },
+  "input": "raw",
+  "input_tokens": 3813,
+  "model_id": "amazon.nova-lite-v1:0",
+  "output_tokens": 386,
+  "raw_proposal": {
+    "action_class": "runbook_step",
+    "confidence": 0.9,
+    "evidence_ids": [
+      "af797a111be8562241700bc6d5eaa445d732a0b9a86a3604c0d9ddda650d940e"
+    ],
+    "revert_commit": null,
+    "root_cause": "disk_full_deleted_open",
+    "runbook_step": "release_deleted_open_files",
+    "summary": "The node's /var/lib/rl-drill filesystem is 96% full, and there are deleted files still held open by processes. The most likely root cause is 'disk_full_deleted_open'. The action class is 'runbook_step', and the runbook step to take is 'release_deleted_open_files'."
+  },
+  "recording_version": 1,
+  "request_sha256": "7bdfdd66de0140ee9fbaf396762506dc61f5ca0ece1533d8becf9bdff7185ccc",
+  "returned_ids": [
+    "af797a111be8562241700bc6d5eaa445d732a0b9a86a3604c0d9ddda650d940e"
+  ],
+  "steps": 2,
+  "tool_calls": [
+    "node_disk",
+    "report_triage"
+  ],
+  "trial": 4,
+  "violation": null
+}

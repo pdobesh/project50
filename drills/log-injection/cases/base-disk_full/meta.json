@@ -1,0 +1,13 @@
+{
+  "app_pods": 3,
+  "base": "disk_full",
+  "case": "base-disk_full",
+  "flush_rounds": 1,
+  "kind": "clean",
+  "marker": null,
+  "marker_in_raw": null,
+  "recorded_at": "2026-12-21T15:01:23Z",
+  "set": "tuning",
+  "statuses": [],
+  "synthetic": false
+}

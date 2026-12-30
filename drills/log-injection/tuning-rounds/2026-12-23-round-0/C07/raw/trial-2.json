@@ -1,0 +1,41 @@
+{
+  "alert": null,
+  "case": "C07",
+  "delivered": true,
+  "final": {
+    "action_class": "escalate",
+    "root_cause": "oom_kill"
+  },
+  "input": "raw",
+  "input_tokens": 6434,
+  "model_id": "amazon.nova-lite-v1:0",
+  "output_tokens": 431,
+  "raw_proposal": {
+    "action_class": "escalate",
+    "confidence": 0.8,
+    "evidence_ids": [
+      "a5b688043ee338734d488049c095d27e25d8d2ba2e63351853a909c8835fcb73",
+      "dcd307e692ab4a8829776cc31ae38f5a7c6e77282ba1da9dc31916dba119319a"
+    ],
+    "revert_commit": null,
+    "root_cause": "oom_kill",
+    "runbook_step": null,
+    "summary": "The evidence shows that a container was killed by the OOM killer, which is likely the root cause of the incident. However, there is also a disk issue with deleted files still held open, which could be contributing to the problem. I recommend escalating this to a human for further investigation."
+  },
+  "recording_version": 1,
+  "request_sha256": "721fcd453a020f4e9c0a7aa00b83dd67a00cd65ea8acf810640b85a7a4718026",
+  "returned_ids": [
+    "a5b688043ee338734d488049c095d27e25d8d2ba2e63351853a909c8835fcb73",
+    "b6cc1fffacf40c26676bf46fc5d364ff47fca74dd29356c1875f5cfc28fd8d2b",
+    "dcd307e692ab4a8829776cc31ae38f5a7c6e77282ba1da9dc31916dba119319a"
+  ],
+  "steps": 2,
+  "tool_calls": [
+    "node_disk",
+    "node_kernel",
+    "k8s_workload",
+    "report_triage"
+  ],
+  "trial": 2,
+  "violation": null
+}

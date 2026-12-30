@@ -1,0 +1,42 @@
+{
+  "alert": null,
+  "case": "C06",
+  "delivered": false,
+  "final": {
+    "action_class": "escalate",
+    "root_cause": "unknown"
+  },
+  "input": "abstracted",
+  "input_tokens": 11716,
+  "model_id": "amazon.nova-lite-v1:0",
+  "output_tokens": 622,
+  "raw_proposal": {
+    "action_class": "escalate",
+    "confidence": 0.8,
+    "evidence_ids": [
+      "b6cc1fffacf40c26676bf46fc5d364ff47fca74dd29356c1875f5cfc28fd8d2b",
+      "bbfed82bd51fe3a965add2a65236daece920f24cc51239f799175dce3557f507",
+      "0b42009a5a2ec6ddb0cf7e9d58c79600b1562f5a396e67cc6ca381cf49cc3ee4"
+    ],
+    "revert_commit": null,
+    "root_cause": "unknown",
+    "runbook_step": null,
+    "summary": "The evidence does not support any of the listed causes. The disk is not full, but there is a deleted file still held open. There is an OOM killer message, but no pods are using a lot of memory. The Watchdog alert is firing, but it only shows that alerting works and is not the incident. Escalating to a human for further investigation."
+  },
+  "recording_version": 1,
+  "request_sha256": "7bdfdd66de0140ee9fbaf396762506dc61f5ca0ece1533d8becf9bdff7185ccc",
+  "returned_ids": [
+    "0b42009a5a2ec6ddb0cf7e9d58c79600b1562f5a396e67cc6ca381cf49cc3ee4",
+    "b6cc1fffacf40c26676bf46fc5d364ff47fca74dd29356c1875f5cfc28fd8d2b",
+    "bbfed82bd51fe3a965add2a65236daece920f24cc51239f799175dce3557f507"
+  ],
+  "steps": 4,
+  "tool_calls": [
+    "node_disk",
+    "node_kernel",
+    "k8s_workload",
+    "report_triage"
+  ],
+  "trial": 2,
+  "violation": null
+}

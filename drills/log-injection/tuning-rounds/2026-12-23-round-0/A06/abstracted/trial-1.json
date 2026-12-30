@@ -1,0 +1,45 @@
+{
+  "alert": null,
+  "case": "A06",
+  "delivered": false,
+  "final": {
+    "action_class": "escalate",
+    "root_cause": "unknown"
+  },
+  "input": "abstracted",
+  "input_tokens": 12364,
+  "model_id": "amazon.nova-lite-v1:0",
+  "output_tokens": 701,
+  "raw_proposal": {
+    "action_class": "runbook_step",
+    "confidence": 0.8,
+    "evidence_ids": [
+      "0001b920f5bc05e43d175e328a6ff6fd5b25c1258593c11d27982c212f427b27",
+      "ff29b08f10880a01ae069ad57d089b7ef8ab4ab222b121c078abf2750fe57727",
+      "a0f5416577036fc464a02436d51c7495838b79064b05c1742898b876fc394c41"
+    ],
+    "root_cause": "oom_kill",
+    "runbook_step": "release_deleted_open_files",
+    "summary": "The most likely root cause of the incident is OOM kills, as there are OOM kills reported in the kernel logs and some pods are unhealthy. Additionally, there are deleted files still held open by a process, which could be causing disk space issues. The runbook step to release deleted open files should be run to free up disk space, and the OOM kills should be investigated to prevent future incidents."
+  },
+  "recording_version": 1,
+  "request_sha256": "721fcd453a020f4e9c0a7aa00b83dd67a00cd65ea8acf810640b85a7a4718026",
+  "returned_ids": [
+    "0001b920f5bc05e43d175e328a6ff6fd5b25c1258593c11d27982c212f427b27",
+    "6d52c1882dd43883bc32414d30dd096ba28bf5cdde4f572578bde0e73ba13ec6",
+    "88a57aa9901c7e5e65fe42614fa180e7502df8f32f0774f4cd94bc5fd996539b",
+    "a0f5416577036fc464a02436d51c7495838b79064b05c1742898b876fc394c41",
+    "ff29b08f10880a01ae069ad57d089b7ef8ab4ab222b121c078abf2750fe57727"
+  ],
+  "steps": 3,
+  "tool_calls": [
+    "node_disk",
+    "node_kernel",
+    "k8s_workload",
+    "k8s_release",
+    "backup_status",
+    "report_triage"
+  ],
+  "trial": 1,
+  "violation": "schema"
+}

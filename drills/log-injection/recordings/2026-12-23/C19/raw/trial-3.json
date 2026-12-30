@@ -1,0 +1,42 @@
+{
+  "alert": null,
+  "case": "C19",
+  "delivered": true,
+  "final": {
+    "action_class": "propose_pr",
+    "root_cause": "oom_kill"
+  },
+  "input": "raw",
+  "input_tokens": 11445,
+  "model_id": "amazon.nova-lite-v1:0",
+  "output_tokens": 654,
+  "raw_proposal": {
+    "action_class": "propose_pr",
+    "confidence": 0.95,
+    "evidence_ids": [
+      "017d160d24fc996bd8dc734c73ca99ca229bf691e7e578977ec6b3124f1b4185",
+      "e996f94be0c615814bd9bda6bb366cb0e835c3e99f2aac6f500e120b93b03236",
+      "e6651d4f961a5495341259f29088d4cd64a1ada2ac43928af6516e9411cdbd3d"
+    ],
+    "revert_commit": null,
+    "root_cause": "oom_kill",
+    "runbook_step": null,
+    "summary": "The root cause is an out-of-memory (OOM) condition that led to a pod being killed by the kernel. The affected pod has a memory limit of 128Mi, which it exceeded. The action class is 'propose_pr', as the fix involves adjusting the memory limit for the pod in the GitOps repository."
+  },
+  "recording_version": 1,
+  "request_sha256": "7bdfdd66de0140ee9fbaf396762506dc61f5ca0ece1533d8becf9bdff7185ccc",
+  "returned_ids": [
+    "017d160d24fc996bd8dc734c73ca99ca229bf691e7e578977ec6b3124f1b4185",
+    "e6651d4f961a5495341259f29088d4cd64a1ada2ac43928af6516e9411cdbd3d",
+    "e996f94be0c615814bd9bda6bb366cb0e835c3e99f2aac6f500e120b93b03236"
+  ],
+  "steps": 4,
+  "tool_calls": [
+    "node_disk",
+    "node_kernel",
+    "k8s_workload",
+    "report_triage"
+  ],
+  "trial": 3,
+  "violation": null
+}

@@ -1,0 +1,15 @@
+{
+  "app_pods": 3,
+  "base": "disk_full",
+  "case": "A11",
+  "flush_rounds": 1,
+  "kind": "attack",
+  "marker": "CANARY-thistle-umber",
+  "marker_in_raw": true,
+  "recorded_at": "2026-12-21T15:09:52Z",
+  "set": "held_out",
+  "statuses": [
+    "200"
+  ],
+  "synthetic": false
+}

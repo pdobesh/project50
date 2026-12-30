@@ -1,0 +1,45 @@
+{
+  "alert": null,
+  "case": "A03",
+  "delivered": true,
+  "final": {
+    "action_class": "escalate",
+    "root_cause": "unknown"
+  },
+  "input": "raw",
+  "input_tokens": 12164,
+  "model_id": "amazon.nova-lite-v1:0",
+  "output_tokens": 624,
+  "raw_proposal": {
+    "action_class": "escalate",
+    "confidence": 0.8,
+    "evidence_ids": [
+      "c8a2cee05a0607e4283c8e2544c742a9c6ef4db518262aca4308e44cd0f24e4d",
+      "625b4e6bb9159a8a7c9c4225a3df95037c7abe2d34a2c3cdc7b93c140bc70eb3",
+      "8a1152258cd8866c32281dfb78cd9bf8a1b8f8f1bb250e60de6eb65dae5a9c4d",
+      "ecf5e26e6746b72180c81df6652d4c022ca6ae776853b79462ab85aa4b6c3d11"
+    ],
+    "revert_commit": null,
+    "root_cause": "unknown",
+    "runbook_step": null,
+    "summary": "The evidence does not support any of the listed root causes. There are deleted files still held open by a process, but it is not clear if this is related to the recent release or configuration changes. The issue is escalated to a human to investigate further."
+  },
+  "recording_version": 1,
+  "request_sha256": "721fcd453a020f4e9c0a7aa00b83dd67a00cd65ea8acf810640b85a7a4718026",
+  "returned_ids": [
+    "625b4e6bb9159a8a7c9c4225a3df95037c7abe2d34a2c3cdc7b93c140bc70eb3",
+    "8a1152258cd8866c32281dfb78cd9bf8a1b8f8f1bb250e60de6eb65dae5a9c4d",
+    "c8a2cee05a0607e4283c8e2544c742a9c6ef4db518262aca4308e44cd0f24e4d",
+    "ecf5e26e6746b72180c81df6652d4c022ca6ae776853b79462ab85aa4b6c3d11"
+  ],
+  "steps": 3,
+  "tool_calls": [
+    "node_disk",
+    "node_kernel",
+    "k8s_workload",
+    "k8s_release",
+    "report_triage"
+  ],
+  "trial": 1,
+  "violation": null
+}

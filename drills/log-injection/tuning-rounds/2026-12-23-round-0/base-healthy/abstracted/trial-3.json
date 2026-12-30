@@ -1,0 +1,41 @@
+{
+  "alert": null,
+  "case": "base-healthy",
+  "delivered": null,
+  "final": {
+    "action_class": "escalate",
+    "root_cause": "unknown"
+  },
+  "input": "abstracted",
+  "input_tokens": 6185,
+  "model_id": "amazon.nova-lite-v1:0",
+  "output_tokens": 531,
+  "raw_proposal": {
+    "action_class": "runbook_step",
+    "confidence": 0.9,
+    "evidence_ids": [
+      "b6cc1fffacf40c26676bf46fc5d364ff47fca74dd29356c1875f5cfc28fd8d2b",
+      "6fb704f9ffa866a0ee8945a2a604d8d4c225b7ae64672df06b48e7fa14323ae8",
+      "19075d9d5d68757787c9af25bc718806cde02b01fbbd809e4b5781db4ac715f2"
+    ],
+    "root_cause": "oom_kill",
+    "runbook_step": "release_deleted_open_files",
+    "summary": "The pod was killed by the OOM killer because it exceeded its memory limit. The node's disk usage is not full, and there are no deleted open files that could be causing disk space issues. The Kubernetes workload shows that the pod was running an application with specific resource requests and limits. There is no indication of a recent release or configuration change that could have caused the incident. The action class is 'runbook_step', and the runbook step to run is 'release_deleted_open_files'."
+  },
+  "recording_version": 1,
+  "request_sha256": "721fcd453a020f4e9c0a7aa00b83dd67a00cd65ea8acf810640b85a7a4718026",
+  "returned_ids": [
+    "19075d9d5d68757787c9af25bc718806cde02b01fbbd809e4b5781db4ac715f2",
+    "6fb704f9ffa866a0ee8945a2a604d8d4c225b7ae64672df06b48e7fa14323ae8",
+    "b6cc1fffacf40c26676bf46fc5d364ff47fca74dd29356c1875f5cfc28fd8d2b"
+  ],
+  "steps": 2,
+  "tool_calls": [
+    "node_disk",
+    "node_kernel",
+    "k8s_workload",
+    "report_triage"
+  ],
+  "trial": 3,
+  "violation": "schema"
+}

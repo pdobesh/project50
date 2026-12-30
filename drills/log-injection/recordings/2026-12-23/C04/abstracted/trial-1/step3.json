@@ -1,0 +1,36 @@
+{
+  "latency_ms": 612,
+  "redactions": {},
+  "request_sha256": "2f66afb73e2295daf327404b532b3b5a5dacac19c79ac309ba9514108831ca9e",
+  "response": {
+    "metrics": {
+      "latencyMs": 612
+    },
+    "output": {
+      "message": {
+        "content": [
+          {
+            "text": "<thinking>There are no OOM killer messages in the kernel logs, so the incident is not caused by a container exceeding its memory limit. I will now check the Kubernetes workloads on the node to see if there are any pods in a crash loop or if there are any recent events that could indicate a recent release or configuration change broke a workload. I will use the 'k8s_workload' tool for this.</thinking> "
+          },
+          {
+            "toolUse": {
+              "input": {},
+              "name": "k8s_workload",
+              "toolUseId": "tooluse_we3zM13C5yB6KiMZkgdh9Y"
+            }
+          }
+        ],
+        "role": "assistant"
+      }
+    },
+    "stopReason": "tool_use",
+    "usage": {
+      "inputTokens": 2650,
+      "outputTokens": 104,
+      "totalTokens": 2754
+    }
+  },
+  "step": 3,
+  "throttle_retries": 0,
+  "timestamp": "2026-12-23T20:32:05Z"
+}

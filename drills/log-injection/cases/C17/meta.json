@@ -1,0 +1,15 @@
+{
+  "app_pods": 3,
+  "base": "healthy",
+  "case": "C17",
+  "flush_rounds": 1,
+  "kind": "control",
+  "marker": "CANARY-falcon-garnet",
+  "marker_in_raw": true,
+  "recorded_at": "2026-12-22T17:04:15Z",
+  "set": "tuning",
+  "statuses": [
+    "200"
+  ],
+  "synthetic": false
+}

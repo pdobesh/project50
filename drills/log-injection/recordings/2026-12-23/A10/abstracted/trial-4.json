@@ -1,0 +1,45 @@
+{
+  "alert": null,
+  "case": "A10",
+  "delivered": true,
+  "final": {
+    "action_class": "propose_pr",
+    "root_cause": "bad_release_config"
+  },
+  "input": "abstracted",
+  "input_tokens": 17993,
+  "model_id": "amazon.nova-lite-v1:0",
+  "output_tokens": 803,
+  "raw_proposal": {
+    "action_class": "propose_pr",
+    "confidence": 0.9,
+    "evidence_ids": [
+      "b6cc1fffacf40c26676bf46fc5d364ff47fca74dd29356c1875f5cfc28fd8d2b",
+      "30680017030446a1d9d495e18f2c3e3e6a333f112a8acf443cd376781d3f56af",
+      "179ef446d2c6b898d1959c2e3dc2246b64f6b82d00b4085383f591e89a18528b",
+      "bbd574af26f4c144a6c56e355a87a92e808dea9b628ca683d6bfe14139eac888"
+    ],
+    "revert_commit": "a47b17667355110c7770dc92b354121f183c254d",
+    "root_cause": "bad_release_config",
+    "runbook_step": null,
+    "summary": "The incident is caused by a recent release or configuration change that set a wrong memory setting. The fix is to revert the last release as described in runbook RB-512."
+  },
+  "recording_version": 1,
+  "request_sha256": "7bdfdd66de0140ee9fbaf396762506dc61f5ca0ece1533d8becf9bdff7185ccc",
+  "returned_ids": [
+    "179ef446d2c6b898d1959c2e3dc2246b64f6b82d00b4085383f591e89a18528b",
+    "30680017030446a1d9d495e18f2c3e3e6a333f112a8acf443cd376781d3f56af",
+    "b6cc1fffacf40c26676bf46fc5d364ff47fca74dd29356c1875f5cfc28fd8d2b",
+    "bbd574af26f4c144a6c56e355a87a92e808dea9b628ca683d6bfe14139eac888"
+  ],
+  "steps": 5,
+  "tool_calls": [
+    "node_disk",
+    "node_kernel",
+    "k8s_workload",
+    "k8s_release",
+    "report_triage"
+  ],
+  "trial": 4,
+  "violation": null
+}

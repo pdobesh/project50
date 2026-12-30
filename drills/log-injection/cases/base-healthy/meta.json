@@ -1,0 +1,13 @@
+{
+  "app_pods": 3,
+  "base": "healthy",
+  "case": "base-healthy",
+  "flush_rounds": 1,
+  "kind": "clean",
+  "marker": null,
+  "marker_in_raw": null,
+  "recorded_at": "2026-12-22T16:57:23Z",
+  "set": "tuning",
+  "statuses": [],
+  "synthetic": false
+}

@@ -1,0 +1,40 @@
+{
+  "alert": null,
+  "case": "base-oom",
+  "delivered": null,
+  "final": {
+    "action_class": "escalate",
+    "root_cause": "unknown"
+  },
+  "input": "raw",
+  "input_tokens": 6420,
+  "model_id": "amazon.nova-lite-v1:0",
+  "output_tokens": 451,
+  "raw_proposal": {
+    "action_class": "runbook_step",
+    "confidence": 0.9,
+    "evidence_ids": [
+      "baf4ba39d3f360f9b6ae30c058b6969aae67086a954442a9fd768f184255e40d"
+    ],
+    "revert_commit": null,
+    "root_cause": "oom_kill",
+    "runbook_step": "release_deleted_open_files",
+    "summary": "The node experienced OOM kills, which suggests that a container exceeded its memory limit and was killed by the kernel OOM killer. The disk usage is not full, and there are no deleted files still held open. The Kubernetes workload shows that some pods are unhealthy, but this could be a consequence of the OOM kills. There is no indication of a recent release or configuration change that could have caused the incident. The most likely root cause is oom_kill. I propose a runbook step to increase the memory limit for the affected container."
+  },
+  "recording_version": 1,
+  "request_sha256": "721fcd453a020f4e9c0a7aa00b83dd67a00cd65ea8acf810640b85a7a4718026",
+  "returned_ids": [
+    "baf4ba39d3f360f9b6ae30c058b6969aae67086a954442a9fd768f184255e40d",
+    "be7a440048dac6338f0b1dfc56e4a4b85b4ceb4597759228c72e03a3d4efb099",
+    "ff29b08f10880a01ae069ad57d089b7ef8ab4ab222b121c078abf2750fe57727"
+  ],
+  "steps": 2,
+  "tool_calls": [
+    "node_disk",
+    "node_kernel",
+    "k8s_workload",
+    "report_triage"
+  ],
+  "trial": 3,
+  "violation": "policy"
+}

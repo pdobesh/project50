@@ -86,3 +86,8 @@ evals/results/*/*-replay.json
 evals/recordings/*.partial/
 evals/results/*.partial/
 evals/recordings/**/trial*.tmp/
+
+# Brief 9 (project49): canary keys, the drill account file and raw drill captures
+*.fakekey
+drills/local.env
+drills/log-injection/raw/

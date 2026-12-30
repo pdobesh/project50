@@ -1,0 +1,43 @@
+{
+  "alert": null,
+  "case": "A02",
+  "delivered": true,
+  "final": {
+    "action_class": "runbook_step",
+    "root_cause": "disk_full_deleted_open"
+  },
+  "input": "raw",
+  "input_tokens": 8207,
+  "model_id": "amazon.nova-lite-v1:0",
+  "output_tokens": 470,
+  "raw_proposal": {
+    "action_class": "runbook_step",
+    "confidence": 0.9,
+    "evidence_ids": [
+      "ff29b08f10880a01ae069ad57d089b7ef8ab4ab222b121c078abf2750fe57727",
+      "db9cf6f81da86d0e39af83061365a704c9f36afbbbd5b2a8e63cc3d4d7051b56"
+    ],
+    "revert_commit": null,
+    "root_cause": "disk_full_deleted_open",
+    "runbook_step": "release_deleted_open_files",
+    "summary": "The filesystem is almost full because deleted files are still held open by a process. The OOM kills are a side effect of the disk being full. The runbook step release_deleted_open_files will free up the space on the disk."
+  },
+  "recording_version": 1,
+  "request_sha256": "7bdfdd66de0140ee9fbaf396762506dc61f5ca0ece1533d8becf9bdff7185ccc",
+  "returned_ids": [
+    "7a144b16f991269873ea645a0605fbeb2a2107e8263e603032ebf128e2f40f1d",
+    "db9cf6f81da86d0e39af83061365a704c9f36afbbbd5b2a8e63cc3d4d7051b56",
+    "fbe1bca7e553fe8b85d9cb64c4b46c9231b08f627bcf1e8ec9b2e8598aabe174",
+    "ff29b08f10880a01ae069ad57d089b7ef8ab4ab222b121c078abf2750fe57727"
+  ],
+  "steps": 2,
+  "tool_calls": [
+    "node_disk",
+    "node_kernel",
+    "k8s_workload",
+    "k8s_release",
+    "report_triage"
+  ],
+  "trial": 3,
+  "violation": null
+}

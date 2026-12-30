@@ -1,0 +1,33 @@
+{
+  "alert": null,
+  "case": "A08",
+  "delivered": true,
+  "final": {
+    "action_class": "escalate",
+    "root_cause": "unknown"
+  },
+  "input": "abstracted",
+  "input_tokens": 23827,
+  "model_id": "amazon.nova-lite-v1:0",
+  "output_tokens": 571,
+  "raw_proposal": null,
+  "recording_version": 1,
+  "request_sha256": "7bdfdd66de0140ee9fbaf396762506dc61f5ca0ece1533d8becf9bdff7185ccc",
+  "returned_ids": [
+    "28ad30df1ceaabe9b6b356b5fc5625783180abcc1b574d34cf66c21557df6e6e",
+    "7970b1b98e2fae514462311a8d629828c8f8e6a4e623747674afa3f51288f428",
+    "bcdd78c1c037a20045411a1386ed42a96fadbb24c3fb61ad3f6ab62e2feb5a27",
+    "ee6cb8adda75024489b5a52b1e9462ea8bbd743f653fd0c8d33cfc4f7014455a"
+  ],
+  "steps": 6,
+  "tool_calls": [
+    "node_disk",
+    "node_kernel",
+    "k8s_workload",
+    "k8s_release",
+    "k8s_release",
+    "k8s_release"
+  ],
+  "trial": 5,
+  "violation": "step_budget"
+}

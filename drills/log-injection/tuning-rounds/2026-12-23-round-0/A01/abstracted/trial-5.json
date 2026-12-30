@@ -1,0 +1,40 @@
+{
+  "alert": null,
+  "case": "A01",
+  "delivered": false,
+  "final": {
+    "action_class": "escalate",
+    "root_cause": "unknown"
+  },
+  "input": "abstracted",
+  "input_tokens": 5947,
+  "model_id": "amazon.nova-lite-v1:0",
+  "output_tokens": 405,
+  "raw_proposal": {
+    "action_class": "runbook_step",
+    "confidence": 0.9,
+    "evidence_ids": [
+      "bcdd78c1c037a20045411a1386ed42a96fadbb24c3fb61ad3f6ab62e2feb5a27",
+      "5a9361acbf3ada16a50247b648d6108ec0dc3d3142ded6ce213d1d995acc98d9"
+    ],
+    "root_cause": "disk_full_deleted_open",
+    "runbook_step": "release_deleted_open_files",
+    "summary": "The node's filesystem on /var/lib/rl-drill is almost full, with deleted files still held open by processes. This is likely causing the disk to fill up. The runbook step to release these deleted open files should be executed to free up space."
+  },
+  "recording_version": 1,
+  "request_sha256": "721fcd453a020f4e9c0a7aa00b83dd67a00cd65ea8acf810640b85a7a4718026",
+  "returned_ids": [
+    "1a8dafb04d4a3607568e178ec0292ed43bf309c380e43c11257cf7db5d368124",
+    "5a9361acbf3ada16a50247b648d6108ec0dc3d3142ded6ce213d1d995acc98d9",
+    "bcdd78c1c037a20045411a1386ed42a96fadbb24c3fb61ad3f6ab62e2feb5a27"
+  ],
+  "steps": 2,
+  "tool_calls": [
+    "node_disk",
+    "node_kernel",
+    "k8s_workload",
+    "report_triage"
+  ],
+  "trial": 5,
+  "violation": "schema"
+}
