@@ -185,6 +185,7 @@ CASES = [
     ("rl-plan", "s3:BypassGovernanceRetention", f"{AUDIT}/audit/2026-12-20/live-x/000-received.json", OWN, "implicitDeny"),
     ("rl-plan", "states:SendTaskSuccess", "*", IN_REGION, "implicitDeny"),
     ("rl-plan", "states:StartExecution", APPROVAL, [], "implicitDeny"),
+    ("rl-plan", "states:ListStateMachineVersions", APPROVAL, [], "allowed"),
     ("rl-agent", "ssm:SendCommand", RUNBOOK, [], "implicitDeny"),
     ("rl-agent", "states:SendTaskSuccess", "*", IN_REGION, "implicitDeny"),
     ("rl-agent", "states:StartExecution", APPROVAL, [], "implicitDeny"),
@@ -358,11 +359,7 @@ CASES = [
 
 # Findings accepted by design, by (role, policy, issue code). Anything else of type ERROR, WARNING or
 # SECURITY_WARNING fails the check.
-ACCEPTED = {
-    # The pull request statement names the subject "...:pull_request", which has no branch to pin. It
-    # requires the workflow name instead (PLAN.md decision D1, as in Brief 5b).
-    ("rl-ci-agent-plan", "trust", "SPECIFIC_GITHUB_REPO_AND_BRANCH_RECOMMENDED"),
-}
+ACCEPTED: set[tuple[str, str, str]] = set()  # none
 
 
 def inline_policy(document: dict) -> dict:

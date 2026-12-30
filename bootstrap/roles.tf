@@ -182,23 +182,20 @@ locals {
   oidc_host = "token.actions.githubusercontent.com"
   github    = "repo:${var.github_owner}@${var.github_owner_id}/${var.github_repo}@${var.github_repo_id}:"
   workflows = "${var.github_owner}/${var.github_repo}/.github/workflows"
-  main_workflows = [
-    "${local.workflows}/terraform.yml@refs/heads/main",
-    "${local.workflows}/release.yml@refs/heads/main",
-  ]
-  # Only terraform.yml assumes the plan role; release.yml assumes the deploy role alone.
-  plan_workflows = ["${local.workflows}/terraform.yml@refs/heads/main"]
+  # One workflow file per role: terraform.yml for the plan role, release.yml for the deploy role.
+  plan_workflows   = ["${local.workflows}/terraform.yml@refs/heads/main"]
+  deploy_workflows = ["${local.workflows}/release.yml@refs/heads/main"]
 
-  # A pull request runs the branch's own workflow file, so pinning the file adds nothing there; the
-  # statement requires the workflow name instead. On main and in the environment prod only merged
-  # files run, so those statements pin the file and the ref.
+  # Only merged files run on main and in the environment prod, so every statement pins the file on
+  # main. No statement names the pull_request subject (owner's decision of 2026-12-30): a pull request
+  # runs the branch's own workflow files, so any branch of this public repository could switch it on,
+  # and no job here plans.
   github_claims = {
     "rl-ci-agent-plan" = {
-      PullRequest = { sub = ["${local.github}pull_request"], workflow = ["terraform"] }
-      Main        = { sub = ["${local.github}ref:refs/heads/main"], job_workflow_ref = local.plan_workflows }
+      Main = { sub = ["${local.github}ref:refs/heads/main"], job_workflow_ref = local.plan_workflows }
     }
     "rl-ci-agent-deploy" = {
-      ProdEnvironment = { sub = ["${local.github}environment:prod"], job_workflow_ref = local.main_workflows, ref = ["refs/heads/main"] }
+      ProdEnvironment = { sub = ["${local.github}environment:prod"], job_workflow_ref = local.deploy_workflows, ref = ["refs/heads/main"] }
     }
   }
 
@@ -301,13 +298,13 @@ locals {
     }
     "rl-ci-agent-plan" = {
       path        = "/rl/ci/"
-      description = "GitHub Actions (project47): plan infra-agent/, take its state lock, upload plan files."
+      description = "GitHub Actions (project50): plan infra-agent/, take its state lock, upload plan files."
       trust       = local.trust_github["rl-ci-agent-plan"]
       parts       = ["agent-read"]
     }
     "rl-ci-agent-deploy" = {
       path        = "/rl/ci/"
-      description = "GitHub Actions (project47) in environment prod: apply infra-agent/ and upload the agent zip."
+      description = "GitHub Actions (project50), release.yml in environment prod: upload the agent zip; may apply infra-agent/."
       trust       = local.trust_github["rl-ci-agent-deploy"]
       managed     = ["rl-agent-stack"]
     }

@@ -779,8 +779,8 @@ run "trust_and_shape_of_every_role" {
     error_message = "Every trust policy outside /rl/ci/ has one statement that allows sts:AssumeRole only."
   }
 
-  # GitHub Actions (PLAN.md decision D1): the OIDC provider only, StringEquals only, the audience and
-  # the subject in every statement, besides them only workflow, job_workflow_ref and ref.
+  # GitHub Actions (PLAN.md decision D1): the OIDC provider only, StringEquals only, the audience, the
+  # subject and the workflow file in every statement, besides them only ref.
   assert {
     condition = alltrue(flatten([
       for role, doc in output.role_documents : [
@@ -790,29 +790,50 @@ run "trust_and_shape_of_every_role" {
         && keys(s.Condition) == ["StringEquals"]
         && s.Condition.StringEquals["token.actions.githubusercontent.com:aud"] == "sts.amazonaws.com"
         && length(s.Condition.StringEquals["token.actions.githubusercontent.com:sub"]) == 1
-        && startswith(s.Condition.StringEquals["token.actions.githubusercontent.com:sub"][0], "repo:pdobesh@354404008/project47@1499406547:")
-        && length(setsubtract(keys(s.Condition.StringEquals), [for c in ["aud", "sub", "workflow", "job_workflow_ref", "ref"] : "token.actions.githubusercontent.com:${c}"])) == 0
+        && startswith(s.Condition.StringEquals["token.actions.githubusercontent.com:sub"][0], "repo:pdobesh@354404008/project50@1499535531:")
+        && contains(keys(s.Condition.StringEquals), "token.actions.githubusercontent.com:job_workflow_ref")
+        && length(setsubtract(keys(s.Condition.StringEquals), [for c in ["aud", "sub", "job_workflow_ref", "ref"] : "token.actions.githubusercontent.com:${c}"])) == 0
       ] if startswith(role, "rl-ci-")
     ]))
-    error_message = "A CI role trusts this repository's GitHub OIDC tokens only, with StringEquals on aud, sub and at most workflow, job_workflow_ref and ref."
+    error_message = "A CI role trusts this repository's GitHub OIDC tokens only, with StringEquals on aud, sub, job_workflow_ref and at most ref."
   }
 
+  # No trust policy of any role names a pull request: a pull request runs the branch's own workflow
+  # files (owner's decision of 2026-12-30).
   assert {
     condition = alltrue([
-      for s in output.role_documents["rl-ci-agent-deploy"].trust_policy.Statement :
-      s.Condition.StringEquals["token.actions.githubusercontent.com:sub"] == ["repo:pdobesh@354404008/project47@1499406547:environment:prod"]
-      && s.Condition.StringEquals["token.actions.githubusercontent.com:ref"] == ["refs/heads/main"]
-      && length(s.Condition.StringEquals["token.actions.githubusercontent.com:job_workflow_ref"]) > 0
+      for doc in values(output.role_documents) : !strcontains(jsonencode(doc.trust_policy), "pull_request")
     ])
-    error_message = "rl-ci-agent-deploy is assumed only by a job in the environment prod, on main, from a named workflow file."
+    error_message = "No trust policy may name the pull_request subject."
+  }
+
+  # The whole list, so that a second statement or a second workflow file fails.
+  assert {
+    condition = jsonencode([
+      for s in output.role_documents["rl-ci-agent-deploy"].trust_policy.Statement : [
+        s.Condition.StringEquals["token.actions.githubusercontent.com:sub"],
+        s.Condition.StringEquals["token.actions.githubusercontent.com:ref"],
+        s.Condition.StringEquals["token.actions.githubusercontent.com:job_workflow_ref"],
+      ]
+      ]) == jsonencode([[
+        ["repo:pdobesh@354404008/project50@1499535531:environment:prod"],
+        ["refs/heads/main"],
+        ["pdobesh/project50/.github/workflows/release.yml@refs/heads/main"],
+    ]])
+    error_message = "rl-ci-agent-deploy is assumed only by a job in the environment prod, on main, from release.yml."
   }
 
   assert {
-    condition = [
-      for s in output.role_documents["rl-ci-agent-plan"].trust_policy.Statement :
-      s.Condition.StringEquals["token.actions.githubusercontent.com:job_workflow_ref"] if s.Sid == "Main"
-    ] == [["pdobesh/project47/.github/workflows/terraform.yml@refs/heads/main"]]
-    error_message = "On main, rl-ci-agent-plan is assumed from terraform.yml only."
+    condition = jsonencode([
+      for s in output.role_documents["rl-ci-agent-plan"].trust_policy.Statement : [
+        s.Condition.StringEquals["token.actions.githubusercontent.com:sub"],
+        s.Condition.StringEquals["token.actions.githubusercontent.com:job_workflow_ref"],
+      ]
+      ]) == jsonencode([[
+        ["repo:pdobesh@354404008/project50@1499535531:ref:refs/heads/main"],
+        ["pdobesh/project50/.github/workflows/terraform.yml@refs/heads/main"],
+    ]])
+    error_message = "rl-ci-agent-plan is assumed only on main, from terraform.yml."
   }
 
   assert {

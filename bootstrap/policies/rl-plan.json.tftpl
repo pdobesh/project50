@@ -201,6 +201,7 @@
       "Effect": "Allow",
       "Action": [
         "states:DescribeStateMachine",
+        "states:ListStateMachineVersions",
         "states:ListTagsForResource"
       ],
       "Resource": "arn:${partition}:states:${region}:${account_id}:stateMachine:${state_machine}"

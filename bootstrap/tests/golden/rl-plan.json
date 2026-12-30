@@ -203,6 +203,7 @@
         {
           "Action": [
             "states:DescribeStateMachine",
+            "states:ListStateMachineVersions",
             "states:ListTagsForResource"
           ],
           "Effect": "Allow",

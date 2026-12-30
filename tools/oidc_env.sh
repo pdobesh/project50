@@ -6,9 +6,9 @@
 #         ACCOUNT_ID: ${{ secrets.ACCOUNT_ID }}
 #       run: bash tools/oidc_env.sh rl-ci-agent-plan
 #
-# The role is one of the two under /rl/ci/ that bootstrap/ defines: rl-ci-agent-plan (the plan job of
-# terraform.yml) or rl-ci-agent-deploy (the apply job of terraform.yml and the publish job of
-# release.yml, both in the environment prod). tools/check_workflows.py checks which job may name which.
+# The role is one of the two under /rl/ci/ that bootstrap/ defines: rl-ci-agent-plan (trusted from
+# terraform.yml on main) or rl-ci-agent-deploy (trusted from release.yml on main, in the environment
+# prod). No job here runs this script today. tools/check_workflows.py checks which job may name which.
 #
 # What it does:
 # 1. Requests an ID token for the audience sts.amazonaws.com. The request token is sent as a header

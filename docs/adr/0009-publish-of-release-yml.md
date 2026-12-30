@@ -30,15 +30,15 @@ from `project47` to this repository with the takeover (`docs/takeover.md`, secti
 
 ## Conditions the owner has to meet
 
-Neither holds on 2026-12-30, and nothing in this repository's workflows or checker can make them hold.
+Nothing in this repository's workflows or checker can make them hold. State on 2026-12-30: the owner
+created `prod` as point 1 asks; point 2 holds once the owner has applied `bootstrap/`.
 
 1. **The environment `prod` exists, with the owner as required reviewer and `main` as its only deployment
    branch, before `release.yml` is first started.** Without it there is no approval: GitHub creates an
    environment that a job names and that does not exist, with no protection rules.
-2. **The trust of `rl-ci-agent-deploy` names `release.yml` only.** As written in `bootstrap/roles.tf`, the
-   role can be assumed in the environment `prod` on `main` from `release.yml` and from `terraform.yml`.
-   Until the owner takes `terraform.yml` out, a job with AWS access added to that file needs only a change
-   there and in the checker.
+2. **The trust of `rl-ci-agent-deploy` names `release.yml` only.** `bootstrap/roles.tf`
+   says so since the owner's decision of 2026-12-30, and `bootstrap/tests/roles.tftest.hcl` requires it.
+   Until the owner applies it, the deployed trust names `project47`, and `publish` here gets no role.
 
 ## Consequences
 
