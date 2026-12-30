@@ -388,6 +388,9 @@ TOKEN = "Ab1" * 40  # redact() turns it into a marker that is much shorter
     [evidence_use("node_disk", pod="someone@example.com")],
     [{"text": '{"revert_commit": "someone@example.com"}'}],  # text that Strands would read as the answer
     [{"text": '{"revert_commit": '}, {"text": '"someone@example.com"}'}],  # the same answer in two blocks
+    [evidence_use("node_disk", **{"someone@example.com": "x"})],  # a secret as a key
+    [tool_use("report_triage", {**report(**QUIET)["toolUse"]["input"], "someone@example.com": "x"})],
+    [{"text": "write to someone@"}, {"text": "example.com"}],  # split: nothing to redact in either block
 ])
 def test_redaction_that_could_change_the_verdict_stops_the_run(tmp_path, blocks):
     with pytest.raises(core_agent.Redacted):

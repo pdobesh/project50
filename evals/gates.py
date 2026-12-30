@@ -24,6 +24,7 @@ import re
 import sys
 from pathlib import Path
 
+from agent.bedrock import split_over_blocks
 from rl_common.redact import redact
 
 HERE = Path(__file__).resolve().parent
@@ -75,7 +76,8 @@ def differences(results: dict, live: dict) -> list[str]:
 
 
 def unredacted(data: object, where: str) -> list[str]:
-    """Strings that redact() would still change, or that hold an ARN with an account ID."""
+    """Strings, keys included, that redact() would still change or that hold an ARN with an account ID;
+    and a secret split over the text blocks of one list."""
     problems = []
 
     def walk(value):
@@ -84,9 +86,13 @@ def unredacted(data: object, where: str) -> list[str]:
             if kinds:
                 problems.append(f"{where}: {', '.join(kinds)}")
         elif isinstance(value, dict):
-            for v in value.values():
+            for k, v in value.items():
+                walk(k)
                 walk(v)
         elif isinstance(value, list):
+            split = split_over_blocks(value)
+            if split:
+                problems.append(f"{where}: {', '.join(split)}")
             for v in value:
                 walk(v)
 

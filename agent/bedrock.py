@@ -18,9 +18,10 @@ Live and replay return the same thing, a `Call`, so the agent code is identical 
                SHA-256 that was recorded (decision R2). A mismatch means the prompt, the tools or the
                evidence changed: the recordings are stale and must be re-recorded.
 
-Every response is cleaned before the agent sees it: ResponseMetadata is dropped and every string goes
-through redact(), so a live run and its replay process exactly the same text, and a recording never
-holds anything that redaction would remove.
+Every response is cleaned before the agent sees it: ResponseMetadata is dropped and every string, keys
+included, goes through redact(), so a live run and its replay process exactly the same text, and a
+recording never holds anything that redaction would remove. A secret split over two text blocks, and
+two keys that redact to the same one, cannot be cleaned that way: the run stops (Redacted).
 """
 
 from __future__ import annotations
@@ -58,6 +59,10 @@ class Throttled(Exception):
     """A retryable error after every backoff step."""
 
 
+class Redacted(Exception):
+    """Redaction cannot clean a response without changing what it means: nothing of it is recorded."""
+
+
 @dataclass
 class Call:
     response: dict
@@ -73,8 +78,19 @@ def request_sha256(request: dict) -> str:
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 
+def split_over_blocks(content: list) -> list[str]:
+    """The kinds that redact() finds only in the text blocks joined, as Strands reads them."""
+    texts = [block["text"] for block in content if isinstance(block, dict) and isinstance(block.get("text"), str)]
+    text, found = redact("".join(texts))
+    return [] if text == "".join(redact(t)[0] for t in texts) else sorted(found)
+
+
 def clean_response(raw: dict) -> tuple[dict, dict]:
-    """Keep the documented fields and redact every string in them."""
+    """Keep the documented fields and redact every string in them, keys included. Raise Redacted if
+    that cannot clean the response."""
+    split = split_over_blocks(raw.get("output", {}).get("message", {}).get("content", []))
+    if split:
+        raise Redacted(f"a secret ({', '.join(split)}) is split over two text blocks: the response cannot be recorded")
     counts: dict[str, int] = {}
 
     def walk(value):
@@ -84,7 +100,10 @@ def clean_response(raw: dict) -> tuple[dict, dict]:
                 counts[kind] = counts.get(kind, 0) + n
             return text
         if isinstance(value, dict):
-            return {k: walk(v) for k, v in value.items()}
+            cleaned = {walk(k): walk(v) for k, v in value.items()}
+            if len(cleaned) < len(value):
+                raise Redacted("two keys of the response redact to the same key: one value would be lost")
+            return cleaned
         if isinstance(value, list):
             return [walk(v) for v in value]
         return value

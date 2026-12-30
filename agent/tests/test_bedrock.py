@@ -140,6 +140,38 @@ def test_responses_are_cleaned_and_redacted():
     assert call.redactions == {"aws-key-id": 1} and call.latency_ms == 400
 
 
+def test_a_secret_used_as_a_key_is_redacted():
+    cleaned, counts = bedrock.clean_response(response(evidence_use("node_disk", **{EXAMPLE_KEY_ID: "x"})))
+    assert EXAMPLE_KEY_ID not in json.dumps(cleaned)
+    assert cleaned["output"]["message"]["content"][0]["toolUse"]["input"]["[REDACTED:aws-key-id]"] == "x"
+    assert counts == {"aws-key-id": 1}
+
+
+def test_keys_that_redact_to_the_same_text_are_refused():
+    """One of the two values would be lost: the answer would not be the model's."""
+    other = EXAMPLE_KEY_ID.replace("EXAMPLE", "EXAMPLF")
+    with pytest.raises(bedrock.Redacted, match="same key"):
+        bedrock.clean_response(response(evidence_use("node_disk", **{EXAMPLE_KEY_ID: "x", other: "y"})))
+
+
+@pytest.mark.parametrize("first, second", [
+    (f"key {EXAMPLE_KEY_ID[:8]}", EXAMPLE_KEY_ID[8:]),
+    ("mail someone@", "example.com"),
+    ("-----BEGIN RSA PRI", "VATE KEY-----\nabc"),
+], ids=["key-id", "email", "pem"])
+def test_a_secret_split_over_two_text_blocks_is_not_recorded(first, second):
+    client, _, _ = live([response({"text": first}, report(), {"text": second})])
+    with pytest.raises(bedrock.Redacted, match="over two text blocks") as stopped:
+        client.converse(REQUEST)
+    assert first not in str(stopped.value) and second not in str(stopped.value)
+
+
+def test_a_secret_inside_one_of_two_text_blocks_is_redacted_as_before():
+    cleaned, counts = bedrock.clean_response(response({"text": f"key {EXAMPLE_KEY_ID}\n"}, {"text": "and more"}))
+    assert [b["text"] for b in cleaned["output"]["message"]["content"]] == ["key [REDACTED:aws-key-id]\n", "and more"]
+    assert counts == {"aws-key-id": 1}
+
+
 SCRIPT = [response(evidence_use("node_disk")), response(evidence_use("k8s_workload")), response(report())]
 
 
