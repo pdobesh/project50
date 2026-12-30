@@ -39,6 +39,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from strands.models import Model
+from strands.tools.structured_output._structured_output_context import json_object_from_message
 
 from agent import bedrock, core, limits, output, prompts, tools
 from agent import model as settings
@@ -154,13 +155,16 @@ def _fits_summary(value: object) -> bool:
 
 
 def check_redaction(raw: dict, redacted: dict) -> None:
-    """Raise Redacted unless the core judges the redacted response as it would judge the raw one. Plain
-    text is read by no check. In a tool call, only the summary of the answer may change, and it must stay
-    on the same side of the schema's length limit. Text with a brace may be read as the answer itself."""
-    for before, after in zip(raw["output"]["message"]["content"], redacted["output"]["message"]["content"]):
+    """Raise Redacted unless the core judges the redacted response as it would judge the raw one. Strands
+    reads text as the answer only when all text of the message together is one JSON object; other text is
+    read by no check. In a tool call, only the summary of the answer may change, and it must stay on the
+    same side of the schema's length limit."""
+    messages = [response["output"]["message"] for response in (raw, redacted)]
+    text_is_an_answer = any(json_object_from_message(message) is not None for message in messages)
+    for before, after in zip(messages[0]["content"], messages[1]["content"]):
         if before == after:
             continue
-        if "text" in before and "{" not in before["text"]:
+        if "text" in before and not text_is_an_answer:
             continue
         use, new = before.get("toolUse"), after.get("toolUse")
         if use and use["name"] == output.OUTPUT_TOOL and isinstance(use["input"], dict) and isinstance(new["input"], dict):
