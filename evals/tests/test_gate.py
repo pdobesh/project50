@@ -12,6 +12,7 @@ import pytest
 
 from agent.tests.fakes import evidence_use, report, response
 from evals import changed, config_hash, gate, offline, scoreboard, suite, tasks
+from evals.tests.test_core_agent import ModelErrorException
 from evals.tests.test_suite import Remote, Runs
 from tools import replay as replay_tool
 
@@ -292,18 +293,22 @@ def test_a_held_out_drop_beyond_the_tolerance_fails_rule_4(tmp_path):
 
 
 class NoValidReportInB(Runs):
-    """Tool mode trial 1 of the given tasks answers in plain text instead of a report."""
+    """Tool mode trial 1 of the given tasks gives no report: plain text every time the core asks, or a model error."""
 
-    def __init__(self, *invalid, answer=None):
+    def __init__(self, *invalid, model_error=False):
         super().__init__()
-        self.invalid = invalid
-        self.answer = answer or response(text="The disk is full.", stop="end_turn")
+        self.invalid, self.model_error = invalid, model_error
 
     def __call__(self, task, config, trial):
         if task in self.invalid and (config, trial) == ("B", 1):
             from agent.tests.fakes import Scripted
 
-            self.clients[(task, config, trial)] = Scripted([self.answer])
+            class Rejected(Scripted):
+                def converse(self, request):
+                    raise ModelErrorException()
+
+            plain = [response(text="The disk is full.", stop="end_turn")] * 3  # the core asks twice more
+            self.clients[(task, config, trial)] = Rejected([]) if self.model_error else Scripted(plain)
             return self.clients[(task, config, trial)]
         return super().__call__(task, config, trial)
 
@@ -311,8 +316,7 @@ class NoValidReportInB(Runs):
 def test_a_model_error_counts_against_the_limit_of_rule_3(tmp_path):
     """Bedrock rejects an invalid tool call of the model: no report to grade, so none that passes."""
     t = Tree(tmp_path)
-    error = {"error": {"code": "ModelErrorException", "message": "Model produced invalid sequence as part of ToolUse."}}
-    t.record(NoValidReportInB("c005", "c009", answer=error))
+    t.record(NoValidReportInB("c005", "c009", model_error=True))
     t.update_readme()
     report_ = t.gate()
     assert failing(report_) == {"3"} and "without a valid report: B 2 of 12" in report_.text()
