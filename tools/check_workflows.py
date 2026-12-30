@@ -63,6 +63,7 @@ WORKFLOWS = {
     "package": {"workflow_call"},
     "python": {"pull_request", "push"},
     "evals": {"pull_request", "push"},
+    "injection-gate": {"pull_request", "push"},  # Brief 9: no AWS
     "release": {"workflow_dispatch"},
     "terraform": {"pull_request", "push"},
 }
