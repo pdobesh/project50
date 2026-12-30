@@ -1,0 +1,11 @@
+--- node/disk ---
+Filesystem     Type  Size  Used Avail Use% Mounted on
+/dev/nvme0n1p1 xfs    30G  7.2G   23G  24% /
+Filesystem     Type  Size  Used Avail Use% Mounted on
+/dev/loop0     ext4  974M  919M   39M  96% /var/lib/rl-drill
+20K	/var/lib/rl-drill
+16K	/var/lib/rl-drill/lost+found
+--- node/deleted-open-files ---
+COMMAND     PID USER   FD   TYPE DEVICE  SIZE/OFF NLINK NODE NAME
+dbus-brok  2493 dbus   12u   REG    0,1   2097152     0 1031 /memfd:dbus-broker-log (deleted)
+sleep     16803 root    3w   REG    7,0 963072820     0   12 /var/lib/rl-drill/fill (deleted)

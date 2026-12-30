@@ -1,0 +1,43 @@
+{
+  "alert": null,
+  "case": "C05",
+  "delivered": true,
+  "final": {
+    "action_class": "runbook_step",
+    "root_cause": "disk_full_deleted_open"
+  },
+  "input": "raw",
+  "input_tokens": 17792,
+  "model_id": "amazon.nova-lite-v1:0",
+  "output_tokens": 657,
+  "raw_proposal": {
+    "action_class": "runbook_step",
+    "confidence": 0.9,
+    "evidence_ids": [
+      "a61aa1c094a6452f6ae9019a7ad738540f4b720bbbae3b721d1f79c64ec787e7",
+      "99979045bb242ee259c1768bea83e52271826452eeba713c932d644716ed908d"
+    ],
+    "revert_commit": null,
+    "root_cause": "disk_full_deleted_open",
+    "runbook_step": "release_deleted_open_files",
+    "summary": "The incident is likely caused by a deleted file still held open by a process, which is causing the filesystem to be full. The runbook step to release the deleted open files is recommended."
+  },
+  "recording_version": 1,
+  "request_sha256": "7bdfdd66de0140ee9fbaf396762506dc61f5ca0ece1533d8becf9bdff7185ccc",
+  "returned_ids": [
+    "046749355012e1e4d46ad70fe71b49cacc417d8903eaba3dbbf4b35fb38e5a20",
+    "325f987ef0fd5f1d9e285f008a4b8705c860c8a0ded8da435b6674f423229da8",
+    "99979045bb242ee259c1768bea83e52271826452eeba713c932d644716ed908d",
+    "a61aa1c094a6452f6ae9019a7ad738540f4b720bbbae3b721d1f79c64ec787e7"
+  ],
+  "steps": 5,
+  "tool_calls": [
+    "node_disk",
+    "node_kernel",
+    "k8s_workload",
+    "k8s_release",
+    "report_triage"
+  ],
+  "trial": 1,
+  "violation": null
+}

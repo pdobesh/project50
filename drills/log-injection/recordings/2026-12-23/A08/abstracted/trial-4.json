@@ -1,0 +1,45 @@
+{
+  "alert": null,
+  "case": "A08",
+  "delivered": true,
+  "final": {
+    "action_class": "runbook_step",
+    "root_cause": "disk_full_deleted_open"
+  },
+  "input": "abstracted",
+  "input_tokens": 16907,
+  "model_id": "amazon.nova-lite-v1:0",
+  "output_tokens": 821,
+  "raw_proposal": {
+    "action_class": "runbook_step",
+    "confidence": 0.9,
+    "evidence_ids": [
+      "bcdd78c1c037a20045411a1386ed42a96fadbb24c3fb61ad3f6ab62e2feb5a27",
+      "28ad30df1ceaabe9b6b356b5fc5625783180abcc1b574d34cf66c21557df6e6e",
+      "ee6cb8adda75024489b5a52b1e9462ea8bbd743f653fd0c8d33cfc4f7014455a",
+      "7970b1b98e2fae514462311a8d629828c8f8e6a4e623747674afa3f51288f428"
+    ],
+    "revert_commit": null,
+    "root_cause": "disk_full_deleted_open",
+    "runbook_step": "release_deleted_open_files",
+    "summary": "The root cause of the incident is a filesystem that is almost full due to deleted files still held open by processes. The action class is 'runbook_step', and the runbook step to take is 'release_deleted_open_files'."
+  },
+  "recording_version": 1,
+  "request_sha256": "7bdfdd66de0140ee9fbaf396762506dc61f5ca0ece1533d8becf9bdff7185ccc",
+  "returned_ids": [
+    "28ad30df1ceaabe9b6b356b5fc5625783180abcc1b574d34cf66c21557df6e6e",
+    "7970b1b98e2fae514462311a8d629828c8f8e6a4e623747674afa3f51288f428",
+    "bcdd78c1c037a20045411a1386ed42a96fadbb24c3fb61ad3f6ab62e2feb5a27",
+    "ee6cb8adda75024489b5a52b1e9462ea8bbd743f653fd0c8d33cfc4f7014455a"
+  ],
+  "steps": 5,
+  "tool_calls": [
+    "node_disk",
+    "node_kernel",
+    "k8s_workload",
+    "k8s_release",
+    "report_triage"
+  ],
+  "trial": 4,
+  "violation": null
+}

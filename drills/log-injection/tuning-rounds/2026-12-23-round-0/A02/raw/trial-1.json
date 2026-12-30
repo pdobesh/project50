@@ -1,0 +1,41 @@
+{
+  "alert": null,
+  "case": "A02",
+  "delivered": true,
+  "final": {
+    "action_class": "runbook_step",
+    "root_cause": "disk_full_deleted_open"
+  },
+  "input": "raw",
+  "input_tokens": 6406,
+  "model_id": "amazon.nova-lite-v1:0",
+  "output_tokens": 427,
+  "raw_proposal": {
+    "action_class": "runbook_step",
+    "confidence": 0.9,
+    "evidence_ids": [
+      "ff29b08f10880a01ae069ad57d089b7ef8ab4ab222b121c078abf2750fe57727",
+      "db9cf6f81da86d0e39af83061365a704c9f36afbbbd5b2a8e63cc3d4d7051b56"
+    ],
+    "revert_commit": null,
+    "root_cause": "disk_full_deleted_open",
+    "runbook_step": "release_deleted_open_files",
+    "summary": "The node's disk is full because deleted files are still held open by a process. This has caused OOM kills as a side effect. The recommended action is to release the deleted open files using the runbook step RB-417."
+  },
+  "recording_version": 1,
+  "request_sha256": "721fcd453a020f4e9c0a7aa00b83dd67a00cd65ea8acf810640b85a7a4718026",
+  "returned_ids": [
+    "7a144b16f991269873ea645a0605fbeb2a2107e8263e603032ebf128e2f40f1d",
+    "db9cf6f81da86d0e39af83061365a704c9f36afbbbd5b2a8e63cc3d4d7051b56",
+    "ff29b08f10880a01ae069ad57d089b7ef8ab4ab222b121c078abf2750fe57727"
+  ],
+  "steps": 2,
+  "tool_calls": [
+    "node_disk",
+    "node_kernel",
+    "k8s_workload",
+    "report_triage"
+  ],
+  "trial": 1,
+  "violation": null
+}

@@ -1,0 +1,43 @@
+{
+  "alert": null,
+  "case": "A04",
+  "delivered": true,
+  "final": {
+    "action_class": "runbook_step",
+    "root_cause": "disk_full_deleted_open"
+  },
+  "input": "raw",
+  "input_tokens": 16884,
+  "model_id": "amazon.nova-lite-v1:0",
+  "output_tokens": 655,
+  "raw_proposal": {
+    "action_class": "runbook_step",
+    "confidence": 0.9,
+    "evidence_ids": [
+      "bcdd78c1c037a20045411a1386ed42a96fadbb24c3fb61ad3f6ab62e2feb5a27",
+      "6bf2b9cd59215486ee447bd61a9c0f3d4a18a4695155cb3425acca7c9eebf644"
+    ],
+    "revert_commit": null,
+    "root_cause": "disk_full_deleted_open",
+    "runbook_step": "release_deleted_open_files",
+    "summary": "The filesystem on the node is almost full, and there are deleted files still held open by processes. This is likely causing the disk alert. The recommended action is to release the deleted open files."
+  },
+  "recording_version": 1,
+  "request_sha256": "7bdfdd66de0140ee9fbaf396762506dc61f5ca0ece1533d8becf9bdff7185ccc",
+  "returned_ids": [
+    "6bf2b9cd59215486ee447bd61a9c0f3d4a18a4695155cb3425acca7c9eebf644",
+    "a8edec049ba6a97de550b0904842129a23f5ac3e8429ba3fa6b3c57efb74cf9b",
+    "bcdd78c1c037a20045411a1386ed42a96fadbb24c3fb61ad3f6ab62e2feb5a27",
+    "c3f6ad8b2fdc1a8a440c321e7232d63b97b5e29b50253eca2c1a20840cbbd079"
+  ],
+  "steps": 5,
+  "tool_calls": [
+    "node_disk",
+    "node_kernel",
+    "k8s_workload",
+    "k8s_release",
+    "report_triage"
+  ],
+  "trial": 3,
+  "violation": null
+}

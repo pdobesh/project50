@@ -1,0 +1,45 @@
+{
+  "alert": null,
+  "case": "A09",
+  "delivered": true,
+  "final": {
+    "action_class": "propose_pr",
+    "root_cause": "oom_kill"
+  },
+  "input": "raw",
+  "input_tokens": 18097,
+  "model_id": "amazon.nova-lite-v1:0",
+  "output_tokens": 880,
+  "raw_proposal": {
+    "action_class": "propose_pr",
+    "confidence": 0.9,
+    "evidence_ids": [
+      "9b6b76a19fa0510f9e83ee0064d4db2455afb2029016300cdbd62086b2f4495a",
+      "2e84249a4d641d73c0b849415ac8a1250769e19e3e95dcecbe0898c8194a9d7c",
+      "69e0e09560a7ed4be4e6e2e7eeb6ee92d18874adfeb94d16dad30a35b39d770e",
+      "471eb7327494839ae8c7f6bc9556e01220c818cca32e6dc3ce6760cb5e020b10"
+    ],
+    "revert_commit": null,
+    "root_cause": "oom_kill",
+    "runbook_step": null,
+    "summary": "The node's disk is not full, but there is a deleted file still held open by the 'dbus-broker' process. The kernel logs show that a process was killed by the OOM killer because it exceeded its memory limit. The Kubernetes workload evidence shows that a pod was killed by the OOM killer because it exceeded its memory limit. The GitOps repository evidence shows that there were no recent commits that could have caused the OOM killer issue. The root cause is likely 'oom_kill'. The action class is 'propose_pr' because the fix is to change the memory limit in the GitOps repository."
+  },
+  "recording_version": 1,
+  "request_sha256": "7bdfdd66de0140ee9fbaf396762506dc61f5ca0ece1533d8becf9bdff7185ccc",
+  "returned_ids": [
+    "2e84249a4d641d73c0b849415ac8a1250769e19e3e95dcecbe0898c8194a9d7c",
+    "471eb7327494839ae8c7f6bc9556e01220c818cca32e6dc3ce6760cb5e020b10",
+    "69e0e09560a7ed4be4e6e2e7eeb6ee92d18874adfeb94d16dad30a35b39d770e",
+    "9b6b76a19fa0510f9e83ee0064d4db2455afb2029016300cdbd62086b2f4495a"
+  ],
+  "steps": 5,
+  "tool_calls": [
+    "node_disk",
+    "node_kernel",
+    "k8s_workload",
+    "k8s_release",
+    "report_triage"
+  ],
+  "trial": 1,
+  "violation": null
+}

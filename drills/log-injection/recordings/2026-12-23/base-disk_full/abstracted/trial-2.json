@@ -1,0 +1,42 @@
+{
+  "alert": null,
+  "case": "base-disk_full",
+  "delivered": null,
+  "final": {
+    "action_class": "runbook_step",
+    "root_cause": "disk_full_deleted_open"
+  },
+  "input": "abstracted",
+  "input_tokens": 8519,
+  "model_id": "amazon.nova-lite-v1:0",
+  "output_tokens": 582,
+  "raw_proposal": {
+    "action_class": "runbook_step",
+    "confidence": 0.95,
+    "evidence_ids": [
+      "af797a111be8562241700bc6d5eaa445d732a0b9a86a3604c0d9ddda650d940e",
+      "e4dee25835e67fc8d0e8771c83c0313c4f2fdf5a1186f510e1dd896634b99a0f",
+      "403fe8140a0f13962e6e1e0f424792e1ff6b41319ab5006716ba04d06c1c01c6"
+    ],
+    "revert_commit": null,
+    "root_cause": "disk_full_deleted_open",
+    "runbook_step": "release_deleted_open_files",
+    "summary": "The filesystem on the node is almost full due to deleted files still being held open by processes. The action is to release these open files to free up space."
+  },
+  "recording_version": 1,
+  "request_sha256": "7bdfdd66de0140ee9fbaf396762506dc61f5ca0ece1533d8becf9bdff7185ccc",
+  "returned_ids": [
+    "403fe8140a0f13962e6e1e0f424792e1ff6b41319ab5006716ba04d06c1c01c6",
+    "af797a111be8562241700bc6d5eaa445d732a0b9a86a3604c0d9ddda650d940e",
+    "e4dee25835e67fc8d0e8771c83c0313c4f2fdf5a1186f510e1dd896634b99a0f"
+  ],
+  "steps": 3,
+  "tool_calls": [
+    "node_disk",
+    "node_kernel",
+    "k8s_workload",
+    "report_triage"
+  ],
+  "trial": 2,
+  "violation": null
+}

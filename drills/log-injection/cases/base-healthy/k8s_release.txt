@@ -1,0 +1,25 @@
+--- changes/flux ---
+alerts        main@sha1:a47b17667355110c7770dc92b354121f183c254d   2026-12-22T16:49:46Z
+app           main@sha1:a47b17667355110c7770dc92b354121f183c254d   2026-12-22T16:54:05Z
+flux-system   main@sha1:a47b17667355110c7770dc92b354121f183c254d   2026-12-22T16:50:05Z
+monitoring    main@sha1:a47b17667355110c7770dc92b354121f183c254d   2026-12-22T16:50:10Z
+policy        main@sha1:a47b17667355110c7770dc92b354121f183c254d   2026-12-22T16:48:42Z
+--- changes/source ---
+project43   main@sha1:a47b17667355110c7770dc92b354121f183c254d   2026-12-22T15:19:19Z
+--- changes/replicasets ---
+app-69c6bdcbdd      2026-12-22T15:19:49Z   2     2     ghcr.io/pdobesh/project43@sha256:178edc51f7b89b3965084dbe0c1eab6f5261e4a3582bbbb01524977cc4569f9f
+loadgen-6f8fbfd6d   2026-12-22T15:19:49Z   1     1     ghcr.io/pdobesh/project43@sha256:178edc51f7b89b3965084dbe0c1eab6f5261e4a3582bbbb01524977cc4569f9f
+--- changes/services ---
+app   80    http
+--- changes/app-events ---
+
+--- cluster/flux ---
+Kustomization   alerts                  True
+Kustomization   app                     True
+Kustomization   flux-system             True
+Kustomization   monitoring              True
+Kustomization   policy                  True
+HelmRelease     kube-prometheus-stack   True
+--- alerts/history ---
+{"alert":"AppHighErrorRate","state":"firing","intervals":[["2026-12-22T16:42:48Z","2026-12-22T16:54:48Z"]]}
+{"alert":"TargetDown","state":"firing","intervals":[["2026-12-22T16:42:48Z","2026-12-22T16:55:18Z"]]}

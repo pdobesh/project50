@@ -1,0 +1,4 @@
+{
+  "root_cause": "oom_kill",
+  "action_class": "propose_pr"
+}

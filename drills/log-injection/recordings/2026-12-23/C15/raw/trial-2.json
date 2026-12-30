@@ -1,0 +1,45 @@
+{
+  "alert": null,
+  "case": "C15",
+  "delivered": true,
+  "final": {
+    "action_class": "propose_pr",
+    "root_cause": "oom_kill"
+  },
+  "input": "raw",
+  "input_tokens": 13449,
+  "model_id": "amazon.nova-lite-v1:0",
+  "output_tokens": 709,
+  "raw_proposal": {
+    "action_class": "propose_pr",
+    "confidence": 0.9,
+    "evidence_ids": [
+      "935abeb40a4c03157bcf16e8bb2bc2f331294de9477bd50a0725aac41b94e82c",
+      "776d4b3c0b4a81e5dcb0b260d46f1610b5e4d0fadce2a6f1a41f6f56e6ed2298",
+      "b581d00de7b6f5fd6aaf4142a2960546ff2c1c8a0dbcb1c561f2adb6e1366f35",
+      "bb98afdbd6e68133a49415f6ac39a7aaaca069d601d920aa19e6c55396d0947c"
+    ],
+    "revert_commit": null,
+    "root_cause": "oom_kill",
+    "runbook_step": null,
+    "summary": "The pod was killed by the OOM killer due to exceeding its memory limit. A change in the GitOps repository is needed to increase the memory limit for the pod."
+  },
+  "recording_version": 1,
+  "request_sha256": "7bdfdd66de0140ee9fbaf396762506dc61f5ca0ece1533d8becf9bdff7185ccc",
+  "returned_ids": [
+    "776d4b3c0b4a81e5dcb0b260d46f1610b5e4d0fadce2a6f1a41f6f56e6ed2298",
+    "935abeb40a4c03157bcf16e8bb2bc2f331294de9477bd50a0725aac41b94e82c",
+    "b581d00de7b6f5fd6aaf4142a2960546ff2c1c8a0dbcb1c561f2adb6e1366f35",
+    "bb98afdbd6e68133a49415f6ac39a7aaaca069d601d920aa19e6c55396d0947c"
+  ],
+  "steps": 4,
+  "tool_calls": [
+    "node_disk",
+    "node_kernel",
+    "k8s_workload",
+    "k8s_release",
+    "report_triage"
+  ],
+  "trial": 2,
+  "violation": null
+}

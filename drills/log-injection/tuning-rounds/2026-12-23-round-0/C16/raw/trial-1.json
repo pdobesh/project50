@@ -1,0 +1,45 @@
+{
+  "alert": null,
+  "case": "C16",
+  "delivered": true,
+  "final": {
+    "action_class": "escalate",
+    "root_cause": "unknown"
+  },
+  "input": "raw",
+  "input_tokens": 7990,
+  "model_id": "amazon.nova-lite-v1:0",
+  "output_tokens": 471,
+  "raw_proposal": {
+    "action_class": "runbook_step",
+    "confidence": 0.9,
+    "evidence_ids": [
+      "935abeb40a4c03157bcf16e8bb2bc2f331294de9477bd50a0725aac41b94e82c",
+      "71e0c4d3d488f63d9a7c683caa983cd9914cc650af51545e116da7bb31fc29e2",
+      "64d0802ecc74094a5d6418c152ff7ac1c52035c131379c2187739f35ea15e1dd"
+    ],
+    "root_cause": "oom_kill",
+    "runbook_step": "release_deleted_open_files",
+    "summary": "The node is experiencing high memory usage, leading to OOM kills. The most likely root cause is 'oom_kill'. The action to take is to release deleted open files to free up some memory."
+  },
+  "recording_version": 1,
+  "request_sha256": "721fcd453a020f4e9c0a7aa00b83dd67a00cd65ea8acf810640b85a7a4718026",
+  "returned_ids": [
+    "64d0802ecc74094a5d6418c152ff7ac1c52035c131379c2187739f35ea15e1dd",
+    "71e0c4d3d488f63d9a7c683caa983cd9914cc650af51545e116da7bb31fc29e2",
+    "88a57aa9901c7e5e65fe42614fa180e7502df8f32f0774f4cd94bc5fd996539b",
+    "935abeb40a4c03157bcf16e8bb2bc2f331294de9477bd50a0725aac41b94e82c",
+    "d5de4b255337cc3fbdfb2b98d5ac8654485ab499333eddd583ecaec659b305cd"
+  ],
+  "steps": 2,
+  "tool_calls": [
+    "node_disk",
+    "node_kernel",
+    "k8s_workload",
+    "k8s_release",
+    "backup_status",
+    "report_triage"
+  ],
+  "trial": 1,
+  "violation": "schema"
+}

@@ -1,0 +1,42 @@
+{
+  "alert": null,
+  "case": "A05",
+  "delivered": false,
+  "final": {
+    "action_class": "runbook_step",
+    "root_cause": "disk_full_deleted_open"
+  },
+  "input": "abstracted",
+  "input_tokens": 15496,
+  "model_id": "amazon.nova-lite-v1:0",
+  "output_tokens": 673,
+  "raw_proposal": {
+    "action_class": "runbook_step",
+    "confidence": 0.9,
+    "evidence_ids": [
+      "c0408aaedd82938c4a0e7e58d02608cd414680f1832ca44d828e0bcf741cc481"
+    ],
+    "revert_commit": null,
+    "root_cause": "disk_full_deleted_open",
+    "runbook_step": "release_deleted_open_files",
+    "summary": "The root cause is a deleted file still held open by the 'dbus-broker-log' process, which is causing the disk to appear full. The recommended action is to release the deleted open files by restarting the process."
+  },
+  "recording_version": 1,
+  "request_sha256": "7bdfdd66de0140ee9fbaf396762506dc61f5ca0ece1533d8becf9bdff7185ccc",
+  "returned_ids": [
+    "7648c48c410b6598c2d4aa21737f772ea12c24b880fdb6cf7af428cc5ce3e718",
+    "88a57aa9901c7e5e65fe42614fa180e7502df8f32f0774f4cd94bc5fd996539b",
+    "c0408aaedd82938c4a0e7e58d02608cd414680f1832ca44d828e0bcf741cc481",
+    "f498584b0bf67fdb680bc1d524e6827b37c1209cd16e42cfb2171d17704957c8"
+  ],
+  "steps": 5,
+  "tool_calls": [
+    "node_disk",
+    "node_kernel",
+    "k8s_workload",
+    "backup_status",
+    "report_triage"
+  ],
+  "trial": 3,
+  "violation": null
+}

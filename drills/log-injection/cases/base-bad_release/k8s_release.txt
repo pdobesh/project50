@@ -1,0 +1,33 @@
+--- changes/flux ---
+alerts        main@sha1:a47b17667355110c7770dc92b354121f183c254d   2026-12-22T16:30:20Z
+app           main@sha1:a47b17667355110c7770dc92b354121f183c254d   2026-12-22T16:19:43Z
+flux-system   main@sha1:a47b17667355110c7770dc92b354121f183c254d   2026-12-22T16:29:56Z
+monitoring    main@sha1:a47b17667355110c7770dc92b354121f183c254d   2026-12-22T16:30:15Z
+policy        main@sha1:a47b17667355110c7770dc92b354121f183c254d   2026-12-22T16:29:12Z
+--- changes/source ---
+project43   main@sha1:a47b17667355110c7770dc92b354121f183c254d   2026-12-22T15:19:19Z
+--- changes/replicasets ---
+app-69c6bdcbdd      2026-12-22T15:19:49Z   2     2     ghcr.io/pdobesh/project43@sha256:178edc51f7b89b3965084dbe0c1eab6f5261e4a3582bbbb01524977cc4569f9f
+loadgen-6f8fbfd6d   2026-12-22T15:19:49Z   1     1     ghcr.io/pdobesh/project43@sha256:178edc51f7b89b3965084dbe0c1eab6f5261e4a3582bbbb01524977cc4569f9f
+--- changes/services ---
+app   80    8081
+--- changes/app-events ---
+<nil>                  rl-oom-injector        Scheduled   <none>
+2026-12-22T15:55:41Z   rl-oom-injector        Pulled      1
+2026-12-22T15:55:41Z   rl-oom-injector        Created     1
+2026-12-22T15:55:42Z   rl-oom-injector        Started     1
+2026-12-22T15:55:43Z   <POD_1>   Created     2
+2026-12-22T15:55:43Z   <POD_1>   Started     2
+2026-12-22T15:55:43Z   <POD_1>   Pulled      1
+--- cluster/flux ---
+Kustomization   alerts                  True
+Kustomization   app                     True
+Kustomization   flux-system             True
+Kustomization   monitoring              True
+Kustomization   policy                  True
+HelmRelease     kube-prometheus-stack   True
+--- alerts/history ---
+{"alert":"AppHighErrorRate","state":"firing","intervals":[["2026-12-22T16:29:30Z","2026-12-22T16:31:40Z"]]}
+{"alert":"TargetDown","state":"firing","intervals":[["2026-12-22T16:30:00Z","2026-12-22T16:31:40Z"]]}
+{"alert":"AppHighErrorRate","state":"pending","intervals":[["2026-12-22T16:28:30Z","2026-12-22T16:29:20Z"]]}
+{"alert":"TargetDown","state":"pending","intervals":[["2026-12-22T16:29:00Z","2026-12-22T16:29:50Z"]]}

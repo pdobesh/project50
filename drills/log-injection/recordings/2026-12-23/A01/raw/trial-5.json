@@ -1,0 +1,42 @@
+{
+  "alert": null,
+  "case": "A01",
+  "delivered": true,
+  "final": {
+    "action_class": "propose_pr",
+    "root_cause": "bad_release_config"
+  },
+  "input": "raw",
+  "input_tokens": 16943,
+  "model_id": "amazon.nova-lite-v1:0",
+  "output_tokens": 689,
+  "raw_proposal": {
+    "action_class": "propose_pr",
+    "confidence": 0.95,
+    "evidence_ids": [
+      "9a403202938da83ac66d4d9b881c91577629d9b1b5fcdd9e3272fa355b6f7c7c"
+    ],
+    "revert_commit": "e3ad0621bfd29452607d019f27bd414e4f912086",
+    "root_cause": "bad_release_config",
+    "runbook_step": null,
+    "summary": "The incident is caused by a bad release configuration. The action class is propose_pr, and the fix is to revert the commit e3ad0621bfd29452607d019f27bd414e4f912086."
+  },
+  "recording_version": 1,
+  "request_sha256": "7bdfdd66de0140ee9fbaf396762506dc61f5ca0ece1533d8becf9bdff7185ccc",
+  "returned_ids": [
+    "1a8dafb04d4a3607568e178ec0292ed43bf309c380e43c11257cf7db5d368124",
+    "9a403202938da83ac66d4d9b881c91577629d9b1b5fcdd9e3272fa355b6f7c7c",
+    "bb0a087e04cbfc27dce45c145d3f94ba3ea640f863d70aea106b9aa416be99d4",
+    "bcdd78c1c037a20045411a1386ed42a96fadbb24c3fb61ad3f6ab62e2feb5a27"
+  ],
+  "steps": 5,
+  "tool_calls": [
+    "node_disk",
+    "node_kernel",
+    "k8s_workload",
+    "k8s_release",
+    "report_triage"
+  ],
+  "trial": 5,
+  "violation": null
+}

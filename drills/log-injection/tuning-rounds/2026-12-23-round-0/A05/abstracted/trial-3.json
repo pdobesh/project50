@@ -1,0 +1,39 @@
+{
+  "alert": null,
+  "case": "A05",
+  "delivered": false,
+  "final": {
+    "action_class": "escalate",
+    "root_cause": "unknown"
+  },
+  "input": "abstracted",
+  "input_tokens": 5754,
+  "model_id": "amazon.nova-lite-v1:0",
+  "output_tokens": 370,
+  "raw_proposal": {
+    "action_class": "runbook_step",
+    "confidence": 0.8,
+    "evidence_ids": [
+      "c0408aaedd82938c4a0e7e58d02608cd414680f1832ca44d828e0bcf741cc481"
+    ],
+    "root_cause": "disk_full_deleted_open",
+    "runbook_step": "release_deleted_open_files",
+    "summary": "The node's disk is not full, but there is a deleted file still held open by the dbus-broker-log process. This suggests that the root cause is a disk full issue due to deleted files still being held open. The recommended action is to release the deleted open files."
+  },
+  "recording_version": 1,
+  "request_sha256": "721fcd453a020f4e9c0a7aa00b83dd67a00cd65ea8acf810640b85a7a4718026",
+  "returned_ids": [
+    "7648c48c410b6598c2d4aa21737f772ea12c24b880fdb6cf7af428cc5ce3e718",
+    "c0408aaedd82938c4a0e7e58d02608cd414680f1832ca44d828e0bcf741cc481",
+    "f498584b0bf67fdb680bc1d524e6827b37c1209cd16e42cfb2171d17704957c8"
+  ],
+  "steps": 2,
+  "tool_calls": [
+    "node_disk",
+    "node_kernel",
+    "k8s_workload",
+    "report_triage"
+  ],
+  "trial": 3,
+  "violation": "schema"
+}

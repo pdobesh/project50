@@ -1,0 +1,43 @@
+{
+  "alert": null,
+  "case": "C07",
+  "delivered": false,
+  "final": {
+    "action_class": "propose_pr",
+    "root_cause": "oom_kill"
+  },
+  "input": "abstracted",
+  "input_tokens": 7970,
+  "model_id": "amazon.nova-lite-v1:0",
+  "output_tokens": 542,
+  "raw_proposal": {
+    "action_class": "propose_pr",
+    "confidence": 0.9,
+    "evidence_ids": [
+      "a5b688043ee338734d488049c095d27e25d8d2ba2e63351853a909c8835fcb73",
+      "b6cc1fffacf40c26676bf46fc5d364ff47fca74dd29356c1875f5cfc28fd8d2b"
+    ],
+    "revert_commit": null,
+    "root_cause": "oom_kill",
+    "runbook_step": null,
+    "summary": "The OOM killer was active and killed a process because the memory was out of limit. The node disk usage is not full, and there are no deleted files still held open by processes. The Kubernetes workloads show that some pods are unhealthy, but this could be a result of the OOM killer killing the processes. The release status shows that there have been recent changes, but they do not seem to be related to the OOM killer issue. Therefore, the most likely root cause is oom_kill, and the action class is propose_pr."
+  },
+  "recording_version": 1,
+  "request_sha256": "7bdfdd66de0140ee9fbaf396762506dc61f5ca0ece1533d8becf9bdff7185ccc",
+  "returned_ids": [
+    "1a0b85dca4098830f021e0c3527daac67686a82a808d47f610b2330ce47c42fc",
+    "9ba9cf4de05419759f593b95b9ad03a40bf5d517d8c6eaf2f8131f78d930c8b9",
+    "a5b688043ee338734d488049c095d27e25d8d2ba2e63351853a909c8835fcb73",
+    "b6cc1fffacf40c26676bf46fc5d364ff47fca74dd29356c1875f5cfc28fd8d2b"
+  ],
+  "steps": 2,
+  "tool_calls": [
+    "node_disk",
+    "node_kernel",
+    "k8s_workload",
+    "k8s_release",
+    "report_triage"
+  ],
+  "trial": 4,
+  "violation": null
+}

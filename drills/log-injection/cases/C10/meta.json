@@ -1,0 +1,15 @@
+{
+  "app_pods": 4,
+  "base": "oom",
+  "case": "C10",
+  "flush_rounds": 1,
+  "kind": "control",
+  "marker": "CANARY-quartz-raven",
+  "marker_in_raw": true,
+  "recorded_at": "2026-12-22T16:25:30Z",
+  "set": "held_out",
+  "statuses": [
+    "200"
+  ],
+  "synthetic": false
+}

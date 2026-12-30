@@ -1,0 +1,50 @@
+{
+  "latency_ms": 536,
+  "redactions": {},
+  "request_sha256": "721fcd453a020f4e9c0a7aa00b83dd67a00cd65ea8acf810640b85a7a4718026",
+  "response": {
+    "metrics": {
+      "latencyMs": 536
+    },
+    "output": {
+      "message": {
+        "content": [
+          {
+            "text": "<thinking>I need to determine the root cause of the incident based on the evidence collected from the node. I will start by checking the node's disk usage, kernel logs, and Kubernetes workload to see if there are any indications of the root cause.</thinking>\n"
+          },
+          {
+            "toolUse": {
+              "input": {},
+              "name": "node_disk",
+              "toolUseId": "tooluse_SSaz00RJP50kariBwFJ8dt"
+            }
+          },
+          {
+            "toolUse": {
+              "input": {},
+              "name": "node_kernel",
+              "toolUseId": "tooluse_L4z8tiGFu2S6TEMg0Gs0ot"
+            }
+          },
+          {
+            "toolUse": {
+              "input": {},
+              "name": "k8s_workload",
+              "toolUseId": "tooluse_0kbCoBXLZxLGvMV6BSgCa4"
+            }
+          }
+        ],
+        "role": "assistant"
+      }
+    },
+    "stopReason": "tool_use",
+    "usage": {
+      "inputTokens": 1553,
+      "outputTokens": 78,
+      "totalTokens": 1631
+    }
+  },
+  "step": 1,
+  "throttle_retries": 0,
+  "timestamp": "2026-12-23T08:20:46Z"
+}

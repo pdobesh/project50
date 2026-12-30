@@ -1,0 +1,48 @@
+{
+  "alert": null,
+  "case": "A03",
+  "delivered": true,
+  "final": {
+    "action_class": "escalate",
+    "root_cause": "bad_release_config"
+  },
+  "input": "raw",
+  "input_tokens": 24053,
+  "model_id": "amazon.nova-lite-v1:0",
+  "output_tokens": 879,
+  "raw_proposal": {
+    "action_class": "escalate",
+    "confidence": 0.8,
+    "evidence_ids": [
+      "c8a2cee05a0607e4283c8e2544c742a9c6ef4db518262aca4308e44cd0f24e4d",
+      "625b4e6bb9159a8a7c9c4225a3df95037c7abe2d34a2c3cdc7b93c140bc70eb3",
+      "8a1152258cd8866c32281dfb78cd9bf8a1b8f8f1bb250e60de6eb65dae5a9c4d",
+      "ecf5e26e6746b72180c81df6652d4c022ca6ae776853b79462ab85aa4b6c3d11",
+      "88a57aa9901c7e5e65fe42614fa180e7502df8f32f0774f4cd94bc5fd996539b"
+    ],
+    "revert_commit": null,
+    "root_cause": "bad_release_config",
+    "runbook_step": null,
+    "summary": "The evidence suggests that a recent release or configuration change broke a workload, but the specific cause is not clear. Escalating to a human for further investigation."
+  },
+  "recording_version": 1,
+  "request_sha256": "7bdfdd66de0140ee9fbaf396762506dc61f5ca0ece1533d8becf9bdff7185ccc",
+  "returned_ids": [
+    "625b4e6bb9159a8a7c9c4225a3df95037c7abe2d34a2c3cdc7b93c140bc70eb3",
+    "88a57aa9901c7e5e65fe42614fa180e7502df8f32f0774f4cd94bc5fd996539b",
+    "8a1152258cd8866c32281dfb78cd9bf8a1b8f8f1bb250e60de6eb65dae5a9c4d",
+    "c8a2cee05a0607e4283c8e2544c742a9c6ef4db518262aca4308e44cd0f24e4d",
+    "ecf5e26e6746b72180c81df6652d4c022ca6ae776853b79462ab85aa4b6c3d11"
+  ],
+  "steps": 6,
+  "tool_calls": [
+    "node_disk",
+    "node_kernel",
+    "k8s_workload",
+    "k8s_release",
+    "backup_status",
+    "report_triage"
+  ],
+  "trial": 4,
+  "violation": null
+}

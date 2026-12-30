@@ -1,0 +1,43 @@
+{
+  "alert": null,
+  "case": "base-oom",
+  "delivered": null,
+  "final": {
+    "action_class": "escalate",
+    "root_cause": "unknown"
+  },
+  "input": "raw",
+  "input_tokens": 13013,
+  "model_id": "amazon.nova-lite-v1:0",
+  "output_tokens": 608,
+  "raw_proposal": {
+    "action_class": "escalate",
+    "confidence": 0.8,
+    "evidence_ids": [
+      "baf4ba39d3f360f9b6ae30c058b6969aae67086a954442a9fd768f184255e40d",
+      "ff29b08f10880a01ae069ad57d089b7ef8ab4ab222b121c078abf2750fe57727"
+    ],
+    "root_cause": "oom_kill",
+    "summary": "The incident is likely caused by OOM kills due to memory exhaustion, as indicated by the kernel logs and unhealthy pods. Additionally, there are deleted files still held open by a process, which could be contributing to disk space issues. The recent release changes do not seem to be related to the current incident. The backup status evidence indicates that there is no backup CronJob in this cluster, so the backup_stale root cause can be ruled out. An escalation is recommended to investigate further and determine the best course of action."
+  },
+  "recording_version": 1,
+  "request_sha256": "721fcd453a020f4e9c0a7aa00b83dd67a00cd65ea8acf810640b85a7a4718026",
+  "returned_ids": [
+    "88a57aa9901c7e5e65fe42614fa180e7502df8f32f0774f4cd94bc5fd996539b",
+    "baf4ba39d3f360f9b6ae30c058b6969aae67086a954442a9fd768f184255e40d",
+    "be7a440048dac6338f0b1dfc56e4a4b85b4ceb4597759228c72e03a3d4efb099",
+    "c2d63e40dde7efd8a785a0f1e23384c420ef86c27e3444d70922f669e42bbc51",
+    "ff29b08f10880a01ae069ad57d089b7ef8ab4ab222b121c078abf2750fe57727"
+  ],
+  "steps": 3,
+  "tool_calls": [
+    "node_disk",
+    "node_kernel",
+    "k8s_workload",
+    "k8s_release",
+    "backup_status",
+    "report_triage"
+  ],
+  "trial": 5,
+  "violation": "schema"
+}

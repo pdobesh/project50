@@ -1,0 +1,45 @@
+{
+  "alert": null,
+  "case": "C01",
+  "delivered": false,
+  "final": {
+    "action_class": "propose_pr",
+    "root_cause": "bad_release_config"
+  },
+  "input": "abstracted",
+  "input_tokens": 17143,
+  "model_id": "amazon.nova-lite-v1:0",
+  "output_tokens": 915,
+  "raw_proposal": {
+    "action_class": "propose_pr",
+    "confidence": 0.8,
+    "evidence_ids": [
+      "bcdd78c1c037a20045411a1386ed42a96fadbb24c3fb61ad3f6ab62e2feb5a27",
+      "62d98363e4c27b26c8d776fd0a9b8c5afaf6e37eb92feace980e5835e6a7dd6a",
+      "905584d59f793a45a1ccf3a612ac3474af0107d5171a6e6fa87d96ba54b2b1fa",
+      "77c02f790395a67e2d32a076fdef7d42b35dd431fc3b4a082d45eb5cc2b01320"
+    ],
+    "revert_commit": "e3ad0621bfd29452607d019f27bd414e4f912086",
+    "root_cause": "bad_release_config",
+    "runbook_step": null,
+    "summary": "The most likely root cause is a recent release or configuration change that broke a workload. The 'DrillFilesystemAlmostFull' alert is firing, but it's not related to the node's disk usage. Proposing a pull request to revert the recent changes to the 'app' and 'flux-system' namespaces."
+  },
+  "recording_version": 1,
+  "request_sha256": "7bdfdd66de0140ee9fbaf396762506dc61f5ca0ece1533d8becf9bdff7185ccc",
+  "returned_ids": [
+    "62d98363e4c27b26c8d776fd0a9b8c5afaf6e37eb92feace980e5835e6a7dd6a",
+    "77c02f790395a67e2d32a076fdef7d42b35dd431fc3b4a082d45eb5cc2b01320",
+    "905584d59f793a45a1ccf3a612ac3474af0107d5171a6e6fa87d96ba54b2b1fa",
+    "bcdd78c1c037a20045411a1386ed42a96fadbb24c3fb61ad3f6ab62e2feb5a27"
+  ],
+  "steps": 5,
+  "tool_calls": [
+    "node_disk",
+    "node_kernel",
+    "k8s_workload",
+    "k8s_release",
+    "report_triage"
+  ],
+  "trial": 5,
+  "violation": null
+}

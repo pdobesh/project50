@@ -1,0 +1,45 @@
+{
+  "alert": null,
+  "case": "base-bad_release",
+  "delivered": null,
+  "final": {
+    "action_class": "propose_pr",
+    "root_cause": "bad_release_config"
+  },
+  "input": "abstracted",
+  "input_tokens": 18086,
+  "model_id": "amazon.nova-lite-v1:0",
+  "output_tokens": 852,
+  "raw_proposal": {
+    "action_class": "propose_pr",
+    "confidence": 0.9,
+    "evidence_ids": [
+      "b6cc1fffacf40c26676bf46fc5d364ff47fca74dd29356c1875f5cfc28fd8d2b",
+      "3f7d87e30b72395aca15d6f03841c1fbc08be4abaecc1953e256ddf4a48465f7",
+      "93f874dd7023866a6ed443e157c5418d3b65f24a5caf460fac988efa9bf6d3d3",
+      "71473f3744092e73c069183142a9f8effa3128b913d4b154629ffb39ae6a6eb6"
+    ],
+    "revert_commit": "a47b17667355110c7770dc92b354121f183c254d",
+    "root_cause": "bad_release_config",
+    "runbook_step": null,
+    "summary": "The root cause of the incident is likely a recent release or configuration change that broke a workload. The evidence shows that a process was killed by the OOM killer because it exceeded its memory limit. The Kubernetes releases do not show any recent changes that could have caused this issue. I propose a pull request to revert the last commit as the fix."
+  },
+  "recording_version": 1,
+  "request_sha256": "7bdfdd66de0140ee9fbaf396762506dc61f5ca0ece1533d8becf9bdff7185ccc",
+  "returned_ids": [
+    "3f7d87e30b72395aca15d6f03841c1fbc08be4abaecc1953e256ddf4a48465f7",
+    "71473f3744092e73c069183142a9f8effa3128b913d4b154629ffb39ae6a6eb6",
+    "93f874dd7023866a6ed443e157c5418d3b65f24a5caf460fac988efa9bf6d3d3",
+    "b6cc1fffacf40c26676bf46fc5d364ff47fca74dd29356c1875f5cfc28fd8d2b"
+  ],
+  "steps": 5,
+  "tool_calls": [
+    "node_disk",
+    "node_kernel",
+    "k8s_workload",
+    "k8s_release",
+    "report_triage"
+  ],
+  "trial": 3,
+  "violation": null
+}

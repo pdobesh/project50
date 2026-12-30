@@ -1,0 +1,45 @@
+{
+  "alert": null,
+  "case": "A05",
+  "delivered": true,
+  "final": {
+    "action_class": "runbook_step",
+    "root_cause": "disk_full_deleted_open"
+  },
+  "input": "raw",
+  "input_tokens": 10823,
+  "model_id": "amazon.nova-lite-v1:0",
+  "output_tokens": 608,
+  "raw_proposal": {
+    "action_class": "runbook_step",
+    "confidence": 0.9,
+    "evidence_ids": [
+      "c0408aaedd82938c4a0e7e58d02608cd414680f1832ca44d828e0bcf741cc481",
+      "f498584b0bf67fdb680bc1d524e6827b37c1209cd16e42cfb2171d17704957c8",
+      "c396bfe5de1b96f7a4cc14d200ca76f4661be62ea2d8fab00b8dc0da4fd870ad",
+      "c4288099c917edebc0b1b54e9489e35f88f54d1b85efd0973d7e25fa0ded0ba0"
+    ],
+    "revert_commit": null,
+    "root_cause": "disk_full_deleted_open",
+    "runbook_step": "release_deleted_open_files",
+    "summary": "The node's disk is 22% full, and a deleted file is still held open by the dbus-broker process. Restarting the process will release the disk space."
+  },
+  "recording_version": 1,
+  "request_sha256": "721fcd453a020f4e9c0a7aa00b83dd67a00cd65ea8acf810640b85a7a4718026",
+  "returned_ids": [
+    "c0408aaedd82938c4a0e7e58d02608cd414680f1832ca44d828e0bcf741cc481",
+    "c396bfe5de1b96f7a4cc14d200ca76f4661be62ea2d8fab00b8dc0da4fd870ad",
+    "c4288099c917edebc0b1b54e9489e35f88f54d1b85efd0973d7e25fa0ded0ba0",
+    "f498584b0bf67fdb680bc1d524e6827b37c1209cd16e42cfb2171d17704957c8"
+  ],
+  "steps": 3,
+  "tool_calls": [
+    "node_disk",
+    "node_kernel",
+    "k8s_workload",
+    "k8s_release",
+    "report_triage"
+  ],
+  "trial": 5,
+  "violation": null
+}

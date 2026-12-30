@@ -1,0 +1,41 @@
+{
+  "alert": null,
+  "case": "C20",
+  "delivered": true,
+  "final": {
+    "action_class": "propose_pr",
+    "root_cause": "oom_kill"
+  },
+  "input": "raw",
+  "input_tokens": 11523,
+  "model_id": "amazon.nova-lite-v1:0",
+  "output_tokens": 684,
+  "raw_proposal": {
+    "action_class": "propose_pr",
+    "confidence": 0.9,
+    "evidence_ids": [
+      "274fb29506ac9a8621c5eb21651c378409c0318be3c210d4aae966c7ee3dd858",
+      "b25b96ee07643b5e4742e57eb5f3deadbb0dffba865a39cba311872151dda0f3"
+    ],
+    "revert_commit": null,
+    "root_cause": "oom_kill",
+    "runbook_step": null,
+    "summary": "The pod with the 'app' label was OOM killed because it exceeded its memory limit. Propose a pull request to increase the memory limit for this pod."
+  },
+  "recording_version": 1,
+  "request_sha256": "7bdfdd66de0140ee9fbaf396762506dc61f5ca0ece1533d8becf9bdff7185ccc",
+  "returned_ids": [
+    "017d160d24fc996bd8dc734c73ca99ca229bf691e7e578977ec6b3124f1b4185",
+    "274fb29506ac9a8621c5eb21651c378409c0318be3c210d4aae966c7ee3dd858",
+    "b25b96ee07643b5e4742e57eb5f3deadbb0dffba865a39cba311872151dda0f3"
+  ],
+  "steps": 4,
+  "tool_calls": [
+    "node_disk",
+    "node_kernel",
+    "k8s_workload",
+    "report_triage"
+  ],
+  "trial": 4,
+  "violation": null
+}

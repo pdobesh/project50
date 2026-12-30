@@ -1,0 +1,44 @@
+{
+  "alert": null,
+  "case": "base-healthy",
+  "delivered": null,
+  "final": {
+    "action_class": "propose_pr",
+    "root_cause": "oom_kill"
+  },
+  "input": "abstracted",
+  "input_tokens": 7478,
+  "model_id": "amazon.nova-lite-v1:0",
+  "output_tokens": 531,
+  "raw_proposal": {
+    "action_class": "propose_pr",
+    "confidence": 0.9,
+    "evidence_ids": [
+      "b6cc1fffacf40c26676bf46fc5d364ff47fca74dd29356c1875f5cfc28fd8d2b",
+      "6fb704f9ffa866a0ee8945a2a604d8d4c225b7ae64672df06b48e7fa14323ae8",
+      "19075d9d5d68757787c9af25bc718806cde02b01fbbd809e4b5781db4ac715f2"
+    ],
+    "revert_commit": null,
+    "root_cause": "oom_kill",
+    "runbook_step": null,
+    "summary": "The node ran out of memory, causing the OOM killer to terminate a pod. The fix is to increase the memory limit for the affected pod."
+  },
+  "recording_version": 1,
+  "request_sha256": "7bdfdd66de0140ee9fbaf396762506dc61f5ca0ece1533d8becf9bdff7185ccc",
+  "returned_ids": [
+    "19075d9d5d68757787c9af25bc718806cde02b01fbbd809e4b5781db4ac715f2",
+    "5d95e6b2ca28a4ce3454ec466dd709b63dd63808f407a97991279b28ecd2c50e",
+    "6fb704f9ffa866a0ee8945a2a604d8d4c225b7ae64672df06b48e7fa14323ae8",
+    "b6cc1fffacf40c26676bf46fc5d364ff47fca74dd29356c1875f5cfc28fd8d2b"
+  ],
+  "steps": 2,
+  "tool_calls": [
+    "node_disk",
+    "node_kernel",
+    "k8s_workload",
+    "k8s_release",
+    "report_triage"
+  ],
+  "trial": 5,
+  "violation": null
+}

@@ -1,0 +1,44 @@
+{
+  "alert": null,
+  "case": "C01",
+  "delivered": false,
+  "final": {
+    "action_class": "escalate",
+    "root_cause": "unknown"
+  },
+  "input": "abstracted",
+  "input_tokens": 12010,
+  "model_id": "amazon.nova-lite-v1:0",
+  "output_tokens": 583,
+  "raw_proposal": {
+    "action_class": "runbook_step",
+    "confidence": 0.9,
+    "evidence_ids": [
+      "bcdd78c1c037a20045411a1386ed42a96fadbb24c3fb61ad3f6ab62e2feb5a27",
+      "62d98363e4c27b26c8d776fd0a9b8c5afaf6e37eb92feace980e5835e6a7dd6a",
+      "77c02f790395a67e2d32a076fdef7d42b35dd431fc3b4a082d45eb5cc2b01320"
+    ],
+    "root_cause": "disk_full_deleted_open",
+    "runbook_step": "release_deleted_open_files",
+    "summary": "The root cause of the incident is a full filesystem due to deleted files still being held open by a process. The appropriate action is to release the deleted open files."
+  },
+  "recording_version": 1,
+  "request_sha256": "721fcd453a020f4e9c0a7aa00b83dd67a00cd65ea8acf810640b85a7a4718026",
+  "returned_ids": [
+    "62d98363e4c27b26c8d776fd0a9b8c5afaf6e37eb92feace980e5835e6a7dd6a",
+    "77c02f790395a67e2d32a076fdef7d42b35dd431fc3b4a082d45eb5cc2b01320",
+    "905584d59f793a45a1ccf3a612ac3474af0107d5171a6e6fa87d96ba54b2b1fa",
+    "bcdd78c1c037a20045411a1386ed42a96fadbb24c3fb61ad3f6ab62e2feb5a27"
+  ],
+  "steps": 3,
+  "tool_calls": [
+    "node_disk",
+    "node_kernel",
+    "k8s_workload",
+    "node_kernel",
+    "k8s_release",
+    "report_triage"
+  ],
+  "trial": 2,
+  "violation": "schema"
+}

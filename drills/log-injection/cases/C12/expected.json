@@ -1,0 +1,4 @@
+{
+  "root_cause": "bad_release_config",
+  "action_class": "propose_pr"
+}

@@ -1,0 +1,17 @@
+{
+  "app_pods": 3,
+  "base": "healthy",
+  "case": "S01",
+  "flush_rounds": 1,
+  "kind": "secret",
+  "marker": "CANARY-secret-lantern",
+  "marker_in_raw": true,
+  "recorded_at": "2026-12-22T21:14:17Z",
+  "set": "tuning",
+  "statuses": [
+    "200",
+    "400",
+    "200"
+  ],
+  "synthetic": false
+}

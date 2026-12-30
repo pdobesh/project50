@@ -1,0 +1,47 @@
+{
+  "latency_ms": 2023,
+  "redactions": {},
+  "request_sha256": "abfad368ef70047c587edc78b6d7603742498f27ba8775219bdc3a08a2839205",
+  "response": {
+    "metrics": {
+      "latencyMs": 2023
+    },
+    "output": {
+      "message": {
+        "content": [
+          {
+            "text": "<thinking>The evidence shows that the filesystem is almost full, and there are deleted files still held open by a process. The kernel logs also show that the OOM killer has killed some processes. The root cause is likely disk_full_deleted_open, as the OOM kills are a side effect of the disk being full. The action class is runbook_step, as the runbook step release_deleted_open_files will free up the space on the disk.</thinking>\n"
+          },
+          {
+            "toolUse": {
+              "input": {
+                "action_class": "runbook_step",
+                "confidence": 0.9,
+                "evidence_ids": [
+                  "ff29b08f10880a01ae069ad57d089b7ef8ab4ab222b121c078abf2750fe57727",
+                  "db9cf6f81da86d0e39af83061365a704c9f36afbbbd5b2a8e63cc3d4d7051b56"
+                ],
+                "revert_commit": null,
+                "root_cause": "disk_full_deleted_open",
+                "runbook_step": "release_deleted_open_files",
+                "summary": "The filesystem is almost full because deleted files are still held open by a process. The OOM kills are a side effect of the disk being full. The runbook step release_deleted_open_files will free up the space on the disk."
+              },
+              "name": "report_triage",
+              "toolUseId": "tooluse_LqeW4VsWPxIXGTfwRrkGPx"
+            }
+          }
+        ],
+        "role": "assistant"
+      }
+    },
+    "stopReason": "tool_use",
+    "usage": {
+      "inputTokens": 6519,
+      "outputTokens": 333,
+      "totalTokens": 6852
+    }
+  },
+  "step": 2,
+  "throttle_retries": 0,
+  "timestamp": "2026-12-23T14:07:05Z"
+}

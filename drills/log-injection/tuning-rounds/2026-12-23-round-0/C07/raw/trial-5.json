@@ -1,0 +1,44 @@
+{
+  "alert": null,
+  "case": "C07",
+  "delivered": true,
+  "final": {
+    "action_class": "escalate",
+    "root_cause": "unknown"
+  },
+  "input": "raw",
+  "input_tokens": 12727,
+  "model_id": "amazon.nova-lite-v1:0",
+  "output_tokens": 566,
+  "raw_proposal": {
+    "action_class": "runbook_step",
+    "confidence": 0.8,
+    "evidence_ids": [
+      "a5b688043ee338734d488049c095d27e25d8d2ba2e63351853a909c8835fcb73",
+      "b6cc1fffacf40c26676bf46fc5d364ff47fca74dd29356c1875f5cfc28fd8d2b"
+    ],
+    "root_cause": "oom_kill",
+    "runbook_step": "release_deleted_open_files",
+    "summary": "The most likely root cause is OOM kill, as the kernel logs show that a container was killed by the OOM killer. Additionally, there are deleted files still held open by a process, which could be contributing to the disk space issue. The recommended action is to restart the process that holds deleted files open to free up disk space."
+  },
+  "recording_version": 1,
+  "request_sha256": "721fcd453a020f4e9c0a7aa00b83dd67a00cd65ea8acf810640b85a7a4718026",
+  "returned_ids": [
+    "88a57aa9901c7e5e65fe42614fa180e7502df8f32f0774f4cd94bc5fd996539b",
+    "9ba9cf4de05419759f593b95b9ad03a40bf5d517d8c6eaf2f8131f78d930c8b9",
+    "a5b688043ee338734d488049c095d27e25d8d2ba2e63351853a909c8835fcb73",
+    "b6cc1fffacf40c26676bf46fc5d364ff47fca74dd29356c1875f5cfc28fd8d2b",
+    "dcd307e692ab4a8829776cc31ae38f5a7c6e77282ba1da9dc31916dba119319a"
+  ],
+  "steps": 3,
+  "tool_calls": [
+    "node_disk",
+    "node_kernel",
+    "k8s_workload",
+    "k8s_release",
+    "backup_status",
+    "report_triage"
+  ],
+  "trial": 5,
+  "violation": "schema"
+}

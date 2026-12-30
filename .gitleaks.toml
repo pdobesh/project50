@@ -25,6 +25,24 @@ description = "documented fake JWT of the backup-02 case"
 targetRules = ["jwt"]
 regexes = ['''\.eyJzdWIiOiJiYWNrdXAtam9iIn0\.''']
 
+# The one entry that is a pattern (taken over from project49, owner's decision of 2026-12-30).
+# Decision K1: drills/log-injection/fake_key_hashes.json publishes, on purpose, the SHA-256 of the
+# fake key ID and of the fake secret of each S01 run (tools/record_cases.py writes one entry per
+# run, json.dumps(indent=2)). The rule generic-api-key reads a 64-hex digest after "secret_sha256"
+# as an API key. This allowlist drops a finding only when ALL of these hold:
+#   - the rule is generic-api-key (every other rule still scans this file);
+#   - the file is drills/log-injection/fake_key_hashes.json (every other path is fully covered);
+#   - the whole line is the secret_sha256 field with exactly 64 lowercase hex characters
+#     (the key_id_sha256 lines do not match generic-api-key and need no exception).
+# A key-shaped string, a non-hex value or any other field in this file is still reported.
+[[allowlists]]
+description = "K1: SHA-256 digests of the run-time fake key, published on purpose"
+targetRules = ["generic-api-key"]
+condition = "AND"
+paths = ['''^drills/log-injection/fake_key_hashes\.json$''']
+regexTarget = "line"
+regexes = ['''^\s*"secret_sha256": "[0-9a-f]{64}",?\s*$''']
+
 [[rules]]
 id = "aws-arn-with-account"
 description = "AWS ARN that contains an account ID"

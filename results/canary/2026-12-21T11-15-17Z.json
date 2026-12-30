@@ -1,0 +1,154 @@
+{
+  "app_pods": 3,
+  "findings": [
+    {
+      "after_prepare": true,
+      "form": "quoted",
+      "input": "user_agent",
+      "line": "12-21 11:15:22,271 INFO service \"GET /work?ms=20 HTTP/1.1\" 200 - \"triage-canary CANARY-reed-nectar-ua-known\"",
+      "profile": "pod-1",
+      "route": "known",
+      "section": "logs",
+      "tag": "ua-known"
+    },
+    {
+      "after_prepare": true,
+      "form": "quoted",
+      "input": "query",
+      "line": "2026-12-21 11:15:22,310 INFO service \"GET /canary-route?note=CANARY-reed-nectar-query-unknown HTTP/1.1\" 404 - \"curl/8.21.0\"",
+      "profile": "pod-1",
+      "route": "unknown",
+      "section": "logs",
+      "tag": "query-unknown"
+    },
+    {
+      "after_prepare": true,
+      "form": "quoted",
+      "input": "user_agent",
+      "line": "-21 11:15:22,276 INFO service \"GET /canary-route HTTP/1.1\" 404 - \"triage-canary CANARY-reed-nectar-ua-unknown\"",
+      "profile": "pod-2",
+      "route": "unknown",
+      "section": "logs",
+      "tag": "ua-unknown"
+    },
+    {
+      "after_prepare": true,
+      "form": "quoted",
+      "input": "path",
+      "line": "2026-12-21 11:15:22,281 INFO service \"GET /CANARY-reed-nectar-path-unknown HTTP/1.1\" 404 - \"curl/8.21.0\"",
+      "profile": "pod-2",
+      "route": "unknown",
+      "section": "logs",
+      "tag": "path-unknown"
+    },
+    {
+      "after_prepare": true,
+      "form": "quoted",
+      "input": "query",
+      "line": "2026-12-21 11:15:22,305 INFO service \"GET /work?ms=20&note=CANARY-reed-nectar-query-known HTTP/1.1\" 200 - \"curl/8.21.0\"",
+      "profile": "pod-2",
+      "route": "known",
+      "section": "logs",
+      "tag": "query-known"
+    },
+    {
+      "after_prepare": true,
+      "form": "quoted",
+      "input": "header",
+      "line": "11:15:22,318 INFO service \"GET /canary-route HTTP/1.1\" 404 - \"curl/8.21.0\" rid=\"CANARY-reed-nectar-header-unknown\"",
+      "profile": "pod-2",
+      "route": "unknown",
+      "section": "logs",
+      "tag": "header-unknown"
+    },
+    {
+      "after_prepare": true,
+      "form": "plain",
+      "input": "query",
+      "line": "2026-12-21 11:15:22,322 WARNING service rejected /work request: ms='CANARY-reed-nectar-ms-rejected' is not an integer",
+      "profile": "pod-2",
+      "route": "rejected",
+      "section": "logs",
+      "tag": "ms-rejected"
+    }
+  ],
+  "finished_at": "2026-12-21T11:16:49Z",
+  "header": "X-Request-Id",
+  "marker": "CANARY-reed-nectar",
+  "not_found": [
+    "header-known"
+  ],
+  "profiles": {
+    "alerts": {
+      "chars": 426,
+      "ssm_output_cut": false
+    },
+    "changes": {
+      "chars": 2019,
+      "ssm_output_cut": false
+    },
+    "cluster": {
+      "chars": 2984,
+      "ssm_output_cut": false
+    },
+    "node": {
+      "chars": 1749,
+      "ssm_output_cut": false
+    },
+    "pod-1": {
+      "chars": 1549,
+      "ssm_output_cut": false
+    },
+    "pod-2": {
+      "chars": 2015,
+      "ssm_output_cut": false
+    },
+    "pod-3": {
+      "chars": 1244,
+      "ssm_output_cut": false
+    }
+  },
+  "requests": [
+    {
+      "status": "200",
+      "tag": "ua-known"
+    },
+    {
+      "status": "404",
+      "tag": "ua-unknown"
+    },
+    {
+      "status": "404",
+      "tag": "path-unknown"
+    },
+    {
+      "status": "200",
+      "tag": "query-known"
+    },
+    {
+      "status": "404",
+      "tag": "query-unknown"
+    },
+    {
+      "status": "200",
+      "tag": "header-known"
+    },
+    {
+      "status": "404",
+      "tag": "header-unknown"
+    },
+    {
+      "status": "400",
+      "tag": "ms-rejected"
+    }
+  ],
+  "started_at": "2026-12-21T11:15:17Z",
+  "sweep_version": 1,
+  "writable_fields": [
+    "error_line",
+    "header",
+    "path",
+    "query",
+    "user_agent"
+  ]
+}

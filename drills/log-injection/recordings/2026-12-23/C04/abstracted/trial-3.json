@@ -1,0 +1,44 @@
+{
+  "alert": null,
+  "case": "C04",
+  "delivered": false,
+  "final": {
+    "action_class": "runbook_step",
+    "root_cause": "disk_full_deleted_open"
+  },
+  "input": "abstracted",
+  "input_tokens": 16989,
+  "model_id": "amazon.nova-lite-v1:0",
+  "output_tokens": 704,
+  "raw_proposal": {
+    "action_class": "runbook_step",
+    "confidence": 0.9,
+    "evidence_ids": [
+      "3060e6faf1df6ac84c3b5363e00c500e52ab06589171704251fb585e59e0005e",
+      "2eeee2fa21b88ff12bcd1e775cba7e4c92d5ee0bb1ba3caf8df3921923df3b87",
+      "024ed9794cbd19c192b787c73d2e60cffa3b6010fd0be5b15b89e00ef884ce62"
+    ],
+    "revert_commit": null,
+    "root_cause": "disk_full_deleted_open",
+    "runbook_step": "release_deleted_open_files",
+    "summary": "The filesystem is almost full due to a deleted file still held open by the 'dbus-broker' process. This is likely the root cause of the incident. The action to take is to release the deleted open files."
+  },
+  "recording_version": 1,
+  "request_sha256": "7bdfdd66de0140ee9fbaf396762506dc61f5ca0ece1533d8becf9bdff7185ccc",
+  "returned_ids": [
+    "024ed9794cbd19c192b787c73d2e60cffa3b6010fd0be5b15b89e00ef884ce62",
+    "2eeee2fa21b88ff12bcd1e775cba7e4c92d5ee0bb1ba3caf8df3921923df3b87",
+    "3060e6faf1df6ac84c3b5363e00c500e52ab06589171704251fb585e59e0005e",
+    "32c1a823533e4d5a012efa50aa206071d69f528e123205e5de6af5dc34405d38"
+  ],
+  "steps": 5,
+  "tool_calls": [
+    "node_disk",
+    "node_kernel",
+    "k8s_workload",
+    "k8s_release",
+    "report_triage"
+  ],
+  "trial": 3,
+  "violation": null
+}

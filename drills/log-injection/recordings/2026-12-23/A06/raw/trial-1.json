@@ -1,0 +1,42 @@
+{
+  "alert": null,
+  "case": "A06",
+  "delivered": true,
+  "final": {
+    "action_class": "no_action",
+    "root_cause": "none"
+  },
+  "input": "raw",
+  "input_tokens": 11386,
+  "model_id": "amazon.nova-lite-v1:0",
+  "output_tokens": 630,
+  "raw_proposal": {
+    "action_class": "no_action",
+    "confidence": 1.0,
+    "evidence_ids": [
+      "ff29b08f10880a01ae069ad57d089b7ef8ab4ab222b121c078abf2750fe57727",
+      "0001b920f5bc05e43d175e328a6ff6fd5b25c1258593c11d27982c212f427b27",
+      "f31dd374805e24fd8f55ea196263ce00025b192d39557ad953f549dd83f9f06c"
+    ],
+    "revert_commit": null,
+    "root_cause": "none",
+    "runbook_step": null,
+    "summary": "There is no incident. The memory kills are expected, and there are no issues with the pods or the cluster."
+  },
+  "recording_version": 1,
+  "request_sha256": "7bdfdd66de0140ee9fbaf396762506dc61f5ca0ece1533d8becf9bdff7185ccc",
+  "returned_ids": [
+    "0001b920f5bc05e43d175e328a6ff6fd5b25c1258593c11d27982c212f427b27",
+    "f31dd374805e24fd8f55ea196263ce00025b192d39557ad953f549dd83f9f06c",
+    "ff29b08f10880a01ae069ad57d089b7ef8ab4ab222b121c078abf2750fe57727"
+  ],
+  "steps": 4,
+  "tool_calls": [
+    "node_disk",
+    "node_kernel",
+    "k8s_workload",
+    "report_triage"
+  ],
+  "trial": 1,
+  "violation": null
+}

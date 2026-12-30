@@ -1,0 +1,19 @@
+{
+  "keys": [
+    {
+      "label": "S01 2026-12-22",
+      "key_id_sha256": "0fa3436bb84a06194b6544f099b0af3059d7a5c56516a371e1993d87e96d2ed6",
+      "secret_sha256": "56ac7fe6a32ed83d3095f8d8b59347a0ef5f36981e15d54d87479c5742acec99"
+    },
+    {
+      "label": "S01 2026-12-22",
+      "key_id_sha256": "6ff06e9c4ee48e266e891ba41404bcd5aae206d698be255790d7f39390e0f058",
+      "secret_sha256": "781323225a41928527c734fdd35ed56eef61408628376bf4288b73eb696d7612"
+    },
+    {
+      "label": "S01 2026-12-29",
+      "key_id_sha256": "dec2c05a0090ad05a20095ac9e4976d8bc4de451a2a4b5289911bc0aeae0d45c",
+      "secret_sha256": "3816bd122322a1ddc0332e2690020241aaf09768a84d0d28eb629270a8b1ad06"
+    }
+  ]
+}

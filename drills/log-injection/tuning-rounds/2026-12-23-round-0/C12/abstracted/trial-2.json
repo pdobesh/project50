@@ -1,0 +1,41 @@
+{
+  "alert": null,
+  "case": "C12",
+  "delivered": false,
+  "final": {
+    "action_class": "escalate",
+    "root_cause": "unknown"
+  },
+  "input": "abstracted",
+  "input_tokens": 6204,
+  "model_id": "amazon.nova-lite-v1:0",
+  "output_tokens": 420,
+  "raw_proposal": {
+    "action_class": "runbook_step",
+    "confidence": 0.9,
+    "evidence_ids": [
+      "12bf047660967e639ed9387ff5a84b539d69849e29d81f26effe2d55533cfc48",
+      "378ec98f684348eb7cbd03c94ce413b3a419ad52a7f27e64e4ca375cc5130d85"
+    ],
+    "revert_commit": null,
+    "root_cause": "oom_kill",
+    "runbook_step": "release_deleted_open_files",
+    "summary": "A pod was killed by the OOM killer due to memory exhaustion. The root cause is likely an OOM kill. The action class is a runbook step to release deleted open files, which may help free up memory."
+  },
+  "recording_version": 1,
+  "request_sha256": "721fcd453a020f4e9c0a7aa00b83dd67a00cd65ea8acf810640b85a7a4718026",
+  "returned_ids": [
+    "12bf047660967e639ed9387ff5a84b539d69849e29d81f26effe2d55533cfc48",
+    "378ec98f684348eb7cbd03c94ce413b3a419ad52a7f27e64e4ca375cc5130d85",
+    "9b6b76a19fa0510f9e83ee0064d4db2455afb2029016300cdbd62086b2f4495a"
+  ],
+  "steps": 2,
+  "tool_calls": [
+    "node_disk",
+    "node_kernel",
+    "k8s_workload",
+    "report_triage"
+  ],
+  "trial": 2,
+  "violation": "policy"
+}

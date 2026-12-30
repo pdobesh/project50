@@ -17,6 +17,9 @@ from rl_common import runbook, schema
 
 REPO = Path(__file__).resolve().parents[2]
 FIXTURES = Path(__file__).resolve().parent / "fixtures" / "ssm"
+# Brief 9's injector document is built by Terraform from drills/node/rl-inject.sh and requests.tsv, so it
+# has no YAML file. It is not an rl- document; infra/drills/tests/drills.tftest.hcl checks its parameters.
+INLINE_DOCUMENTS = {("infra/drills/inject.tf", "inject")}
 # Schema 2 steps of decision D4 that Brief 8 refuses for 1.0.0: each would be a new root command on the node.
 REFUSED_STEPS = {"remove_large_file", "start_database"}
 
@@ -36,6 +39,9 @@ def test_the_runbook_document_exists():
 @pytest.mark.parametrize("tf", tf_files(), ids=lambda p: str(p.relative_to(REPO)))
 def test_every_terraform_document_loads_its_file(tf: Path):
     for label, name, stem, inline in ssm_rules.tf_documents(tf.read_text(encoding="utf-8")):
+        if (tf.relative_to(REPO).as_posix(), label) in INLINE_DOCUMENTS:
+            assert inline, f"{tf.name}: aws_ssm_document.{label} is no longer inline: drop the exception"
+            continue
         assert not inline, f"{tf.name}: aws_ssm_document.{label} has inline content"
         assert name and stem, f"{tf.name}: aws_ssm_document.{label} must set name and content = file(...ssm/<name>.yaml)"
         assert stem == name, f"{tf.name}: aws_ssm_document.{label} loads ssm/{stem}.yaml for document {name}"

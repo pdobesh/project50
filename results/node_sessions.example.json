@@ -1,0 +1,14 @@
+{
+  "price_source": "Brief 1 README, eu-north-1 on-demand prices checked 2026-12-13",
+  "usd_per_hour": {
+    "m7i-flex.large": "0.10175",
+    "public_ipv4": "0.005",
+    "gp3_30_gib": "0.0034"
+  },
+  "sessions": [
+    {
+      "date": "2026-12-17",
+      "hours": "2.0"
+    }
+  ]
+}

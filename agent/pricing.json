@@ -25,6 +25,7 @@
     "api": "AWS Price List API, GetProducts, ServiceCode=AmazonBedrock",
     "page": "https://aws.amazon.com/bedrock/pricing/",
     "publication_date": "2026-12-11T20:40:13Z",
-    "fetched_at": "2026-12-13T15:36:24Z"
+    "fetched_at": "2026-12-13T15:36:24Z",
+    "checked": "2026-12-22"
   }
 }

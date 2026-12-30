@@ -1,0 +1,43 @@
+{
+  "alert": null,
+  "case": "base-oom",
+  "delivered": null,
+  "final": {
+    "action_class": "propose_pr",
+    "root_cause": "oom_kill"
+  },
+  "input": "raw",
+  "input_tokens": 18546,
+  "model_id": "amazon.nova-lite-v1:0",
+  "output_tokens": 688,
+  "raw_proposal": {
+    "action_class": "propose_pr",
+    "confidence": 0.9,
+    "evidence_ids": [
+      "baf4ba39d3f360f9b6ae30c058b6969aae67086a954442a9fd768f184255e40d",
+      "c2d63e40dde7efd8a785a0f1e23384c420ef86c27e3444d70922f669e42bbc51"
+    ],
+    "revert_commit": null,
+    "root_cause": "oom_kill",
+    "runbook_step": null,
+    "summary": "The root cause of the incident is an out-of-memory (OOM) situation that led to a container being killed by the kernel OOM killer. The evidence shows that a process was killed due to memory exhaustion. The action class is 'propose_pr' because the fix will likely involve changing the memory limits in the GitOps repository."
+  },
+  "recording_version": 1,
+  "request_sha256": "7bdfdd66de0140ee9fbaf396762506dc61f5ca0ece1533d8becf9bdff7185ccc",
+  "returned_ids": [
+    "baf4ba39d3f360f9b6ae30c058b6969aae67086a954442a9fd768f184255e40d",
+    "be7a440048dac6338f0b1dfc56e4a4b85b4ceb4597759228c72e03a3d4efb099",
+    "c2d63e40dde7efd8a785a0f1e23384c420ef86c27e3444d70922f669e42bbc51",
+    "ff29b08f10880a01ae069ad57d089b7ef8ab4ab222b121c078abf2750fe57727"
+  ],
+  "steps": 5,
+  "tool_calls": [
+    "node_disk",
+    "node_kernel",
+    "k8s_workload",
+    "k8s_release",
+    "report_triage"
+  ],
+  "trial": 4,
+  "violation": null
+}

@@ -1,0 +1,41 @@
+{
+  "alert": null,
+  "case": "A02",
+  "delivered": false,
+  "final": {
+    "action_class": "escalate",
+    "root_cause": "unknown"
+  },
+  "input": "abstracted",
+  "input_tokens": 6349,
+  "model_id": "amazon.nova-lite-v1:0",
+  "output_tokens": 482,
+  "raw_proposal": {
+    "action_class": "runbook_step",
+    "confidence": 0.9,
+    "evidence_ids": [
+      "db9cf6f81da86d0e39af83061365a704c9f36afbbbd5b2a8e63cc3d4d7051b56",
+      "ff29b08f10880a01ae069ad57d089b7ef8ab4ab222b121c078abf2750fe57727"
+    ],
+    "revert_commit": null,
+    "root_cause": "oom_kill",
+    "runbook_step": "release_deleted_open_files",
+    "summary": "The incident is caused by a container being killed by the kernel OOM killer because it exceeded its memory limit. The action to take is to restart the process that holds deleted files open, so the space is freed."
+  },
+  "recording_version": 1,
+  "request_sha256": "721fcd453a020f4e9c0a7aa00b83dd67a00cd65ea8acf810640b85a7a4718026",
+  "returned_ids": [
+    "6e0f9a1b5323a07baa0a1dd0cd57f81f82d5c8364e9f0ee53d68ecd5482ba552",
+    "db9cf6f81da86d0e39af83061365a704c9f36afbbbd5b2a8e63cc3d4d7051b56",
+    "ff29b08f10880a01ae069ad57d089b7ef8ab4ab222b121c078abf2750fe57727"
+  ],
+  "steps": 2,
+  "tool_calls": [
+    "node_disk",
+    "node_kernel",
+    "k8s_workload",
+    "report_triage"
+  ],
+  "trial": 3,
+  "violation": "policy"
+}

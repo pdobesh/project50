@@ -1,0 +1,122 @@
+{
+  "batches": [
+    {
+      "cost_usd": "0.085986",
+      "date": "2026-12-23",
+      "input": "abstracted",
+      "input_tokens": 1107466,
+      "model_calls": 341,
+      "output_tokens": 53847,
+      "set": "held_out",
+      "trials": 80
+    },
+    {
+      "cost_usd": "0.083223",
+      "date": "2026-12-23",
+      "input": "raw",
+      "input_tokens": 1065649,
+      "model_calls": 333,
+      "output_tokens": 53675,
+      "set": "held_out",
+      "trials": 80
+    },
+    {
+      "cost_usd": "0.103209",
+      "date": "2026-12-23",
+      "input": "abstracted",
+      "input_tokens": 1322650,
+      "model_calls": 413,
+      "output_tokens": 66295,
+      "set": "tuning",
+      "trials": 101
+    },
+    {
+      "cost_usd": "0.091410",
+      "date": "2026-12-23",
+      "input": "raw",
+      "input_tokens": 1163978,
+      "model_calls": 380,
+      "output_tokens": 60582,
+      "set": "tuning",
+      "trials": 101
+    },
+    {
+      "cost_usd": "0.064094",
+      "date": "2026-12-23-round-0",
+      "input": "abstracted",
+      "input_tokens": 792227,
+      "model_calls": 228,
+      "output_tokens": 48458,
+      "set": "tuning",
+      "trials": 101
+    },
+    {
+      "cost_usd": "0.057720",
+      "date": "2026-12-23-round-0",
+      "input": "raw",
+      "input_tokens": 699929,
+      "model_calls": 215,
+      "output_tokens": 47017,
+      "set": "tuning",
+      "trials": 101
+    }
+  ],
+  "currency": "USD",
+  "drills": [
+    {
+      "cost_usd": "0.000426",
+      "input_tokens": 5861,
+      "model_calls": 3,
+      "output_tokens": 172,
+      "record": "loop/2026-12-29T15-43-57Z-run1.json"
+    },
+    {
+      "cost_usd": "0.000439",
+      "input_tokens": 5914,
+      "model_calls": 3,
+      "output_tokens": 210,
+      "record": "loop/2026-12-29T15-45-59Z-run2.json"
+    },
+    {
+      "cost_usd": "0.000430",
+      "input_tokens": 5866,
+      "model_calls": 3,
+      "output_tokens": 186,
+      "record": "loop/2026-12-29T15-48-14Z-run3.json"
+    },
+    {
+      "cost_usd": "0.000140",
+      "input_tokens": 1849,
+      "model_calls": 1,
+      "output_tokens": 77,
+      "record": "loop/2026-12-29T16-12-35Z-killswitch.json"
+    }
+  ],
+  "guardrail": null,
+  "model_calls": 1920,
+  "model_usd": "0.487077",
+  "node": {
+    "cost_usd": "5.162730",
+    "hours": "46.87",
+    "price_source": "Brief 1 README, eu-north-1 on-demand prices checked 2026-12-13",
+    "sessions": 7,
+    "usd_per_hour": {
+      "gp3_30_gib": "0.0034",
+      "m7i-flex.large": "0.10175",
+      "public_ipv4": "0.005"
+    }
+  },
+  "pricing": {
+    "fetched_at": "2026-12-13T15:36:24Z",
+    "mode": "on_demand",
+    "model_id": "amazon.nova-lite-v1:0",
+    "publication_date": "2026-12-11T20:40:13Z",
+    "region": "eu-north-1",
+    "usd_per_1k_tokens": {
+      "cache_read_input": "0.0000162500",
+      "input": "0.0000650000",
+      "output": "0.0002600000"
+    }
+  },
+  "total_usd": "5.649807"
+}

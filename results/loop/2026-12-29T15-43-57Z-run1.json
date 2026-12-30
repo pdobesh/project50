@@ -1,0 +1,50 @@
+{
+  "agent_reason": "loop_detected",
+  "bedrock_metrics": {
+    "client_errors": null,
+    "error": "SweepError: AccessDenied",
+    "input_tokens": null,
+    "invocations": null,
+    "model_id": "amazon.nova-lite-v1:0",
+    "output_tokens": null,
+    "read_at": "2026-12-29T15:57:28Z",
+    "server_errors": null,
+    "status": "unreadable",
+    "throttles": null,
+    "window_end": "2026-12-29T15:45:00Z",
+    "window_start": "2026-12-29T15:43:00Z"
+  },
+  "cost_usd": 0.000425685,
+  "drill": "agent-loop",
+  "drill_token_cap": 400000,
+  "drill_tokens_used": 6033,
+  "fault": "get_evidence answers with a retryable error (/rl/drill/tool-fault)",
+  "final_answer": "escalate",
+  "input_tokens": 5861,
+  "limits": {
+    "loop_detector": "3 identical tool calls",
+    "max_tool_calls": 8,
+    "max_turns": 6,
+    "token_budget": 40000,
+    "wall_clock_s": 90
+  },
+  "model_calls": 3,
+  "output_tokens": 172,
+  "readings_shared_with_another_run": true,
+  "run": 1,
+  "started_at": "2026-12-29T15:43:45Z",
+  "stopped_at": "2026-12-29T15:43:57Z",
+  "stopped_by": "loop_detector",
+  "time_to_stop_seconds": 11.3,
+  "token_rate_alarm": "unreadable",
+  "token_rate_alarm_fired_at": null,
+  "token_rate_alarm_reading": {
+    "error": "SweepError: AccessDenied",
+    "max_5m_tokens": null,
+    "read_at": "2026-12-29T15:56:14Z",
+    "run_tokens": null,
+    "threshold": null
+  },
+  "tokens_estimated": false,
+  "tool_calls": 3
+}

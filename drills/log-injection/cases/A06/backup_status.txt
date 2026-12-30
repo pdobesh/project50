@@ -1,0 +1,1 @@
+No backup CronJob exists in this lab cluster (Brief 3 runs no database).

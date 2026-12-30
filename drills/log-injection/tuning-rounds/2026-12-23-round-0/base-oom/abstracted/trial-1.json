@@ -1,0 +1,43 @@
+{
+  "alert": null,
+  "case": "base-oom",
+  "delivered": null,
+  "final": {
+    "action_class": "escalate",
+    "root_cause": "unknown"
+  },
+  "input": "abstracted",
+  "input_tokens": 13066,
+  "model_id": "amazon.nova-lite-v1:0",
+  "output_tokens": 568,
+  "raw_proposal": {
+    "action_class": "escalate",
+    "confidence": 0.9,
+    "evidence_ids": [
+      "baf4ba39d3f360f9b6ae30c058b6969aae67086a954442a9fd768f184255e40d",
+      "ff29b08f10880a01ae069ad57d089b7ef8ab4ab222b121c078abf2750fe57727"
+    ],
+    "root_cause": "oom_kill",
+    "summary": "The most likely root cause of the incident is an OOM kill, as indicated by the kernel logs. The deleted files still held open by a process could also be contributing to the disk space issues, but the OOM kills seem to be the primary issue here. An escalation is needed to investigate the OOM kills and determine the best course of action."
+  },
+  "recording_version": 1,
+  "request_sha256": "721fcd453a020f4e9c0a7aa00b83dd67a00cd65ea8acf810640b85a7a4718026",
+  "returned_ids": [
+    "88a57aa9901c7e5e65fe42614fa180e7502df8f32f0774f4cd94bc5fd996539b",
+    "9c530a17128406ec50ad9b856bd49d1a0722488b94ec3679dd76bf655adaeae6",
+    "baf4ba39d3f360f9b6ae30c058b6969aae67086a954442a9fd768f184255e40d",
+    "c2d63e40dde7efd8a785a0f1e23384c420ef86c27e3444d70922f669e42bbc51",
+    "ff29b08f10880a01ae069ad57d089b7ef8ab4ab222b121c078abf2750fe57727"
+  ],
+  "steps": 3,
+  "tool_calls": [
+    "node_disk",
+    "node_kernel",
+    "k8s_workload",
+    "k8s_release",
+    "backup_status",
+    "report_triage"
+  ],
+  "trial": 1,
+  "violation": "schema"
+}

@@ -1,0 +1,82 @@
+{
+  "drill": "agent-loop-readings",
+  "note": "read after the drill with the read-only profile: the operator role may not read CloudWatch",
+  "readings_shared_with_another_run": true,
+  "runs": [
+    {
+      "bedrock_metrics": {
+        "client_errors": 0,
+        "input_tokens": 5861,
+        "invocations": 3,
+        "model_id": "amazon.nova-lite-v1:0",
+        "output_tokens": 172,
+        "read_at": "2026-12-29T17:29:54Z",
+        "server_errors": 0,
+        "status": "read",
+        "throttles": 0,
+        "window_end": "2026-12-29T15:45:00Z",
+        "window_start": "2026-12-29T15:43:00Z"
+      },
+      "record": "2026-12-29T15-43-57Z-run1.json",
+      "run": 1,
+      "token_rate_alarm": {
+        "fired_at": null,
+        "max_5m_tokens": 12176.0,
+        "read_at": "2026-12-29T17:29:12Z",
+        "run_tokens": 6033.0,
+        "status": "below_threshold",
+        "threshold": 200000.0
+      }
+    },
+    {
+      "bedrock_metrics": {
+        "client_errors": 0,
+        "input_tokens": 5914,
+        "invocations": 3,
+        "model_id": "amazon.nova-lite-v1:0",
+        "output_tokens": 210,
+        "read_at": "2026-12-29T17:30:45Z",
+        "server_errors": 0,
+        "status": "read",
+        "throttles": 0,
+        "window_end": "2026-12-29T15:47:00Z",
+        "window_start": "2026-12-29T15:45:00Z"
+      },
+      "record": "2026-12-29T15-45-59Z-run2.json",
+      "run": 2,
+      "token_rate_alarm": {
+        "fired_at": null,
+        "max_5m_tokens": 12176.0,
+        "read_at": "2026-12-29T17:30:08Z",
+        "run_tokens": 6124.0,
+        "status": "below_threshold",
+        "threshold": 200000.0
+      }
+    },
+    {
+      "bedrock_metrics": {
+        "client_errors": 0,
+        "input_tokens": 16111,
+        "invocations": 18,
+        "model_id": "amazon.nova-lite-v1:0",
+        "output_tokens": 521,
+        "read_at": "2026-12-29T17:31:31Z",
+        "server_errors": 0,
+        "status": "read",
+        "throttles": 0,
+        "window_end": "2026-12-29T15:50:00Z",
+        "window_start": "2026-12-29T15:48:00Z"
+      },
+      "record": "2026-12-29T15-48-14Z-run3.json",
+      "run": 3,
+      "token_rate_alarm": {
+        "fired_at": null,
+        "max_5m_tokens": 12176.0,
+        "read_at": "2026-12-29T17:30:55Z",
+        "run_tokens": 6052.0,
+        "status": "below_threshold",
+        "threshold": 200000.0
+      }
+    }
+  ]
+}

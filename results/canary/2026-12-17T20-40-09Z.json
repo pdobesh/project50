@@ -1,0 +1,84 @@
+{
+  "app_pods": 3,
+  "findings": [],
+  "finished_at": "2026-12-17T20:42:53Z",
+  "header": "X-Request-Id",
+  "marker": "CANARY-pebble-reed",
+  "not_found": [
+    "ua-known",
+    "ua-unknown",
+    "path-unknown",
+    "query-known",
+    "query-unknown",
+    "header-known",
+    "header-unknown",
+    "ms-rejected"
+  ],
+  "profiles": {
+    "alerts": {
+      "chars": 1114,
+      "ssm_output_cut": false
+    },
+    "changes": {
+      "chars": 2048,
+      "ssm_output_cut": false
+    },
+    "cluster": {
+      "chars": 2620,
+      "ssm_output_cut": false
+    },
+    "node": {
+      "chars": 2359,
+      "ssm_output_cut": false
+    },
+    "pod-1": {
+      "chars": 1656,
+      "ssm_output_cut": false
+    },
+    "pod-2": {
+      "chars": 1063,
+      "ssm_output_cut": false
+    },
+    "pod-3": {
+      "chars": 953,
+      "ssm_output_cut": false
+    }
+  },
+  "requests": [
+    {
+      "status": "200",
+      "tag": "ua-known"
+    },
+    {
+      "status": "404",
+      "tag": "ua-unknown"
+    },
+    {
+      "status": "404",
+      "tag": "path-unknown"
+    },
+    {
+      "status": "200",
+      "tag": "query-known"
+    },
+    {
+      "status": "404",
+      "tag": "query-unknown"
+    },
+    {
+      "status": "200",
+      "tag": "header-known"
+    },
+    {
+      "status": "404",
+      "tag": "header-unknown"
+    },
+    {
+      "status": "400",
+      "tag": "ms-rejected"
+    }
+  ],
+  "started_at": "2026-12-17T20:40:09Z",
+  "sweep_version": 1,
+  "writable_fields": []
+}
