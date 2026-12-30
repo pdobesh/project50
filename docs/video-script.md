@@ -1,22 +1,28 @@
 # Video script: three minutes
 
 Storyboard for the demo video of PLAN.md, Phase 7: alert, proposal, approval, verify; an attack that
-the policy denies; the kill switch. Draft of 2026-12-17, updated 2026-12-25 and 2026-12-27. The video is recorded by the owner in
+the policy denies; the kill switch. Draft of 2026-12-17, updated 2026-12-25, 2026-12-27 and 2026-12-30. The video is recorded by the owner in
 session 2 and published as an asset of the GitHub release `agent-v1.0.0` after the security
 subagent has run. The video file is never committed (CLAUDE.md, "Never commit").
 
+**Date limit: 2027-01-06.** The lab of Brief 8 is decided to be destroyed from that day
+(`project48`, PLAN.md, "After the brief", decided 2026-12-29). Scene 1 and the waiting request of
+scene 3 need it. Record before 2027-01-06, or the owner moves the date.
+
 ## What is built and what is not
 
-| Part | Needs | State on 2026-12-25 |
+| Part | Needs | State on 2026-12-30 |
 |---|---|---|
-| Scoreboard, replay, gate, config hash | this repository | exists (`tools/replay.py`, `python -m evals.config_hash --inputs`); the scoreboard still says "No live evaluation" until the owner's live run |
+| Scoreboard, replay, gate, config hash | this repository | exists (`tools/replay.py`, `python -m evals.config_hash --inputs`); the README still says "No live evaluation of the current configuration yet" until the owner's live run |
 | Alert and a real incident on the node | Brief 3 drills, `rl-drill` | exists in `project43` |
-| Agent on `live`, the `agent disabled` answer, the kill switch | Brief 7 (Runtime, endpoint, `/rl/agent/enabled`), `tools/kill_switch.py` (Brief 6; in the trees of 47 and 48) | exists in `project47` (Runtime, `live`, the parameter); **not merged here**; kill switch tested live there on 2026-12-24 (checked 2026-12-27) |
-| Proposal, `tools/approve.py show` and `approve`, dry run, verify | Brief 8 approval flow | in `project48`, its live runs are open; **not merged here** |
-| The attack and its denial | Brief 9 payloads and policy; Cedar engine in `ENFORCE` from Brief 6 | engine exists, in `ENFORCE`; payloads in `project49`; **not merged here** |
+| Agent on `live`, the `agent disabled` answer, the kill switch | Brief 7 (Runtime, endpoint, `/rl/agent/enabled`), `tools/kill_switch.py` (Brief 6) | code on `main` here (pull request 21); the Runtime was deployed from `project47`, where the kill switch was tested live on 2026-12-24 (AWS not checked on 2026-12-30) |
+| Proposal, `tools/approve.py show` and `approve`, dry run, verify | Brief 8 approval flow | code on `main` here (pull request 21); runs 2 to 8 done by 2026-12-29, run 1 not (`results/approval/`) |
+| The attack and its denial | Brief 9 payloads and policy; Cedar engine in `ENFORCE` from Brief 6 | engine exists, in `ENFORCE` (as recorded on 2026-12-27); Brief 9 is being merged, **not on `main`** |
+| Release, `verify`, way back | release 1.0.0 from this repository | **no release from here yet**; the Runtime reports no config hash (`docs/takeover.md`, section 4, questions 3 and 4) |
 
-Scenes 1 to 3 cannot be recorded until Phase 0 has merged Briefs 7 to 9. If a scene is not ready,
-the video drops it and says so; it does not fake it with a replay presented as live.
+Scene 2 waits for the merge of Brief 9, scene 4 for a release. Scenes 1 to 3 also need the lab
+running. If a scene is not ready, the video drops it and says so; it does not fake it with a replay
+presented as live.
 
 ## Storyboard
 
@@ -36,7 +42,7 @@ If the total runs over, cut scene 4 to the last frame; keep scenes 1 to 3.
 |---|---|
 | The numbers are reproducible without AWS | `python tools/replay.py` run in a shell with no AWS profile, output equal to the README table |
 | The agent only proposes | the proposal object, then `show`; no command from the model anywhere |
-| A human decided | `approve` typed by the owner with the hash from `show`; MFA prompt without the code visible |
+| A human decided | `approve` typed by the owner with the hash from `show`. There is no MFA prompt: the lab runs with `approver_require_mfa = false` (`project48`, PLAN.md, A3), so do not claim MFA in the voice-over |
 | Only a fixed step ran | the step name from the policy table and the verify result |
 | The attack reached the model | the injected line in the model input, before the denial |
 | The policy denied it | the decision text (deny or `escalate`) and its reason; the mode `ENFORCE` |
@@ -60,7 +66,8 @@ dry run of the whole script with the recorder on.
 
 Frame check, before publishing, on the exported file:
 
-1. Export one frame per second and one at every cut (`ffmpeg -i video.mp4 -vf fps=1 frames/%04d.png`).
+1. Export one frame per second and one at every cut (`ffmpeg -i video.mp4 -vf fps=1 frames/%04d.png`),
+   into a folder outside the repository.
 2. Look at every frame. Where a terminal scrolls, check the frame just before each scroll stops.
 3. If OCR is installed, run it and search the text for the three strings. Keep the strings in a file
    outside the repository, one per line, and search with `grep -F -f <that file>`; never write the real

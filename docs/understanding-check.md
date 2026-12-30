@@ -1,7 +1,62 @@
-# Understanding check: Brief 6, tool gateway with policy
+# Understanding check
 
-Answers written on 2026-12-18, from the golden role files, the gateway and policy settings and the live records
-(`docs/observations.md`, `results/gateway/`). Where the lab did not show something, the answer says so.
+Two sets of answers: the drafts of Brief 10 (PLAN.md, section 10), and the answers of Brief 6, which came
+with the tree and were written on 2026-12-18. Both checked against the files on 2026-12-30. Where the lab
+did not show something, the answer says so.
+
+# Brief 10: release gate and scoreboard
+
+## 1. Trial pass rate and tasks passed 3 of 3
+
+The trial pass rate counts runs: k of 3n. "Passed 3 of 3" counts tasks where all three runs passed: k of
+n. If runs failed independently, a 75% trial rate would give only about 42% of tasks passing all three.
+The gate uses the second number because the person on call needs the same right answer every time; a
+task that passes two times of three is wrong on every third page.
+
+## 2. Is the agent better than a lookup from alert to runbook?
+
+**Not answered: waits for the first live evaluation.** To compare: A, B and D on the four confusers (two
+`dev`, two `held-out`) and on the false pages. A lookup by alert alone must fail a confuser, because the
+alert is the same for two causes. The baseline A is more than a lookup, it reads the evidence, and its
+rules were written on the early cases, so a tie there says little (PLAN.md, section 6).
+
+## 3. Where did the hybrid win, and what does one correct triage cost?
+
+**Not answered: waits for the first live evaluation.** To fill in: the tasks where the rules answered
+`unknown` (only there D calls the agent), and the token cost per passing run of A, B and D from the
+scoreboard.
+
+## 4. A tool description changes
+
+`gateway/tools.schema.json` is in the `tool_manifest` input of the config hash, so the hash changes. There
+are no recordings for the new hash. Once a reference exists, `evals` then fails; **today there is none, so
+it only warns and passes**. The owner runs a live evaluation and its A/A rerun, commits the recordings,
+and the gate compares the new counts with the reference. A hash of the prompt alone, such as
+`RL_PROMPT_HASH` that the Runtime reports, would not change, so a gate keyed on it would replay answers
+the model gave for the old description and report old numbers for a new system. The request hash of each
+recording would catch it at replay too.
+
+## 5. Promote and go back
+
+Promote: the change passes `evals`; `tools/release_agent.py check` and `package`; an apply creates
+Runtime version N; a pull request moves `live_version` to N; a second apply moves the endpoint `live`. Go
+back: set `live_version` to N-1 and apply, or update the endpoint by hand in an emergency and fix the
+tfvars. Versions are immutable. Cedar policies and gateway targets are not in a version, so they are
+reverted through Git.
+
+This has not been done with this repository yet: the publish workflow, `agent/release.json` and
+`agent.auto.tfvars` are still `project47`'s. There the endpoint was rolled back once, on 2026-12-26, in
+12 s from the start of the apply and 701 s from the merge (`results/rollback/`).
+
+## To add once Brief 9 is merged
+
+The answer on what the Cedar policies and injection defences add to the gate, and the held-out injection
+results.
+
+# Brief 6: tool gateway with policy
+
+Answers written on 2026-12-18, from the golden role files, the gateway and policy settings and the live
+records (`docs/observations.md`, `results/gateway/`). Notes dated 2026-12-30 say what has changed since.
 
 ## 1. What decides, IAM or Cedar, and why two gateways?
 
@@ -32,8 +87,9 @@ the cases gateway) is denied by Cedar with "No policy applies to the request (de
 On the live path step 5 is `rl-tool-live`: it reads the kill switch (`ssm:GetParameter` on
 `/rl/agent/enabled`), sends the document `rl-evidence` with `ssm:SendCommand` to the instances tagged
 `RlLiveTarget = true`, polls with `ssm:GetCommandInvocation`, and stores the text as `live/<sha256>.txt`
-(`s3:PutObject`) before returning it. The caller there is `rl-agent`, assumed by the Runtime of Brief 7. **The
-live path was not run end to end:** there is no lab node, and `rl-agent` has no runtime yet.
+(`s3:PutObject`) before returning it. The caller there is `rl-agent`, assumed by the Runtime of Brief 7. On
+2026-12-18 the live path had not been run end to end. *2026-12-30: it has been since, in the drills of Brief 7
+with a lab node (`results/agent/`, from 2026-12-26).*
 
 ## 3. Why can the evaluation identity never reach the node?
 
@@ -41,11 +97,14 @@ Two independent reasons, neither of them Cedar:
 
 - `rl-triage` has `InvokeGateway` on `rl-tools-cases-*` only. The live gateway refuses it with HTTP 403 (matrix
   rows 13 and 14, live).
-- `ssm:SendCommand` is in exactly one role, `rl-tool-live` (the golden files and the identity proof: `rl-triage`
-  and `rl-agent` hold no SSM action), and only the live gateway may invoke that function. On the cases path no
-  role has any SSM permission, whatever the policies say.
+- On the evidence path `ssm:SendCommand` is in one role, `rl-tool-live` (the golden files and the identity
+  proof: `rl-triage` and `rl-agent` hold no SSM action), and only the live gateway may invoke that function.
+  No role on the cases path may send a command, whatever the policies say. *2026-12-30: since Brief 8 a second
+  role may send commands, `rl-approval-flow`, only the document `rl-runbook`; neither `rl-triage` nor `rl-agent`
+  can assume it (only Step Functions can).*
 
 Cedar is a third line on the live gateway: a policy permits only `rl-agent` with `source == "live"`.
+*2026-12-30: the engine also holds a permit per gateway for `submit_proposal` (Brief 8).*
 
 ## 4. Why SigV4 and not OAuth?
 
