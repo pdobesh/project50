@@ -1,0 +1,60 @@
+# ADR 0009: AWS access from CI for one job, `publish` of `release.yml`
+
+Date: 2026-12-30. Status: accepted by the owner on 2026-12-30 (in the chat of the session that prepares
+release 1.0.0).
+
+This is the accepted ADR that ADR 0001 (amendment of 2026-12-23) asks for before a workflow here gets
+AWS access. It takes over one job of ADR 0007 (`project47`), not the whole of it.
+
+## Context
+
+Release 1.0.0 needs the agent zip in the artifacts bucket. The zip is built on an arm64 runner
+(`package.yml`); Brief 7 uploads it from `release.yml` with OIDC. The CI trust in `bootstrap/` moves
+from `project47` to this repository with the takeover (`docs/takeover.md`, section 7, step 1 (a)).
+
+## Decision
+
+1. Exactly one job may have AWS access: `publish` of `.github/workflows/release.yml`. It assumes
+   `rl-ci-agent-deploy` through GitHub OIDC (`tools/oidc_env.sh`), on `main` only and in the environment
+   `prod`, after the owner's approval (see the conditions below). It uploads the zip, or reuses the S3
+   version that holds it.
+2. No other job has it: not `gate`, `package` or `release-json` of `release.yml`, not `evals`, and not a
+   `plan` or `apply` job of `terraform.yml`, which this repository does not have. `terraform apply` stays
+   the owner's, locally.
+3. `release.yml` is started by hand only. Its job `gate` runs `tools/release_agent.py check` (no AWS
+   access) before anything is packaged, so a config hash without a passing live evaluation is never
+   published.
+4. GitHub stores no AWS credential. The one repository secret is `ACCOUNT_ID`, an identifier.
+5. `tools/check_workflows.py` lists this job and this secret and nothing else; another job needs its own
+   ADR and a change there. It also requires that `publish` runs only behind the release check of point 3.
+
+## Conditions the owner has to meet
+
+Neither holds on 2026-12-30, and nothing in this repository's workflows or checker can make them hold.
+
+1. **The environment `prod` exists, with the owner as required reviewer and `main` as its only deployment
+   branch, before `release.yml` is first started.** Without it there is no approval: GitHub creates an
+   environment that a job names and that does not exist, with no protection rules.
+2. **The trust of `rl-ci-agent-deploy` names `release.yml` only.** As written in `bootstrap/roles.tf`, the
+   role can be assumed in the environment `prod` on `main` from `release.yml` and from `terraform.yml`.
+   Until the owner takes `terraform.yml` out, a job with AWS access added to that file needs only a change
+   there and in the checker.
+
+## Consequences
+
+- With both conditions met, `rl-ci-agent-deploy` can be assumed only by `release.yml` on `main` and only
+  after the owner's approval, for a session of at most one hour. Until then neither limit can be relied on.
+- The role is wider than the job needs: it is Brief 7's deploy role, which may also change the Runtime,
+  its endpoints and the `infra-agent` state. A role for the upload alone would be a change in `bootstrap/`
+  and is not decided here. The controls against it are the reviewed files on `main`, the approval in
+  `prod`, and the checker's limits on a job with AWS access (no installs, no downloads but the zip of the
+  same run, `actions/*` only).
+- The job depends on the OIDC provider of `projekt41`, as in ADR 0007.
+- ADR 0001 holds for everything else: tests, replay, the gate and the packaging run without any AWS
+  identity.
+
+## Alternative not taken
+
+The owner downloads the zip that `agent.yml` built and uploads it from the laptop. No AWS access in CI at
+all, but `publish_zip.py` and `release_pr.py` would need a second path, and the record of who published
+which zip would be weaker.

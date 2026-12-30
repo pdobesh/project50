@@ -1,8 +1,8 @@
 """Tests of tools/check_workflows.py: the workflows of this repository pass, crafted bad ones fail.
 
 The rules for jobs with AWS access are tested with project47's tables (BRIEF7_TABLES), which list the
-OIDC jobs of Brief 7. This repository's own tables are empty (CI has no AWS access, ADR 0001);
-test_check_workflows_here.py checks them.
+OIDC jobs of Brief 7. This repository's own tables list one of them, `publish` of `release.yml`
+(ADR 0009); test_check_workflows_here.py checks them.
 """
 
 import re
@@ -158,7 +158,17 @@ on:
 permissions:
   contents: read
 jobs:
+  gate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@<CO> # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: python tools/release_agent.py check --base origin/main
   package:
+    needs: gate
     uses: ./.github/workflows/package.yml
   publish:
     needs: package
@@ -514,6 +524,38 @@ RELEASE_RULES = [
     ("      - run: echo publish", "      - run: echo ${{ secrets.GITHUB_TOKEN }}", "a secret inside a script"),
     ("      - run: echo publish", "      - run: set -x", "shell tracing"),
 ]
+
+
+CHECK_STEP = "      - run: python tools/release_agent.py check --base origin/main\n"
+CHECK = "tools/release_agent.py check`"
+RELEASE_RULES += [
+    ("    needs: gate\n", "", CHECK),
+    (CHECK_STEP, "      - run: echo gate\n", CHECK),
+    (CHECK_STEP, "      - run: echo python tools/release_agent.py check\n", CHECK),
+    (CHECK_STEP, "      - run: python tools/release_agent.py check || true\n", CHECK),
+    (CHECK_STEP, "      - run: python tools/release_agent.py check --help\n", CHECK),
+    (CHECK_STEP, "      - run: |\n          set +e\n          python tools/release_agent.py check\n          true\n", CHECK),
+    (CHECK_STEP, CHECK_STEP + "        continue-on-error: true\n", CHECK),
+    (CHECK_STEP, CHECK_STEP + "        if: github.event_name == 'push'\n", CHECK),
+    (CHECK_STEP, CHECK_STEP + "        shell: bash -c true {0}\n", CHECK),
+    ("  gate:\n", "  gate:\n    continue-on-error: true\n", CHECK),
+    ("  gate:\n", "  gate:\n    if: github.event_name == 'push'\n", CHECK),
+    ("  gate:\n", "  gate:\n    defaults:\n      run:\n        working-directory: other\n", CHECK),
+    ("jobs:\n", "defaults:\n  run:\n    shell: bash {0}\njobs:\n", CHECK),
+    ("    needs: gate\n", "    needs: gate\n    if: always()\n", CHECK),
+    ("    needs: gate\n", "    needs: gate\n    if: ${{ !cancelled() }}\n", CHECK),
+    ("    if: github.ref == 'refs/heads/main'\n", "    if: failure() && github.ref == 'refs/heads/main'\n", CHECK),
+    ("  gate:\n", "  gate:\n    permissions:\n      id-token: write\n", "may not assume an OIDC role"),
+]
+
+
+@pytest.mark.parametrize("old, new", [
+    ("    needs: package\n", "    needs: [gate, package]\n"),
+    (" check --base origin/main\n", " check\n"),
+    (CHECK_STEP, "      - name: release check\n        id: check\n        run: python tools/release_agent.py check\n"),
+], ids=["direct need", "no base", "named step"])
+def test_a_release_behind_the_check_passes(old, new):
+    assert check(mutated(GOOD_RELEASE, old, new)) == []
 
 
 @pytest.mark.parametrize("old, new, expected", RELEASE_RULES, ids=lambda v: str(v)[:38].replace("\n", " "))

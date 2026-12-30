@@ -12,14 +12,17 @@ Exit code 1 if any rule is broken. The rules that matter most:
 - the workflow's default `permissions` are exactly `contents: read`; a job writes only the scopes
   listed in JOB_WRITES;
 - `id-token: write` appears only at job level, and only in the jobs listed in JOB_ROLES. In this
-  repository JOB_ROLES, JOB_WRITES and SECRETS are empty: CI has no AWS access (ADR 0001), and the
-  OIDC jobs of project47 (`terraform.yml` plan and apply, `release.yml` publish, ADR 0007) are not
-  brought over, so no job may hold the token and no workflow may name a secret. The rules below for
-  such jobs stay, tested with project47's tables (tools/tests/test_check_workflows.py). Such a job
-  assumes its OIDC role only through `tools/oidc_env.sh <role>`, on `ubuntu-24.04`, and only the role
-  listed for it. `apply` and `publish` run on `main` in
-  `environment: prod`; `plan` declares no environment (the subject of its token would change) and, on
-  pull requests, skips forks;
+  repository that is one job, `publish` of `release.yml` (ADR 0009); every other job has no AWS access
+  (ADR 0001), and project47's `plan` and `apply` of `terraform.yml` are not brought over. The rules
+  below for such jobs are also tested with project47's tables (tools/tests/test_check_workflows.py).
+  Such a job assumes its OIDC role only through `tools/oidc_env.sh <role>`, on `ubuntu-24.04`, and
+  only the role listed for it. `apply` and `publish` run on `main` in `environment: prod`; `plan`
+  declares no environment (the subject of its token would change) and, on pull requests, skips forks;
+- the jobs in GATED_JOBS (`publish` of `release.yml`) run only behind the release check: through `needs`,
+  directly or through other jobs, they depend on a job with a step whose whole script is
+  `python tools/release_agent.py check`. That job takes no `if:`, `continue-on-error`, `defaults` or
+  container, that step only a name, an id and its script, the workflow sets no `defaults`, and no job on
+  the way uses `always()`, `failure()` or `cancelled()`;
 - a job with AWS access runs only `actions/checkout` and `actions/setup-python` with plain options, no
   container or services; it downloads and installs nothing, runs no inline interpreters, never traces
   the shell or dumps its environment, and sends the output of `terraform` and `aws` either through a
@@ -27,8 +30,8 @@ Exit code 1 if any rule is broken. The rules that matter most:
   outputs, stdout); `plan` and `apply` of `terraform.yml` share `concurrency: terraform-agent` without
   cancelling;
 - no AWS credential and no repository variable anywhere (GitHub holds no AWS credential, D1, D4); the
-  secrets a workflow may name are listed in SECRETS (here: none); `ACCOUNT_ID` only in jobs with AWS
-  access;
+  secrets a workflow may name are listed in SECRETS (here: `ACCOUNT_ID` in `release.yml`); `ACCOUNT_ID`
+  only in jobs with AWS access;
 - scripts expand only a few fixed `${{ }}` values; everything else goes through `env:`.
 
 This is a text check that guards against mistakes, not a sandbox: deliberate obfuscation gets
@@ -52,14 +55,15 @@ import yaml
 REPO = Path(__file__).resolve().parents[1]
 WORKFLOW_DIR = REPO / ".github" / "workflows"
 
-# Workflow name (= file name without .yml) -> triggers it may use. project47's `release` is not listed:
-# it would need an OIDC role, and this repository's CI has none (ADR 0001).
+# Workflow name (= file name without .yml) -> triggers it may use. `release` is started by hand only
+# (ADR 0009): project47 also ran it on a push to main.
 WORKFLOWS = {
     "agent": {"pull_request", "push"},
     "checks": {"pull_request", "push"},  # Brief 8's required check: no path filter, no AWS
     "package": {"workflow_call"},
     "python": {"pull_request", "push"},
     "evals": {"pull_request", "push"},
+    "release": {"workflow_dispatch"},
     "terraform": {"pull_request", "push"},
 }
 # Every workflow that has a `push` trigger runs it on `main` only (paths are allowed besides).
@@ -83,13 +87,18 @@ AWS_JOB_ACTIONS = {
 }
 
 # (workflow, job id) -> OIDC roles the job may assume. These are the only jobs that may hold
-# `id-token: write`. Empty here: CI has no AWS access (ADR 0001). The roles rl-ci-agent-* in bootstrap/
-# trust project47 only (CLAUDE.md); project47 lists terraform plan and apply and release publish.
+# `id-token: write`. One entry (ADR 0009): an entry here needs an accepted ADR that names the job
+# (ADR 0001). project47 also lists terraform plan and apply.
 PLAN_ROLE = "rl-ci-agent-plan"
 DEPLOY_ROLE = "rl-ci-agent-deploy"
-JOB_ROLES: dict[tuple[str, str], set[str]] = {}
+JOB_ROLES: dict[tuple[str, str], set[str]] = {("release", "publish"): {DEPLOY_ROLE}}
 DEPLOY_ENVIRONMENT = "prod"
 OIDC_RUNNER = "ubuntu-24.04"
+# The release gate (docs/release.md, V1; ADR 0009): these jobs run only after a job that passed the check.
+GATED_JOBS = {("release", "publish")}
+RELEASE_CHECK = re.compile(r"python3? tools/release_agent\.py check( --base origin/main)?")
+CHECK_STEP_KEYS = {"name", "id", "run"}
+STATUS_FUNCTION = re.compile(r"\b(always|failure|cancelled)\s*\(", re.IGNORECASE)
 OIDC_ENV = re.compile(r"tools/oidc_env\.sh\b(?:[ \t]+([A-Za-z0-9_-]+)(?=\s|$))?")
 FORK_GUARD = "github.event.pull_request.head.repo.full_name == github.repository"
 # The one `||` a plan job's guard may have: it lets the same job run on `push` too.
@@ -111,9 +120,9 @@ AWS_CREDENTIAL = re.compile(
 )
 # No repository or organisation variable at all (D4).
 VARS_REF = re.compile(r"\bvars\s*(\.|\[)")
-# Secrets a workflow may name. A workflow not listed here may name no secret at all. Empty here: no
-# workflow of this repository names a secret (project47: GITHUB_TOKEN and ACCOUNT_ID in terraform and release).
-SECRETS: dict[str, set[str]] = {}
+# Secrets a workflow may name. A workflow not listed here may name no secret at all. ACCOUNT_ID is an
+# identifier, not a credential (ADR 0009); project47 also lists terraform and GITHUB_TOKEN.
+SECRETS: dict[str, set[str]] = {"release": {"ACCOUNT_ID"}}
 EXPRESSION = re.compile(r"\$\{\{(.*?)\}\}", re.DOTALL)
 SECRET_NAME = re.compile(r"\bsecrets\s*\.\s*([A-Za-z0-9_]+)")
 SECRET_WHOLE = re.compile(r"\bsecrets\b(?!\s*\.)")
@@ -299,6 +308,35 @@ def _unmasked_output(command: str) -> str | None:
     return None
 
 
+def _runs_release_check(job: dict) -> bool:
+    """True if this job cannot succeed unless `release_agent.py check` ran in it and passed."""
+    if any(field in job for field in ("if", "continue-on-error", "defaults", "container", "uses")):
+        return False
+    return any(isinstance(step, dict) and set(step) <= CHECK_STEP_KEYS
+               and RELEASE_CHECK.fullmatch(str(step.get("run", "")).strip())
+               for step in job.get("steps") or [])
+
+
+def _behind_release_check(jobs: dict, job_id: str) -> bool:
+    """True if a chain of `needs` leads from this job to a job that runs the release check, and no job on
+    the way has an `if:` that lets it run after a failure."""
+    seen: set[str] = set()
+    todo = [job_id]
+    while todo:
+        current = todo.pop()
+        job = jobs.get(current)
+        if current in seen or not isinstance(job, dict) or STATUS_FUNCTION.search(str(job.get("if", ""))):
+            continue
+        seen.add(current)
+        needs = job.get("needs") or []
+        for need in [needs] if isinstance(needs, str) else needs:
+            other = jobs.get(str(need))
+            if isinstance(other, dict) and _runs_release_check(other):
+                return True
+            todo.append(str(need))
+    return False
+
+
 def check_workflow(name: str, text: str) -> list[str]:
     """Return the list of broken rules for one workflow file."""
     problems: list[str] = []
@@ -362,6 +400,11 @@ def check_workflow(name: str, text: str) -> list[str]:
             bad(where, "not a mapping")
             continue
         key = (wf_name, job_id)
+        if key in GATED_JOBS and ("defaults" in workflow or not _behind_release_check(jobs, job_id)):
+            bad(where, "must depend (`needs`, directly or through other jobs) on a job that runs "
+                       "`python tools/release_agent.py check`; that job and step take no `if:` and no "
+                       "`continue-on-error`, no job on the way uses `always()`, `failure()` or `cancelled()`, "
+                       "and the workflow sets no `defaults`")
 
         job_permissions = job.get("permissions")
         id_token = _has_id_token_write(job_permissions)
