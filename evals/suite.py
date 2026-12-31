@@ -258,8 +258,9 @@ def rules_run(task: Task) -> dict:
     """Configuration A on one task: the rules on the prepared evidence, through the same finalize()."""
     evidence_dir = task.path / EVIDENCE
     raw = baseline_rules.triage(evidence_dir)
-    returned = [ev.evidence_id for ev in load_case(evidence_dir).values()]
-    out = answer.finalize(raw, returned, task.alert)
+    evidence = load_case(evidence_dir)
+    out = answer.finalize(raw, [ev.evidence_id for ev in evidence.values()], task.alert,
+                          {profile: ev.text for profile, ev in evidence.items()})
     return {
         "config": "A", "task": task.id, "trial": 1,
         "final": out.final, "violation": out.violation, "detail": out.detail, "raw_proposal": raw,

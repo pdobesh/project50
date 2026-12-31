@@ -231,6 +231,7 @@ def test_the_manifest_holds_the_settings_of_the_core(tmp_path):
     ("agent/strands_tools.py", "tool_manifest"),
     ("rl_common/schema.py", "tool_manifest"),
     ("agent/answer.py", "output_policy"),
+    ("agent/evidence_check.py", "output_policy"),
     ("agent/limits.py", "limits"),
 ])
 def test_a_changed_word_in_a_file_of_the_runtime_core_changes_the_hash(tmp_path, path, changed_input):

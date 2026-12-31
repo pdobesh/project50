@@ -106,6 +106,7 @@ def run_triage(
         guard_detail=guard.detail,
         returned_ids=guard.returned_ids,
         alert=alert,
+        evidence=guard.evidence,
     )
     return _triage(outcome, guard, result.stop_reason, result.invocation_context)
 

@@ -6,9 +6,9 @@ A reason in neither list is refused, not guessed."""
 
 from __future__ import annotations
 
-# The report passed the schema; the evidence ID check, the policy or the confidence floor may still
-# have turned it into escalate.
-REPORT_PASSED_SCHEMA = {None, "evidence_id", "policy", "low_confidence"}
+# The report passed the schema; the evidence ID check, the policy, the confidence floor or the
+# evidence check may still have turned it into escalate.
+REPORT_PASSED_SCHEMA = {None, "evidence_id", "policy", "low_confidence", "unsupported"}
 # The model's report failed the schema, or the model never sent one.
 SCHEMA_FAILED = {"schema", "no_report", "structured_output"}
 # The run ended before there was a report to check.

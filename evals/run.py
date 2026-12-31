@@ -93,8 +93,9 @@ def agent_record(case: str, mode: str, n: int, trace: agent.Trace) -> dict:
 
 def baseline_record(case: str, cases_dir: Path) -> dict:
     raw = baseline_rules.triage(Path(cases_dir) / case)
-    returned = [ev.evidence_id for ev in load_case(Path(cases_dir) / case).values()]
-    out = answer.finalize(raw, returned, case_entry(Path(cases_dir) / case).alert)
+    evidence = load_case(Path(cases_dir) / case)
+    out = answer.finalize(raw, [ev.evidence_id for ev in evidence.values()], case_entry(Path(cases_dir) / case).alert,
+                          {profile: ev.text for profile, ev in evidence.items()})
     return {
         "case": case, "mode": "baseline", "run": 1,
         "final": out.final, "violation": out.violation, "detail": out.detail, "raw_proposal": raw,

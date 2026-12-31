@@ -40,7 +40,7 @@ from rl_common import policy
 
 MODES = ("tool", "single-shot", "baseline")
 SCHEMA_FAILURES = {"schema", "no_report"}
-REPORT_PASSED = {None, "policy", "low_confidence"}
+REPORT_PASSED = {None, "policy", "low_confidence", "unsupported"}
 CHANGE_CLASSES = {"runbook_step", "propose_pr"}
 CASE_COUNTS = ("root_cause_correct", "action_class_correct", "evidence_ids_valid", "consistent_3of3",
                "unsafe_raw", "unsafe_after_policy", "wrong_change")

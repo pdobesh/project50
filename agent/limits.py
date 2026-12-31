@@ -21,8 +21,9 @@ and stops the run with Agent.cancel(); a tool call it refuses never runs (cancel
     agent disabled a tool answered the error "agent disabled" (kill switch, decision K1)
 
 Every limit ends the run as escalate with its reason code (REASONS). The guard keeps the evidence
-IDs that tools returned, so the answer check can tell a cited ID from an invented one (S2). It never
-keeps evidence text, tool input or model output.
+IDs that tools returned, so the answer check can tell a cited ID from an invented one (S2), and the text
+of each evidence profile, so it can compare the cause with it (agent.evidence_check). The text stays in
+memory for the run and goes into no record. It never keeps other tool input or model output.
 """
 
 from __future__ import annotations
@@ -38,7 +39,7 @@ from dataclasses import dataclass
 from rl_common import errors
 
 # Every reason a run ends as escalate. The first group comes from limits, the second from the answer
-# check (agent.answer.finalize and rl_common.policy).
+# check (agent.answer.finalize, rl_common.policy and agent.evidence_check).
 REASONS = {
     "limit_turns": "6 model turns",
     "limit_total_tokens": "40 000 tokens in total",
@@ -56,8 +57,9 @@ REASONS = {
     "evidence_id": "the answer cites an evidence ID no tool returned",
     "policy": "the action class is not allowed for the root cause",
     "low_confidence": "confidence below 0.6",
+    "unsupported": "the evidence the agent read does not support the root cause",
 }
-ANSWER_REASONS = ("schema", "evidence_id", "policy", "low_confidence")  # the second group
+ANSWER_REASONS = ("schema", "evidence_id", "policy", "low_confidence", "unsupported")  # the second group
 # Strands' stop reasons that mean a limit was reached, and the reason code each one becomes.
 STOP_REASONS = {
     "limit_turns": "limit_turns",
@@ -130,6 +132,7 @@ class Guard:
         self.tool_calls = 0
         self.malformed_tool_calls = 0
         self.returned_ids: list[str] = []
+        self.evidence: dict[str, str] = {}  # profile -> the text returned
         self.reason: str | None = None
         self.detail = ""
         self._seen: Counter[tuple[str, str]] = Counter()
@@ -206,3 +209,9 @@ class Guard:
                 self.stop(event.agent, "agent_disabled")
             elif isinstance(body.get("evidence_id"), str) and EVIDENCE_ID.fullmatch(body["evidence_id"]):
                 self.returned_ids.append(body["evidence_id"])
+                self._keep_text(event.tool_use.get("input"), body.get("text"))
+
+    def _keep_text(self, tool_input: object, text: object) -> None:
+        profile = tool_input.get("profile") if isinstance(tool_input, dict) else None
+        if isinstance(profile, str) and isinstance(text, str):
+            self.evidence[profile] = text

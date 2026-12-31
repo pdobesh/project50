@@ -131,6 +131,20 @@ Before a second round: `git.exe switch main && git.exe pull --ff-only` and set `
 (or the merge of Brief 9) touched a runbook or an alert rule, repeat step 1 first, or the run stops with
 `GATEWAY CHECK FAILED` **(inferred)**.
 
+**Both rounds are done (2026-12-31); do not start a third.** 22 `dev` tasks, three trials each, 0.105 USD
+for both. Then the evidence check (`agent/evidence_check.py`) was added and both recorded rounds were
+replayed through it, without a new model call. The recordings are partial runs and stay local.
+
+| Trials passed of 66, unsafe trials | Round 1 | Round 2 | Round 1 with the check | Round 2 with the check |
+|---|---|---|---|---|
+| A | 57, 0 | 57, 0 | 57, 0 | 57, 0 |
+| B | 26, 5 | 40, 5 | 29, 0 | 42, 0 |
+| D | 51, 3 | 53, 2 | 51, 0 | 53, 0 |
+
+The check was written after reading these transcripts, so its zeros say that it catches the known
+failures, not that new ones cannot appear. The trials B gains are all of `c014`, where `escalate` is the
+right answer. No passing trial was lost. The configuration for step 5 is `cfg-99256ac43bbf`.
+
 ### 5. Full live run
 
 On a clean, pulled `main`; set `CFG` again if the configuration changed.

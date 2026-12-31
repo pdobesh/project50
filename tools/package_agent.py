@@ -59,7 +59,7 @@ RUNTIME = "PYTHON_3_13"
 ENTRY = "runtime_app.py"
 # The agent modules the Runtime needs.
 AGENT_MODULES = (
-    "__init__.py", "answer.py", "core.py", "limits.py", "mcp_client.py", "model.py", "output.py",
+    "__init__.py", "answer.py", "core.py", "evidence_check.py", "limits.py", "mcp_client.py", "model.py", "output.py",
     "prompts.py", "selfcheck.py", "strands_tools.py", "submit.py", "telemetry.py", "tools.py",
 )  # fmt: skip
 # Data files next to the code: the system prompt (A9) and the tool manifest (A6). Both are hashed
