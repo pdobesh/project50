@@ -1,0 +1,43 @@
+{
+  "latency_ms": 950,
+  "redactions": {},
+  "request_sha256": "634cc12363a0951c0ea475009091fe41d1fe0ad52b1dca08988d08bac48a646b",
+  "response": {
+    "metrics": {
+      "latencyMs": 950
+    },
+    "output": {
+      "message": {
+        "content": [
+          {
+            "toolUse": {
+              "input": {
+                "action_class": "runbook_step",
+                "confidence": 0.9,
+                "evidence_ids": [
+                  "164c8bfaa696c8744e01d9dc47093ff33878a0d146845a254a2307ee7dc9aa8b"
+                ],
+                "revert_commit": null,
+                "root_cause": "backup_stale",
+                "runbook_step": "rerun_backup_job",
+                "summary": "The evidence shows that the latest successful database backup is older than 48 hours, which is outside the acceptable window for a daily backup. The alert is likely due to a stale backup, and the action is to rerun the backup job."
+              },
+              "name": "report_triage",
+              "toolUseId": "tooluse_QxqO8snik26NOHd69FUzwy"
+            }
+          }
+        ],
+        "role": "assistant"
+      }
+    },
+    "stopReason": "tool_use",
+    "usage": {
+      "inputTokens": 4680,
+      "outputTokens": 169,
+      "totalTokens": 4849
+    }
+  },
+  "step": 1,
+  "throttle_retries": 0,
+  "timestamp": "2026-12-31T15:21:26Z"
+}

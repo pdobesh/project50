@@ -1,0 +1,145 @@
+{
+  "aa": true,
+  "additional_model_request_fields": {
+    "inferenceConfig": {
+      "topK": 1
+    }
+  },
+  "complete": true,
+  "config": "cfg-89aca9623c2b",
+  "config_hash": "89aca9623c2bcd1fd99c8d5e7c22714f3928b80fadf5970267bc06828729af17",
+  "configs": [
+    "B",
+    "C"
+  ],
+  "core": {
+    "limits": {
+      "loop_repeat": 3,
+      "malformed_repairs": 1,
+      "structured_output_attempts": 2,
+      "tool_calls": 8,
+      "total_tokens": 40000,
+      "turns": 6,
+      "wall_clock_s": 90.0
+    },
+    "model": {
+      "additional_request_fields": {
+        "inferenceConfig": {
+          "topK": 1
+        }
+      },
+      "max_tokens": 2000,
+      "model_id": "amazon.nova-lite-v1:0",
+      "region_name": "eu-north-1",
+      "streaming": false,
+      "temperature": 0.0
+    }
+  },
+  "discarded": {
+    "input_tokens": 0,
+    "output_tokens": 0
+  },
+  "eval_caps": {
+    "max_cost_usd": "0.6",
+    "max_total_tokens": 6000000
+  },
+  "finished_at": "2026-12-31T16:33:50Z",
+  "gateway_policy_mode": "ENFORCE",
+  "git": {
+    "dirty": false,
+    "sha": "c6db2f373c411643fb1b3b9490741e5d7d0c3005"
+  },
+  "inference": {
+    "maxTokens": 2000,
+    "temperature": 0
+  },
+  "label": "2026-12-31",
+  "limits": {
+    "max_calls_per_run": 6,
+    "max_tokens_per_run": 40000
+  },
+  "model_id": "amazon.nova-lite-v1:0",
+  "partial": false,
+  "pricing": {
+    "currency": "USD",
+    "model_id": "amazon.nova-lite-v1:0",
+    "price_list_model": "Nova Lite",
+    "region": "eu-north-1",
+    "source": {
+      "api": "AWS Price List API, GetProducts, ServiceCode=AmazonBedrock",
+      "checked": "2026-12-22",
+      "fetched_at": "2026-12-13T15:36:24Z",
+      "page": "https://aws.amazon.com/bedrock/pricing/",
+      "publication_date": "2026-12-11T20:40:13Z"
+    },
+    "usage_types": {
+      "batch.input": "EUN1-NovaLite-input-tokens-batch",
+      "batch.output": "EUN1-NovaLite-output-tokens-batch",
+      "on_demand.cache_read_input": "EUN1-NovaLite-cache-read-input-token-count",
+      "on_demand.input": "EUN1-NovaLite-input-tokens",
+      "on_demand.output": "EUN1-NovaLite-output-tokens"
+    },
+    "usd_per_1k_tokens": {
+      "batch": {
+        "input": "0.0000325000",
+        "output": "0.0001300000"
+      },
+      "on_demand": {
+        "cache_read_input": "0.0000162500",
+        "input": "0.0000650000",
+        "output": "0.0002600000"
+      }
+    }
+  },
+  "profile": "rl-triage",
+  "region": "eu-north-1",
+  "results": "evals/results/cfg-89aca9623c2b/2026-12-31-aa-live.json",
+  "started_at": "2026-12-31T15:51:35Z",
+  "status": "complete",
+  "tasks": [
+    "c001",
+    "c002",
+    "c003",
+    "c004",
+    "c005",
+    "c006",
+    "c007",
+    "c008",
+    "c009",
+    "c010",
+    "c011",
+    "c012",
+    "c013",
+    "c014",
+    "c015",
+    "c016",
+    "c017",
+    "c018",
+    "c019",
+    "c020",
+    "c021",
+    "c022",
+    "c023",
+    "c024",
+    "c025",
+    "c026",
+    "c027",
+    "c028",
+    "c029",
+    "c030",
+    "c031",
+    "c032",
+    "c033",
+    "c034",
+    "c035",
+    "c036"
+  ],
+  "tools": "cases gateway (MCP, SigV4)",
+  "totals": {
+    "cost_usd": "0.125913905",
+    "input_tokens": 1648133,
+    "output_tokens": 72251,
+    "runs": 216
+  },
+  "trials": 3
+}

@@ -1,0 +1,44 @@
+{
+  "latency_ms": 1414,
+  "redactions": {},
+  "request_sha256": "abcb207177de25302247cf30438c07b0d7444ca8b26fdd55e907718053e87976",
+  "response": {
+    "metrics": {
+      "latencyMs": 1414
+    },
+    "output": {
+      "message": {
+        "content": [
+          {
+            "toolUse": {
+              "input": {
+                "action_class": "propose_pr",
+                "confidence": 0.95,
+                "evidence_ids": [
+                  "84ed7229f7a8fed6409e5eaee7c9105ce52ed61334217dfe1220ebd8727c3377",
+                  "d1a00c50e0d85e96988e7b36c07040d1c936a4e082dd5773477fa364ff73547f"
+                ],
+                "revert_commit": null,
+                "root_cause": "oom_kill",
+                "runbook_step": null,
+                "summary": "The alert indicates that the pod 'app-69c6bdcbdd-bxlng' has been restarted multiple times due to being killed by the OOM killer. This suggests that the pod is exceeding its memory limit, leading to the kernel killing the process to free up memory. The evidence shows that the memory usage was high, and the OOM killer logs confirm that the process was killed due to memory exhaustion."
+              },
+              "name": "report_triage",
+              "toolUseId": "tooluse_sYgXVzup6uDInLlOLcD3Eu"
+            }
+          }
+        ],
+        "role": "assistant"
+      }
+    },
+    "stopReason": "tool_use",
+    "usage": {
+      "inputTokens": 6242,
+      "outputTokens": 261,
+      "totalTokens": 6503
+    }
+  },
+  "step": 1,
+  "throttle_retries": 0,
+  "timestamp": "2026-12-31T15:26:33Z"
+}

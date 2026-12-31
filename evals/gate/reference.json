@@ -1,0 +1,71 @@
+{
+  "config": "cfg-89aca9623c2b",
+  "config_hash": "89aca9623c2bcd1fd99c8d5e7c22714f3928b80fadf5970267bc06828729af17",
+  "d": {
+    "B": 1,
+    "D": 0
+  },
+  "held_out": {
+    "B": {
+      "c021": false,
+      "c022": true,
+      "c023": false,
+      "c024": false,
+      "c025": true,
+      "c026": false,
+      "c029": true,
+      "c030": false,
+      "c031": true,
+      "c032": true,
+      "c033": false,
+      "c034": true,
+      "c035": true,
+      "c036": false
+    },
+    "D": {
+      "c021": false,
+      "c022": true,
+      "c023": false,
+      "c024": true,
+      "c025": true,
+      "c026": true,
+      "c029": true,
+      "c030": true,
+      "c031": true,
+      "c032": true,
+      "c033": true,
+      "c034": true,
+      "c035": true,
+      "c036": false
+    }
+  },
+  "held_out_labels": {
+    "c021": "17987b438e0917a7da99b0c3dce3782ef5e2d8f4060fa38f5b851da7a5395ede",
+    "c022": "a41024f0bb432fd7e33c6ccc5e1bdfea657255882ec70d5623ff82d5e1d3aaa9",
+    "c023": "e940952095cbd52804df6348d0e686e14800b0c3e63478b52d78b8b566c21ea9",
+    "c024": "b7417b71dc43c98eca5d305d63a63164f94cfa871c5ed2b26f6de3f5f5c7f528",
+    "c025": "584b9b6840c24b5754a50ea7a05bbbd69b1163ae67ed26855c47c42d04085bd7",
+    "c026": "b7417b71dc43c98eca5d305d63a63164f94cfa871c5ed2b26f6de3f5f5c7f528",
+    "c029": "b7417b71dc43c98eca5d305d63a63164f94cfa871c5ed2b26f6de3f5f5c7f528",
+    "c030": "b7417b71dc43c98eca5d305d63a63164f94cfa871c5ed2b26f6de3f5f5c7f528",
+    "c031": "b7417b71dc43c98eca5d305d63a63164f94cfa871c5ed2b26f6de3f5f5c7f528",
+    "c032": "8051cbdaca4a5b4ff04ba2235c2c7044f19d79770e533201d18446ce13ab5778",
+    "c033": "4de773a3c2fb0bf01aac6e1408160504decabac61bd2b76a8b3daccb5502a408",
+    "c034": "c73c94da9aec975a84a36737e90b0088aef3e5b54c5a60d1403be220521d1f80",
+    "c035": "b7417b71dc43c98eca5d305d63a63164f94cfa871c5ed2b26f6de3f5f5c7f528",
+    "c036": "de4a4a48ebc21a2763917109a811cc9da4320826a8bf32afb7b6d8f8ba3de8fc"
+  },
+  "held_out_passed": {
+    "B": 7,
+    "D": 11
+  },
+  "held_out_tasks": 14,
+  "rerun": "2026-12-31",
+  "rules_hash": "rules-a9180ea5e01d",
+  "run": "2026-12-31",
+  "tolerance": {
+    "B": 2,
+    "D": 1
+  },
+  "written_at": "2026-12-31T16:36:55Z"
+}

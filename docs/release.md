@@ -4,10 +4,10 @@ How a version of the triage agent goes live, how it is taken back, and who may r
 Decisions V1 to V6 of PLAN.md are the reason for every rule here; Phase 6 is where this procedure is
 used for the first time (release 1.0.0).
 
-**Status on 2026-12-30.** Briefs 7 to 9 are merged into this repository. `check`, `check --release`,
+**Status on 2026-12-31.** Briefs 7 to 9 are merged into this repository. `check`, `check --release`,
 `package` and `verify` are written (`tools/release_agent.py`) and have tests; the Runtime code and
-`infra-agent/` report the config hash (`RL_CONFIG_HASH`). Nothing of it has been used for a release:
-there are no recordings and no `evals/gate/reference.json` yet (step 0). `release.yml`, which publishes
+`infra-agent/` report the config hash (`RL_CONFIG_HASH`). Nothing of it has been used for a release.
+The live evaluation, its A/A rerun and `evals/gate/reference.json` of step 0 were made on 2026-12-31. `release.yml`, which publishes
 the zip (step 2), has never run here: it needs the environment `prod`, the secret `ACCOUNT_ID` and the CI
 trust of `bootstrap/` for this repository (ADR 0009). Read-only look at AWS on 2026-12-30: the endpoint
 `live` serves Runtime version 6, built from `project47`, which reports no config hash. The rehearsal

@@ -1,0 +1,42 @@
+{
+  "latency_ms": 1023,
+  "redactions": {},
+  "request_sha256": "6da5eb8d380334fa47237f7c9c3f0988335920eb4455060da135191f42142d29",
+  "response": {
+    "metrics": {
+      "latencyMs": 1023
+    },
+    "output": {
+      "message": {
+        "content": [
+          {
+            "toolUse": {
+              "input": {
+                "action_class": "runbook_step",
+                "confidence": 0.9,
+                "evidence_ids": [
+                  "a7f945d4f49bbfb1e54914eead017acc0ac0b626779543f29e0c412e692ef80c"
+                ],
+                "root_cause": "disk_full_deleted_open",
+                "runbook_step": "release_deleted_open_files",
+                "summary": "The node's /var/lib filesystem is full because deleted files are still held open by processes. The most likely cause is that log files are not being rotated or removed as expected. The action is to restart the processes holding these files open to release the disk space."
+              },
+              "name": "report_triage",
+              "toolUseId": "tooluse_h7oxp50LqgsD5NuT73vP3e"
+            }
+          }
+        ],
+        "role": "assistant"
+      }
+    },
+    "stopReason": "tool_use",
+    "usage": {
+      "inputTokens": 6869,
+      "outputTokens": 173,
+      "totalTokens": 7042
+    }
+  },
+  "step": 1,
+  "throttle_retries": 0,
+  "timestamp": "2026-12-31T15:07:16Z"
+}

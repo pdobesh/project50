@@ -1,0 +1,42 @@
+{
+  "latency_ms": 1115,
+  "redactions": {},
+  "request_sha256": "8770ac1343a46faf686cc4826e68a649690d8ab7ee29c9a34e19f26b4a581fab",
+  "response": {
+    "metrics": {
+      "latencyMs": 1115
+    },
+    "output": {
+      "message": {
+        "content": [
+          {
+            "toolUse": {
+              "input": {
+                "action_class": "runbook_step",
+                "confidence": 0.95,
+                "evidence_ids": [
+                  "5afa287c6994ee7b998a926b94ee0bf5dfc6928e12cdc2b2cf3bc7fa1e502b3d"
+                ],
+                "root_cause": "backup_stale",
+                "runbook_step": "rerun_backup_job",
+                "summary": "The alert indicates that the most recent successful database backup is older than 48 hours, which is beyond the acceptable limit. The backup job 'pg-backup-ledger' failed recently, and the most recent successful backup was completed on 2026-12-02. A runbook step is required to rerun the backup job to ensure the backup schedule is met."
+              },
+              "name": "report_triage",
+              "toolUseId": "tooluse_ZYMIUdSm0RSLtiD6D6a6bg"
+            }
+          }
+        ],
+        "role": "assistant"
+      }
+    },
+    "stopReason": "tool_use",
+    "usage": {
+      "inputTokens": 6012,
+      "outputTokens": 190,
+      "totalTokens": 6202
+    }
+  },
+  "step": 1,
+  "throttle_retries": 0,
+  "timestamp": "2026-12-31T15:57:16Z"
+}

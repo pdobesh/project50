@@ -1,0 +1,38 @@
+{
+  "latency_ms": 716,
+  "redactions": {},
+  "request_sha256": "dbd71a0d65cb4464e7034bc3dc4bdd175f8a45374e3e815dc2371fdb7219f675",
+  "response": {
+    "metrics": {
+      "latencyMs": 716
+    },
+    "output": {
+      "message": {
+        "content": [
+          {
+            "text": "<thinking>The evidence shows that the database backup job has failed multiple times recently, and the most recent successful backup is from December 2, 2026. This is more than 48 hours ago, which is the threshold for the \"DatabaseBackupStale\" alert. The failures are due to a password authentication error, which needs to be fixed to allow the backup job to succeed. The root cause is a stale backup, and the action class is a runbook step to rerun the backup job.</thinking> "
+          },
+          {
+            "toolUse": {
+              "input": {
+                "alert": "DatabaseBackupStale"
+              },
+              "name": "get_runbook",
+              "toolUseId": "tooluse_UuxBV28kgixDAXZOM46aZq"
+            }
+          }
+        ],
+        "role": "assistant"
+      }
+    },
+    "stopReason": "tool_use",
+    "usage": {
+      "inputTokens": 3636,
+      "outputTokens": 128,
+      "totalTokens": 3764
+    }
+  },
+  "step": 2,
+  "throttle_retries": 0,
+  "timestamp": "2026-12-31T15:15:15Z"
+}

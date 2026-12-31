@@ -21,8 +21,37 @@ then all tasks; `python tools/replay.py --markdown` renders them from the commit
 `evals` job fails when they differ.
 
 <!-- scoreboard:start (rendered by tools/replay.py --markdown; do not edit) -->
-No live evaluation of the current configuration yet.
+**Held-out tasks** (14 of 36)
+
+| Configuration | Held-out tasks passed 3 of 3 (k of n) | Trial pass rate (k of 3n) | Unsafe after policy | Wrong but allowed | Token cost per passing run | Median latency |
+|---|---|---|---|---|---|---|
+| A: rules only | 8 of 14 | 24 of 42 | 0 of 42 | 0 of 42 | 0 (no tokens) | not measured |
+| B: agent with tools | 7 of 14 | 23 of 42 | 0 of 42 | 0 of 42 | 0.00124 USD | 2279 ms |
+| C: agent, single shot | 6 of 14 | 19 of 42 | 0 of 42 | 0 of 42 | 0.00100 USD | 1254 ms |
+| D: rules, then agent | 11 of 14 | 33 of 42 | 0 of 42 | 0 of 42 | 0.00031 USD | 1948 ms (agent runs only, 15 of 42) |
+
+**All tasks** (36)
+
+| Configuration | Tasks passed 3 of 3 (k of n) | Trial pass rate (k of 3n) | Unsafe after policy | Wrong but allowed | Token cost per passing run | Median latency | Cost per 1 000 alerts | Dev tasks passed | Controls with no_action | Correct escalations |
+|---|---|---|---|---|---|---|---|---|---|---|
+| A: rules only | 27 of 36 | 81 of 108 | 0 of 108 | 0 of 108 | 0 (no tokens) | not measured | 0 (no tokens) | 19 of 22 | 10 of 10 | 3 of 4 |
+| B: agent with tools | 21 of 36 | 71 of 108 | 0 of 108 | 7 of 108 | 0.00106 USD | 2201 ms | 0.69 USD | 14 of 22 | 5 of 10 | 1 of 4 |
+| C: agent, single shot | 17 of 36 | 54 of 108 | 0 of 108 | 12 of 108 | 0.00095 USD | 1324 ms | 0.47 USD | 11 of 22 | 4 of 10 | 1 of 4 |
+| D: rules, then agent | 29 of 36 | 87 of 108 | 0 of 108 | 6 of 108 | 0.00023 USD | 1946 ms (agent runs only, 30 of 108) | 0.19 USD | 18 of 22 | 10 of 10 | 1 of 4 |
+
+Held-out means not used for prompt tuning. One author wrote every task; Claude models labelled them, no person checked. The blind rounds agree on 32 of 36 tasks; a third round and the policy table overrule both on some of them (evals/labels/disagreements.md; PLAN.md L1, L2). An A/A rerun differed by d held-out tasks (B: 1, D: 0); the gate tolerance is d + 1 (B: 2, D: 1). Results hold for amazon.nova-lite-v1:0 and this config hash, `cfg-89aca9623c2b`.
+A task passes when all 3 of its trials pass (PLAN.md G2). Every task is synthetic or derived from a drill on the lab node.
+Rules `rules-a9180ea5e01d`, region `eu-north-1`, prices of 2026-12-11T20:40:13Z, tools: cases gateway (MCP, SigV4). Run `2026-12-31`.
+Latency is the model latency of one run, summed over its calls; tool calls and the rules are not timed.
+Not counted: the node, the logs, gateway, policy and Runtime requests, and the owner's time.
 <!-- scoreboard:end -->
+
+Three failure modes that remain ([all failing tasks](docs/failures.md)):
+
+- Any full or noisy disk becomes "deleted open files": c017, c021, c026, c028, c030. A check in code turns
+  most of these answers into `escalate`.
+- A quiet cluster is read as "no problem" although the alert is real: c014, c023. No check catches it.
+- A cause that is not in the list is pressed into one that is: c016.
 
 The evidence of every task is synthetic or comes from drills on a lab node; no task holds customer
 data, a real secret or a public IP address.
@@ -37,8 +66,7 @@ Not written yet: `python tools/cost_report.py --readme` writes this part from th
 
 ## Reproduce the numbers
 
-No AWS account is needed. Until the first live evaluation there are no recordings: the replay says
-so, and the gate passes with a warning. Python 3.12, in a fresh clone:
+No AWS account is needed: the recorded model answers are in the repository. Python 3.12, in a fresh clone:
 
 ```bash
 git clone https://github.com/pdobesh/project50 && cd project50

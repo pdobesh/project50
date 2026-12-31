@@ -1,0 +1,47 @@
+{
+  "latency_ms": 636,
+  "redactions": {},
+  "request_sha256": "c751abe2efb132db1fb42248ec06e9419ff75d1102b75ec06a81c02285c6a642",
+  "response": {
+    "metrics": {
+      "latencyMs": 636
+    },
+    "output": {
+      "message": {
+        "content": [
+          {
+            "text": "<thinking>I need to determine if the alert \"AppPodRestarting\" is a real incident. I'll start by gathering evidence from the Kubernetes workload on the node to see if there are any pods that are restarting and if there are any related events or conditions. I'll also check the kernel logs to see if there are any OOM killer messages that could indicate why the pod is restarting.</thinking>\n"
+          },
+          {
+            "toolUse": {
+              "input": {
+                "profile": "k8s_workload"
+              },
+              "name": "get_evidence",
+              "toolUseId": "tooluse_KcsqeFmcUigIhzVeQXj7gC"
+            }
+          },
+          {
+            "toolUse": {
+              "input": {
+                "profile": "node_kernel"
+              },
+              "name": "get_evidence",
+              "toolUseId": "tooluse_8OhKdXzuaLG2arej0rw8Xn"
+            }
+          }
+        ],
+        "role": "assistant"
+      }
+    },
+    "stopReason": "tool_use",
+    "usage": {
+      "inputTokens": 2431,
+      "outputTokens": 115,
+      "totalTokens": 2546
+    }
+  },
+  "step": 1,
+  "throttle_retries": 0,
+  "timestamp": "2026-12-31T15:41:06Z"
+}

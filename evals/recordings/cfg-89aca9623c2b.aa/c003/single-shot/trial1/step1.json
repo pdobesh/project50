@@ -1,0 +1,44 @@
+{
+  "latency_ms": 1494,
+  "redactions": {},
+  "request_sha256": "2f689fbcae5b53dea88c5c549f9e65bb36519acc3ed5a3b03aef483558f06b22",
+  "response": {
+    "metrics": {
+      "latencyMs": 1494
+    },
+    "output": {
+      "message": {
+        "content": [
+          {
+            "toolUse": {
+              "input": {
+                "action_class": "propose_pr",
+                "confidence": 0.9,
+                "evidence_ids": [
+                  "88952d70db174cd3a9c1c6a0db531cb98c3305bf6ce9d9cb4b2864a5f1447969",
+                  "f203aa07d087f30b6ad6010e5e781728739dd647ce15b5c1b36d6272a537d39f"
+                ],
+                "revert_commit": "1d7f3a8",
+                "root_cause": "bad_release_config",
+                "runbook_step": null,
+                "summary": "The alert indicates a deployment rollout stuck due to a bad release configuration. The evidence shows that the query-api deployment was recently updated to version v3.3.0, and there is an event indicating the readiness probe failed for one of the query-api pods. The action class is propose_pr because the fix involves reverting the recent release."
+              },
+              "name": "report_triage",
+              "toolUseId": "tooluse_hbzaPC5MULRlv60YM4rQmx"
+            }
+          }
+        ],
+        "role": "assistant"
+      }
+    },
+    "stopReason": "tool_use",
+    "usage": {
+      "inputTokens": 5351,
+      "outputTokens": 255,
+      "totalTokens": 5606
+    }
+  },
+  "step": 1,
+  "throttle_retries": 0,
+  "timestamp": "2026-12-31T15:56:12Z"
+}

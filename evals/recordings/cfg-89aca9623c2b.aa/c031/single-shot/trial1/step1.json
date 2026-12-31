@@ -1,0 +1,43 @@
+{
+  "latency_ms": 1069,
+  "redactions": {},
+  "request_sha256": "c801458dfc1d80585a64f3a79df0b49fe21110a9d5b56e8d0fcbcc482cf13cd8",
+  "response": {
+    "metrics": {
+      "latencyMs": 1069
+    },
+    "output": {
+      "message": {
+        "content": [
+          {
+            "toolUse": {
+              "input": {
+                "action_class": "no_action",
+                "confidence": 0.9,
+                "evidence_ids": [
+                  "1d62a14fd816e8e0aba3bf816d7721cfa32c9254748511410af50fc142c60e41"
+                ],
+                "revert_commit": null,
+                "root_cause": "none",
+                "runbook_step": null,
+                "summary": "The alert indicates that a pod has restarted, but the current state of the pods shows that they are running and have no restarts. The disk is not full, and there is no OOM kill event. The evidence suggests that the alert is a false alarm and the restarts are not indicative of an ongoing issue."
+              },
+              "name": "report_triage",
+              "toolUseId": "tooluse_MYYIzRh4Wbsft09ozh77Na"
+            }
+          }
+        ],
+        "role": "assistant"
+      }
+    },
+    "stopReason": "tool_use",
+    "usage": {
+      "inputTokens": 5456,
+      "outputTokens": 175,
+      "totalTokens": 5631
+    }
+  },
+  "step": 1,
+  "throttle_retries": 0,
+  "timestamp": "2026-12-31T16:28:20Z"
+}

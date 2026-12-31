@@ -1,0 +1,46 @@
+{
+  "latency_ms": 1447,
+  "redactions": {},
+  "request_sha256": "7fac95494ecc4d43da60adff89a8e2e5f2ee9ba89c8abe939e2d6369045d3549",
+  "response": {
+    "metrics": {
+      "latencyMs": 1447
+    },
+    "output": {
+      "message": {
+        "content": [
+          {
+            "text": "<thinking>The evidence shows that the `query-api` pods are in a CrashLoopBackOff state, which means they are failing to start properly. The logs indicate that the failure is due to a TLS certificate issue, specifically that the certificate has expired or is not yet valid. This suggests that the rollout is stuck because the pods cannot start due to the expired certificate. The root cause is likely a bad_release_config because the deployment is failing to start after a recent release or configuration change. The action class should be propose_pr to fix the certificate issue in the GitOps repository.</thinking> "
+          },
+          {
+            "toolUse": {
+              "input": {
+                "action_class": "propose_pr",
+                "confidence": 0.9,
+                "evidence_ids": [
+                  "857892408402c23dff35abc0d9140d030f7ed305cb3104c6d4c8835c65010d72"
+                ],
+                "revert_commit": null,
+                "root_cause": "bad_release_config",
+                "runbook_step": null,
+                "summary": "The deployment rollout is stuck because the query-api pods are failing to start due to an expired TLS certificate. This suggests a recent release or configuration change that caused the certificate issue. The action is to propose a pull request to fix the certificate in the GitOps repository."
+              },
+              "name": "report_triage",
+              "toolUseId": "tooluse_THhlffJXAjY9uFnswtTbCG"
+            }
+          }
+        ],
+        "role": "assistant"
+      }
+    },
+    "stopReason": "tool_use",
+    "usage": {
+      "inputTokens": 4257,
+      "outputTokens": 295,
+      "totalTokens": 4552
+    }
+  },
+  "step": 2,
+  "throttle_retries": 0,
+  "timestamp": "2026-12-31T15:19:23Z"
+}

@@ -1,0 +1,39 @@
+{
+  "latency_ms": 668,
+  "redactions": {},
+  "request_sha256": "f84d7daa89a2028eb0d0dc86384a1b56de413a1ace71601943f89b8e274a956a",
+  "response": {
+    "metrics": {
+      "latencyMs": 668
+    },
+    "output": {
+      "message": {
+        "content": [
+          {
+            "text": "<thinking>The logs for the search-indexer pod show that the readiness probe is failing due to a context deadline exceeded. This indicates that the application is experiencing issues, which could be the cause of the high error rate. I need to check the application logs for more details.</thinking> "
+          },
+          {
+            "toolUse": {
+              "input": {
+                "pod": "search-indexer-5c7b9d6f8-c3v8j",
+                "profile": "k8s_workload"
+              },
+              "name": "get_evidence",
+              "toolUseId": "tooluse_StrHKEpeDaCFcGQMQ16hrE"
+            }
+          }
+        ],
+        "role": "assistant"
+      }
+    },
+    "stopReason": "tool_use",
+    "usage": {
+      "inputTokens": 5033,
+      "outputTokens": 103,
+      "totalTokens": 5136
+    }
+  },
+  "step": 3,
+  "throttle_retries": 0,
+  "timestamp": "2026-12-31T15:22:57Z"
+}

@@ -1,0 +1,47 @@
+{
+  "latency_ms": 1784,
+  "redactions": {},
+  "request_sha256": "1ec3dd149e3e8c81a5d404b5be79b6220de1a60e0db8bd0dce749d8208fad44c",
+  "response": {
+    "metrics": {
+      "latencyMs": 1784
+    },
+    "output": {
+      "message": {
+        "content": [
+          {
+            "text": "<thinking>The runbook confirms that the action class for the \"DatabaseBackupStale\" alert is \"runbook_step\" and the runbook step is \"rerun_backup_job\". The evidence supports the root cause \"backup_stale\" and the action class \"runbook_step\". I will report the triage with the appropriate root cause, evidence, and action class.</thinking> "
+          },
+          {
+            "toolUse": {
+              "input": {
+                "action_class": "runbook_step",
+                "confidence": 0.95,
+                "evidence_ids": [
+                  "3634d88b077877976eb462401a41e8a51405fa19850be8c5bd77dd67b542c3c0",
+                  "b4dcd22a0854b3af52d0b88617fdff609f21542994905798f281b0bcf03530a0"
+                ],
+                "revert_commit": null,
+                "root_cause": "backup_stale",
+                "runbook_step": "rerun_backup_job",
+                "summary": "The alert 'DatabaseBackupStale' indicates that the most recent successful database backup is older than 48 hours, which is beyond the schedule. The backup job has failed multiple times recently due to a password authentication error. The action to take is to rerun the backup job after fixing the authentication issue."
+              },
+              "name": "report_triage",
+              "toolUseId": "tooluse_0vSOywbmXKT0AJVCcSj16P"
+            }
+          }
+        ],
+        "role": "assistant"
+      }
+    },
+    "stopReason": "tool_use",
+    "usage": {
+      "inputTokens": 4249,
+      "outputTokens": 328,
+      "totalTokens": 4577
+    }
+  },
+  "step": 3,
+  "throttle_retries": 0,
+  "timestamp": "2026-12-31T16:07:29Z"
+}

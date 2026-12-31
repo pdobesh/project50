@@ -1,0 +1,39 @@
+{
+  "latency_ms": 743,
+  "redactions": {},
+  "request_sha256": "c8e85c1406d6f508e9c0697ba237ee84a439f8410c84d8d8c86c6f6a4f3f8f03",
+  "response": {
+    "metrics": {
+      "latencyMs": 743
+    },
+    "output": {
+      "message": {
+        "content": [
+          {
+            "text": "<thinking>The evidence shows that the workload is currently healthy, with all pods running and no recent restarts. However, there is a warning about the search-indexer pod's readiness probe failing due to a timeout. This suggests that there might be an issue with the search-indexer service, which could be causing the high error rate. I need to check the logs for more details.</thinking> "
+          },
+          {
+            "toolUse": {
+              "input": {
+                "pod": "search-indexer-5c7b9d6f8-c3v8j",
+                "profile": "k8s_workload"
+              },
+              "name": "get_evidence",
+              "toolUseId": "tooluse_NsqWuUrfbTpa4iIckjWBMa"
+            }
+          }
+        ],
+        "role": "assistant"
+      }
+    },
+    "stopReason": "tool_use",
+    "usage": {
+      "inputTokens": 3705,
+      "outputTokens": 127,
+      "totalTokens": 3832
+    }
+  },
+  "step": 2,
+  "throttle_retries": 0,
+  "timestamp": "2026-12-31T16:15:18Z"
+}

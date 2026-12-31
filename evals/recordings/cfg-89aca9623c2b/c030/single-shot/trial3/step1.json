@@ -1,0 +1,42 @@
+{
+  "latency_ms": 1054,
+  "redactions": {},
+  "request_sha256": "accc2e58d1e7157a8dc4f07e37a47339716f2e4ae7847c664c051728848a529a",
+  "response": {
+    "metrics": {
+      "latencyMs": 1054
+    },
+    "output": {
+      "message": {
+        "content": [
+          {
+            "toolUse": {
+              "input": {
+                "action_class": "runbook_step",
+                "confidence": 0.9,
+                "evidence_ids": [
+                  "1cbaaca85d6420d17b52c0d4d522b4d66e32cd8bd09d7a27be5e0493d57f14e3"
+                ],
+                "root_cause": "disk_full_deleted_open",
+                "runbook_step": "release_deleted_open_files",
+                "summary": "The alert indicates that the filesystem on the node is almost full. The evidence shows that there is a deleted file that is still held open by a process (dbus-broker-log). This is causing the filesystem to report less available space than is actually available. The action to take is to release the deleted open files by restarting the process that holds them open."
+              },
+              "name": "report_triage",
+              "toolUseId": "tooluse_HSX2wnc6zBun1XWh7n6YQw"
+            }
+          }
+        ],
+        "role": "assistant"
+      }
+    },
+    "stopReason": "tool_use",
+    "usage": {
+      "inputTokens": 5970,
+      "outputTokens": 194,
+      "totalTokens": 6164
+    }
+  },
+  "step": 1,
+  "throttle_retries": 0,
+  "timestamp": "2026-12-31T15:36:56Z"
+}

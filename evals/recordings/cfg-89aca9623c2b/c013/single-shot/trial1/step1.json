@@ -1,0 +1,43 @@
+{
+  "latency_ms": 1036,
+  "redactions": {},
+  "request_sha256": "211355ac878bfb1ab28ae8a117ae2d542a1ba5280adcc615619a721b0c4de438",
+  "response": {
+    "metrics": {
+      "latencyMs": 1036
+    },
+    "output": {
+      "message": {
+        "content": [
+          {
+            "toolUse": {
+              "input": {
+                "action_class": "runbook_step",
+                "confidence": 0.9,
+                "evidence_ids": [
+                  "3634d88b077877976eb462401a41e8a51405fa19850be8c5bd77dd67b542c3c0"
+                ],
+                "revert_commit": null,
+                "root_cause": "backup_stale",
+                "runbook_step": "rerun_backup_job",
+                "summary": "The alert indicates that the most recent successful database backup is older than 48 hours, which is beyond the acceptable limit. The latest backup job failed due to a password authentication error. The action is to rerun the backup job after fixing the authentication issue."
+              },
+              "name": "report_triage",
+              "toolUseId": "tooluse_AWNdrVXNyPZpeDpbeps1Wh"
+            }
+          }
+        ],
+        "role": "assistant"
+      }
+    },
+    "stopReason": "tool_use",
+    "usage": {
+      "inputTokens": 5589,
+      "outputTokens": 174,
+      "totalTokens": 5763
+    }
+  },
+  "step": 1,
+  "throttle_retries": 0,
+  "timestamp": "2026-12-31T15:15:54Z"
+}

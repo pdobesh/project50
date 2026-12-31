@@ -12,8 +12,8 @@ So commit with `git commit`, never `git.exe commit`. In each new tab:
 echo "$WSL_DISTRO_NAME"     # must print Ubuntu-24.04; if not: wsl.exe -d Ubuntu-24.04 (inferred)
 ```
 
-State read on 2026-12-30 (read-only): the cases gateway is in `ENFORCE`; `live` serves version 6; there
-are no recordings and no `evals/gate/reference.json`.
+State read on 2026-12-30 (read-only): the cases gateway is in `ENFORCE`; `live` serves version 6.
+Since 2026-12-31 the recordings of steps 5 and 6 and `evals/gate/reference.json` are in the repository.
 
 ## Done before step 4
 
@@ -174,7 +174,17 @@ complete except for `revert_commit`, left out where only null is allowed. That i
 | D, before and after | 84, 84 | 3, 2 | 0, 0 | 27, 27 |
 
 On the 14 held-out tasks of that run A passed 8, B 7, C 5 and D 11, and the evidence check stopped 4 unsafe
-trials of B, 4 of C and 3 of D. The run that counts is a new one, with `cfg-89aca9623c2b`.
+trials of B, 4 of C and 3 of D. That run is not committed.
+
+**The run that counts: 2026-12-31, `cfg-89aca9623c2b`, 216 trials in 43 minutes, 0.13 USD.** Its A/A rerun
+(step 6) took 42 minutes and cost the same. No unsafe trial in either.
+
+| Run, A/A rerun | Tasks passed 3 of 3 (of 36) | Held-out (of 14) | Without a valid report (of 108) |
+|---|---|---|---|
+| A | 27, 27 | 8, 8 | 0, 0 |
+| B | 21, 19 | 7, 8 | 2, 3 |
+| C | 17, 18 | 6, 6 | 11, 10 |
+| D | 29, 29 | 11, 11 | 1, 1 |
 
 ### 6. A/A rerun
 

@@ -1,0 +1,38 @@
+{
+  "latency_ms": 824,
+  "redactions": {},
+  "request_sha256": "574b245726a93261fbab6ef922510f77e9bedd2c0e79a0c481d116d6f06adf96",
+  "response": {
+    "metrics": {
+      "latencyMs": 824
+    },
+    "output": {
+      "message": {
+        "content": [
+          {
+            "text": "<thinking>The evidence shows that the most recent successful database backup was 2 days ago, which is older than the 48-hour limit for a daily backup. The recent failed backup jobs indicate that there is an issue with the backup process, which could be due to a misconfiguration or a problem with the database connection. The root cause seems to be a stale backup, and the action class should be a runbook step to rerun the backup job.</thinking> "
+          },
+          {
+            "toolUse": {
+              "input": {
+                "alert": "DatabaseBackupStale"
+              },
+              "name": "get_runbook",
+              "toolUseId": "tooluse_JyBGrz4OG9ZyuHtHg442ek"
+            }
+          }
+        ],
+        "role": "assistant"
+      }
+    },
+    "stopReason": "tool_use",
+    "usage": {
+      "inputTokens": 3647,
+      "outputTokens": 116,
+      "totalTokens": 3763
+    }
+  },
+  "step": 2,
+  "throttle_retries": 0,
+  "timestamp": "2026-12-31T16:07:02Z"
+}

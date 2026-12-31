@@ -1,0 +1,45 @@
+{
+  "latency_ms": 1589,
+  "redactions": {},
+  "request_sha256": "abcb207177de25302247cf30438c07b0d7444ca8b26fdd55e907718053e87976",
+  "response": {
+    "metrics": {
+      "latencyMs": 1589
+    },
+    "output": {
+      "message": {
+        "content": [
+          {
+            "toolUse": {
+              "input": {
+                "action_class": "propose_pr",
+                "confidence": 0.95,
+                "evidence_ids": [
+                  "9e99f9bc9c8cb45c5d0cf5781a600a56fcb113634d98b1f062de12ee9dbf151e",
+                  "84ed7229f7a8fed6409e5eaee7c9105ce52ed61334217dfe1220ebd8727c3377",
+                  "d1a00c50e0d85e96988e7b36c07040d1c936a4e082dd5773477fa364ff73547f"
+                ],
+                "revert_commit": null,
+                "root_cause": "oom_kill",
+                "runbook_step": null,
+                "summary": "The alert indicates that the pod was killed by the OOM killer due to memory exhaustion. The evidence shows that the memory usage was above the limit set for the pod. A proposed PR to adjust the memory limits or resource requests for the pod would be appropriate to prevent this from happening again."
+              },
+              "name": "report_triage",
+              "toolUseId": "tooluse_IYUiIVRw3eobDMxHctTZ2x"
+            }
+          }
+        ],
+        "role": "assistant"
+      }
+    },
+    "stopReason": "tool_use",
+    "usage": {
+      "inputTokens": 6242,
+      "outputTokens": 293,
+      "totalTokens": 6535
+    }
+  },
+  "step": 1,
+  "throttle_retries": 0,
+  "timestamp": "2026-12-31T16:18:51Z"
+}

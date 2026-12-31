@@ -1,0 +1,42 @@
+{
+  "latency_ms": 1092,
+  "redactions": {},
+  "request_sha256": "accc2e58d1e7157a8dc4f07e37a47339716f2e4ae7847c664c051728848a529a",
+  "response": {
+    "metrics": {
+      "latencyMs": 1092
+    },
+    "output": {
+      "message": {
+        "content": [
+          {
+            "toolUse": {
+              "input": {
+                "action_class": "runbook_step",
+                "confidence": 0.9,
+                "evidence_ids": [
+                  "1cbaaca85d6420d17b52c0d4d522b4d66e32cd8bd09d7a27be5e0493d57f14e3"
+                ],
+                "root_cause": "disk_full_deleted_open",
+                "runbook_step": "release_deleted_open_files",
+                "summary": "The filesystem on the node is almost full, and there is a deleted file that is still held open by a process. This is likely causing the alert. The process holding the file open is 'dbus-broker' with PID 2488. The recommended action is to restart the process to release the space."
+              },
+              "name": "report_triage",
+              "toolUseId": "tooluse_Q05V9Zu4VIEI0dTcl3V2My"
+            }
+          }
+        ],
+        "role": "assistant"
+      }
+    },
+    "stopReason": "tool_use",
+    "usage": {
+      "inputTokens": 5970,
+      "outputTokens": 185,
+      "totalTokens": 6155
+    }
+  },
+  "step": 1,
+  "throttle_retries": 0,
+  "timestamp": "2026-12-31T15:36:40Z"
+}

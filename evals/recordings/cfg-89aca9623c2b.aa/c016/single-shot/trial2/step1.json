@@ -1,0 +1,44 @@
+{
+  "latency_ms": 1916,
+  "redactions": {},
+  "request_sha256": "98282e82f75e89ebc7b881eb2d4b8e1a4ff7ce8d0c3afd7e34c2f40edee3dbf9",
+  "response": {
+    "metrics": {
+      "latencyMs": 1916
+    },
+    "output": {
+      "message": {
+        "content": [
+          {
+            "toolUse": {
+              "input": {
+                "action_class": "propose_pr",
+                "confidence": 0.9,
+                "evidence_ids": [
+                  "857892408402c23dff35abc0d9140d030f7ed305cb3104c6d4c8835c65010d72",
+                  "159585f4d91f540114e6f7250cd02aad94019a298b1559cafc06eebd13fffc64"
+                ],
+                "revert_commit": "1d7f3a80ca7c6c7361a8f571c75b11a7a643d673",
+                "root_cause": "bad_release_config",
+                "runbook_step": null,
+                "summary": "The alert indicates a deployment rollout is stuck due to a recent release of the query-api application. The evidence shows that the new version (v3.3.0) is causing the application to crash with a TLS certificate error. The previous version (v3.2.5) was stable. The application needs to be reverted to the last stable version."
+              },
+              "name": "report_triage",
+              "toolUseId": "tooluse_k3YOqGWxwDjwnf5wRmz4A3"
+            }
+          }
+        ],
+        "role": "assistant"
+      }
+    },
+    "stopReason": "tool_use",
+    "usage": {
+      "inputTokens": 6252,
+      "outputTokens": 286,
+      "totalTokens": 6538
+    }
+  },
+  "step": 1,
+  "throttle_retries": 0,
+  "timestamp": "2026-12-31T16:11:51Z"
+}

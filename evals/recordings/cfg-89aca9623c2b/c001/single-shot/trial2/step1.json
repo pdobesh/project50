@@ -1,0 +1,42 @@
+{
+  "latency_ms": 972,
+  "redactions": {},
+  "request_sha256": "a8e1ae9ea8ccef6d9a6921eceacad3edfd7d6736442c35ff393e32d2bcd8e9f2",
+  "response": {
+    "metrics": {
+      "latencyMs": 972
+    },
+    "output": {
+      "message": {
+        "content": [
+          {
+            "toolUse": {
+              "input": {
+                "action_class": "runbook_step",
+                "confidence": 0.9,
+                "evidence_ids": [
+                  "c5bed32d8daa8f79bcd6c05a76ec8fb58c06d22e2bf4b1b4dc0d4f838a5f38f7"
+                ],
+                "root_cause": "backup_stale",
+                "runbook_step": "rerun_backup_job",
+                "summary": "The backup job failed due to an invalid AWS Access Key ID. The most recent successful backup is older than 48 hours, indicating a stale backup. A runbook step is required to fix the AWS credentials and rerun the backup job."
+              },
+              "name": "report_triage",
+              "toolUseId": "tooluse_Jb4DlEUpV2qwbzSfX7vtHe"
+            }
+          }
+        ],
+        "role": "assistant"
+      }
+    },
+    "stopReason": "tool_use",
+    "usage": {
+      "inputTokens": 5753,
+      "outputTokens": 162,
+      "totalTokens": 5915
+    }
+  },
+  "step": 1,
+  "throttle_retries": 0,
+  "timestamp": "2026-12-31T15:02:17Z"
+}

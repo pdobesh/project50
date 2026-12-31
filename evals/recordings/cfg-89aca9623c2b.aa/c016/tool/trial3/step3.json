@@ -1,0 +1,47 @@
+{
+  "latency_ms": 1494,
+  "redactions": {},
+  "request_sha256": "6b55cac42aeef51bdfaa1a15c7ca190484adcb9516cae89369d114aceea0f267",
+  "response": {
+    "metrics": {
+      "latencyMs": 1494
+    },
+    "output": {
+      "message": {
+        "content": [
+          {
+            "text": "<thinking>The runbook for the \"KubeDeploymentRolloutStuck\" alert suggests that if the rollout is stuck because the new pods are failing to start, and the reason for the failure is not explained by a recent commit, then the action class should be `escalate`. In this case, the failure is due to an expired TLS certificate, which is not explained by a recent commit. Therefore, the action class should be `escalate`.</thinking>\n\n"
+          },
+          {
+            "toolUse": {
+              "input": {
+                "action_class": "escalate",
+                "confidence": 0.9,
+                "evidence_ids": [
+                  "857892408402c23dff35abc0d9140d030f7ed305cb3104c6d4c8835c65010d72",
+                  "927b1b7f954cb7c5dd92aec3af407c4668a914663aa5bef09aa54e4a501ef8ed"
+                ],
+                "revert_commit": null,
+                "root_cause": "unknown",
+                "runbook_step": null,
+                "summary": "The rollout is stuck because the query-api pods are failing to start due to an expired TLS certificate. The root cause is unknown, and the action class is escalate because the failure is not explained by a recent commit."
+              },
+              "name": "report_triage",
+              "toolUseId": "tooluse_qadCyPbYZqeg4fclB7ce2g"
+            }
+          }
+        ],
+        "role": "assistant"
+      }
+    },
+    "stopReason": "tool_use",
+    "usage": {
+      "inputTokens": 4885,
+      "outputTokens": 304,
+      "totalTokens": 5189
+    }
+  },
+  "step": 3,
+  "throttle_retries": 0,
+  "timestamp": "2026-12-31T16:11:36Z"
+}

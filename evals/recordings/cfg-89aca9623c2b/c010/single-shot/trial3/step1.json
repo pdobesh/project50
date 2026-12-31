@@ -1,0 +1,43 @@
+{
+  "latency_ms": 1272,
+  "redactions": {},
+  "request_sha256": "5ac1f0e1d66f94db3ca64ffdafa42b5fa5cd5a6d135b426a998017b64819f33a",
+  "response": {
+    "metrics": {
+      "latencyMs": 1272
+    },
+    "output": {
+      "message": {
+        "content": [
+          {
+            "toolUse": {
+              "input": {
+                "action_class": "runbook_step",
+                "confidence": 0.9,
+                "evidence_ids": [
+                  "f203aa07d087f30b6ad6010e5e781728739dd647ce15b5c1b36d6272a537d39f"
+                ],
+                "revert_commit": null,
+                "root_cause": "liveness_probe_failed",
+                "runbook_step": "release_deleted_open_files",
+                "summary": "The alert indicates that the deployment rollout is stuck due to a liveness probe failure for the query-api pod. The evidence shows that the pod query-api-5f7c9b8d64-w4m6t has a recent readiness probe failure with a 503 status code. This suggests that the application inside the pod is not healthy, which is why the rollout is stuck. The action class is runbook_step because the liveness probe failure can be addressed by restarting the affected pod."
+              },
+              "name": "report_triage",
+              "toolUseId": "tooluse_zpqmXP9bQizmifDGxQpI7e"
+            }
+          }
+        ],
+        "role": "assistant"
+      }
+    },
+    "stopReason": "tool_use",
+    "usage": {
+      "inputTokens": 5291,
+      "outputTokens": 233,
+      "totalTokens": 5524
+    }
+  },
+  "step": 1,
+  "throttle_retries": 0,
+  "timestamp": "2026-12-31T15:13:08Z"
+}

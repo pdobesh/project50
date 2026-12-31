@@ -1,0 +1,42 @@
+{
+  "latency_ms": 943,
+  "redactions": {},
+  "request_sha256": "211355ac878bfb1ab28ae8a117ae2d542a1ba5280adcc615619a721b0c4de438",
+  "response": {
+    "metrics": {
+      "latencyMs": 943
+    },
+    "output": {
+      "message": {
+        "content": [
+          {
+            "toolUse": {
+              "input": {
+                "action_class": "runbook_step",
+                "confidence": 0.9,
+                "evidence_ids": [
+                  "3634d88b077877976eb462401a41e8a51405fa19850be8c5bd77dd67b542c3c0"
+                ],
+                "root_cause": "backup_stale",
+                "runbook_step": "rerun_backup_job",
+                "summary": "The alert indicates that the database backup is stale, as the last successful backup is older than 48 hours. The most recent backup job failed due to a password authentication error. The action to take is to rerun the backup job after fixing the authentication issue."
+              },
+              "name": "report_triage",
+              "toolUseId": "tooluse_8F3I9tRwvvLAeeCrcHKDHz"
+            }
+          }
+        ],
+        "role": "assistant"
+      }
+    },
+    "stopReason": "tool_use",
+    "usage": {
+      "inputTokens": 5589,
+      "outputTokens": 169,
+      "totalTokens": 5758
+    }
+  },
+  "step": 1,
+  "throttle_retries": 0,
+  "timestamp": "2026-12-31T16:08:03Z"
+}

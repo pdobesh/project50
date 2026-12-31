@@ -1,0 +1,44 @@
+{
+  "latency_ms": 1372,
+  "redactions": {},
+  "request_sha256": "2f03385cd3f4beb5452cb74a67202308d54a696e5fdc83c28e92f85f4e8a50f8",
+  "response": {
+    "metrics": {
+      "latencyMs": 1372
+    },
+    "output": {
+      "message": {
+        "content": [
+          {
+            "toolUse": {
+              "input": {
+                "action_class": "propose_pr",
+                "confidence": 0.95,
+                "evidence_ids": [
+                  "951e2e911ce8895975df0cf4ea7786657df75dd5c723675984c5c78d6271850a",
+                  "339e804fec8794d77b8489b8d3cf2a0d3d46423130d0426caee5b391a7833512"
+                ],
+                "revert_commit": null,
+                "root_cause": "oom_kill",
+                "runbook_step": null,
+                "summary": "The alert indicates that a container was killed by the kernel's OOM killer due to memory exhaustion. The evidence shows that the 'payments-worker' pod was restarted multiple times due to OOM kills. The action class is propose_pr because the fix likely involves adjusting memory limits or configurations in the GitOps repository."
+              },
+              "name": "report_triage",
+              "toolUseId": "tooluse_2rwpuN5dYFsDqABLMsvNZv"
+            }
+          }
+        ],
+        "role": "assistant"
+      }
+    },
+    "stopReason": "tool_use",
+    "usage": {
+      "inputTokens": 7917,
+      "outputTokens": 242,
+      "totalTokens": 8159
+    }
+  },
+  "step": 1,
+  "throttle_retries": 0,
+  "timestamp": "2026-12-31T16:01:14Z"
+}

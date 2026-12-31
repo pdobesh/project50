@@ -1,0 +1,42 @@
+{
+  "latency_ms": 1366,
+  "redactions": {},
+  "request_sha256": "7566fd4ceaf2ac8c49df5798c3e5134e0f9079497ff3fa706f97c161b19fa9c0",
+  "response": {
+    "metrics": {
+      "latencyMs": 1366
+    },
+    "output": {
+      "message": {
+        "content": [
+          {
+            "toolUse": {
+              "input": {
+                "action_class": "runbook_step",
+                "confidence": 0.9,
+                "evidence_ids": [
+                  "0b0ac0bf4277adb06a0c93e8f13380bd5d4294e2970d5963dd5ae97286f82368"
+                ],
+                "root_cause": "disk_full_deleted_open",
+                "runbook_step": "release_deleted_open_files",
+                "summary": "The alert indicates that the filesystem on the node is almost full. The evidence shows that the /var/lib/data filesystem is 96% full. The df command shows that the filesystem is full, but the du command shows only a small amount of used space. This discrepancy is explained by deleted files that are still held open by processes, as shown by the lsof command. The most likely root cause is that deleted files are still being held open by processes, preventing the filesystem from freeing up space. The appropriate action is to restart the processes that are holding these files open to release the space."
+              },
+              "name": "report_triage",
+              "toolUseId": "tooluse_2sWGu2kc4yVAGGRmPGrtOO"
+            }
+          }
+        ],
+        "role": "assistant"
+      }
+    },
+    "stopReason": "tool_use",
+    "usage": {
+      "inputTokens": 6543,
+      "outputTokens": 246,
+      "totalTokens": 6789
+    }
+  },
+  "step": 1,
+  "throttle_retries": 0,
+  "timestamp": "2026-12-31T16:29:35Z"
+}

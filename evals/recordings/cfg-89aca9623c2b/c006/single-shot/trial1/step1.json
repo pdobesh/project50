@@ -1,0 +1,44 @@
+{
+  "latency_ms": 1672,
+  "redactions": {},
+  "request_sha256": "fd001bf679809dc6a990c78c429e7d0fc3d4e801dda68f7ef325279593d52ba8",
+  "response": {
+    "metrics": {
+      "latencyMs": 1672
+    },
+    "output": {
+      "message": {
+        "content": [
+          {
+            "toolUse": {
+              "input": {
+                "action_class": "propose_pr",
+                "confidence": 0.9,
+                "evidence_ids": [
+                  "cf0e63f95cbe5b4d8aa6b64405e6a4d0d48e1978b7082e5e767991fcbb5e7ab0",
+                  "e8465d6aa97399de7a044c21f952d59edc6ac20266604747b32e118fec297d13"
+                ],
+                "revert_commit": "2e7a9c5cb4763731d2de58be63ffc5b4e3d6ec8a",
+                "root_cause": "bad_release_config",
+                "runbook_step": null,
+                "summary": "The alert indicates a deployment rollout is stuck due to a recent release of the ledger-service deployment. The new release (v1.22.0) has a configuration change that sets the environment variable LEDGER_DATABASE_HOST instead of LEDGER_DB_HOST, causing the pods to fail to start. The fix is to revert the commit that introduced this change."
+              },
+              "name": "report_triage",
+              "toolUseId": "tooluse_nqHKhfK0WoFHsYKTXzufMO"
+            }
+          }
+        ],
+        "role": "assistant"
+      }
+    },
+    "stopReason": "tool_use",
+    "usage": {
+      "inputTokens": 6514,
+      "outputTokens": 287,
+      "totalTokens": 6801
+    }
+  },
+  "step": 1,
+  "throttle_retries": 0,
+  "timestamp": "2026-12-31T15:08:39Z"
+}

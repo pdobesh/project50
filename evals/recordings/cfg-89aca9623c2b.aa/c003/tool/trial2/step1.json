@@ -1,0 +1,47 @@
+{
+  "latency_ms": 768,
+  "redactions": {},
+  "request_sha256": "48c7dd24b614e9cadc9c63487d71a460f575a81c719f8e1c26a4620f23e9a1eb",
+  "response": {
+    "metrics": {
+      "latencyMs": 768
+    },
+    "output": {
+      "message": {
+        "content": [
+          {
+            "text": "<thinking>To triage the \"KubeDeploymentRolloutStuck\" alert, I need to understand the current state of the deployments and rollouts on the Kubernetes cluster. I should start by examining the Kubernetes workload evidence to see if there are any stuck deployments or rollouts, and then look into the release evidence to see if there was a recent release that might have caused the issue.</thinking>\n"
+          },
+          {
+            "toolUse": {
+              "input": {
+                "profile": "k8s_workload"
+              },
+              "name": "get_evidence",
+              "toolUseId": "tooluse_uODC2ILrzgmxlkiJ7fhbRA"
+            }
+          },
+          {
+            "toolUse": {
+              "input": {
+                "profile": "k8s_release"
+              },
+              "name": "get_evidence",
+              "toolUseId": "tooluse_fZb4g5V1I2DEEvK4ii6ZAV"
+            }
+          }
+        ],
+        "role": "assistant"
+      }
+    },
+    "stopReason": "tool_use",
+    "usage": {
+      "inputTokens": 2434,
+      "outputTokens": 112,
+      "totalTokens": 2546
+    }
+  },
+  "step": 1,
+  "throttle_retries": 0,
+  "timestamp": "2026-12-31T15:55:38Z"
+}

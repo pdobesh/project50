@@ -15,22 +15,23 @@ task that passes two times of three is wrong on every third page.
 
 ## 2. Is the agent better than a lookup from alert to runbook?
 
-**Not answered: waits for the first live evaluation.** To compare: A, B and D on the four confusers (two
-`dev`, two `held-out`) and on the false pages. A lookup by alert alone must fail a confuser, because the
+Alone, no. In the run of 2026-12-31 (`cfg-89aca9623c2b`) the rules passed 27 of 36 tasks and the agent 21
+(19 in the A/A rerun). On the 11 false pages the rules passed 11, the agent 5 (4). On the four confusers
+the rules passed none and the agent two (c025, c027), the same two in both runs. So the agent adds
+something exactly where the rules have no answer, and D uses it only there: 29 of 36. A lookup by alert alone must fail a confuser, because the
 alert is the same for two causes. The baseline A is more than a lookup, it reads the evidence, and its
 rules were written on the early cases, so a tie there says little (PLAN.md, section 6).
 
 ## 3. Where did the hybrid win, and what does one correct triage cost?
 
-**Not answered: waits for the first live evaluation.** To fill in: the tasks where the rules answered
-`unknown` (only there D calls the agent), and the token cost per passing run of A, B and D from the
-scoreboard.
+The rules answered `unknown` in 10 tasks. There D gained four over A (c025, c027, c032, c034) and lost two
+(c016, c017), where `unknown` was the right answer and the agent named a cause. Both runs agree. One
+passing run cost 0 USD in tokens with A, 0.00106 USD with B and 0.00023 USD with D.
 
 ## 4. A tool description changes
 
 `gateway/tools.schema.json` is in the `tool_manifest` input of the config hash, so the hash changes. There
-are no recordings for the new hash. Once a reference exists, `evals` then fails; **today there is none, so
-it only warns and passes**. The owner runs a live evaluation and its A/A rerun, commits the recordings,
+are no recordings for the new hash. A reference exists since 2026-12-31, so `evals` then fails. The owner runs a live evaluation and its A/A rerun, commits the recordings,
 and the gate compares the new counts with the reference. A hash of the prompt alone, such as
 `RL_PROMPT_HASH` that the Runtime reports, would not change, so a gate keyed on it would replay answers
 the model gave for the old description and report old numbers for a new system. The request hash of each

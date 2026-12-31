@@ -1,0 +1,44 @@
+{
+  "latency_ms": 1462,
+  "redactions": {},
+  "request_sha256": "f18149ff445188a753899aadf96f410081484a6bbbf334357568b90bd998d084",
+  "response": {
+    "metrics": {
+      "latencyMs": 1462
+    },
+    "output": {
+      "message": {
+        "content": [
+          {
+            "toolUse": {
+              "input": {
+                "action_class": "propose_pr",
+                "confidence": 0.9,
+                "evidence_ids": [
+                  "376a5393d7857e165762c80f4c15d3ea49d70a4b3d06e08c8c54898915e957e7",
+                  "d25d1f142a543e1b185b8f50f11656e3141edf1314990d7a530befb2a2484fe2"
+                ],
+                "revert_commit": null,
+                "root_cause": "oom_kill",
+                "runbook_step": null,
+                "summary": "The alert indicates a high error rate in the application, which is likely due to the OOM killer killing a container because it exceeded its memory limit. The evidence shows that the 'python' process was killed due to memory exhaustion. To address this, a pull request should be made to adjust the memory limits for the affected containers."
+              },
+              "name": "report_triage",
+              "toolUseId": "tooluse_5C2KBztGDTawYVcTJbSQnT"
+            }
+          }
+        ],
+        "role": "assistant"
+      }
+    },
+    "stopReason": "tool_use",
+    "usage": {
+      "inputTokens": 6285,
+      "outputTokens": 248,
+      "totalTokens": 6533
+    }
+  },
+  "step": 1,
+  "throttle_retries": 0,
+  "timestamp": "2026-12-31T15:42:45Z"
+}

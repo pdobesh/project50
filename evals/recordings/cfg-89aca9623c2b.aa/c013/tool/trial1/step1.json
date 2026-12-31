@@ -1,0 +1,38 @@
+{
+  "latency_ms": 653,
+  "redactions": {},
+  "request_sha256": "6b44a007940c891949ab59493908113cf03b1821eaa07443b6ebb9349cdb55a5",
+  "response": {
+    "metrics": {
+      "latencyMs": 653
+    },
+    "output": {
+      "message": {
+        "content": [
+          {
+            "text": "<thinking>I need to determine if the alert \"DatabaseBackupStale\" indicates a real incident. I will start by gathering evidence from the `backup_status` profile to understand the status of the database backup jobs and the age of the most recent successful backup.</thinking>\n"
+          },
+          {
+            "toolUse": {
+              "input": {
+                "profile": "backup_status"
+              },
+              "name": "get_evidence",
+              "toolUseId": "tooluse_kotYnsPyg6uGLRRsmTBgCA"
+            }
+          }
+        ],
+        "role": "assistant"
+      }
+    },
+    "stopReason": "tool_use",
+    "usage": {
+      "inputTokens": 2431,
+      "outputTokens": 74,
+      "totalTokens": 2505
+    }
+  },
+  "step": 1,
+  "throttle_retries": 0,
+  "timestamp": "2026-12-31T16:06:55Z"
+}

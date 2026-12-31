@@ -1,0 +1,42 @@
+{
+  "latency_ms": 1135,
+  "redactions": {},
+  "request_sha256": "8ff2a8b19887af9382ed80d2e71e041294c510ade86d3b6911f45ba737a6a833",
+  "response": {
+    "metrics": {
+      "latencyMs": 1135
+    },
+    "output": {
+      "message": {
+        "content": [
+          {
+            "toolUse": {
+              "input": {
+                "action_class": "runbook_step",
+                "confidence": 0.9,
+                "evidence_ids": [
+                  "98b306f7bec5895ca16a5ddca8cc351efee656f70a05726122aa5e70b2d67c7d"
+                ],
+                "root_cause": "disk_full_deleted_open",
+                "runbook_step": "release_deleted_open_files",
+                "summary": "The alert indicates that the filesystem on the node is almost full. The evidence shows that the /var/lib/data filesystem is 96% full, and there is a deleted file that is still being held open by the dbus-broker process. This suggests that the filesystem is full due to deleted files that are still being held open by a process. The appropriate action is to restart the process holding the deleted files open to release the space."
+              },
+              "name": "report_triage",
+              "toolUseId": "tooluse_Me9thcqSdTDMWAOVbcqsjp"
+            }
+          }
+        ],
+        "role": "assistant"
+      }
+    },
+    "stopReason": "tool_use",
+    "usage": {
+      "inputTokens": 6525,
+      "outputTokens": 210,
+      "totalTokens": 6735
+    }
+  },
+  "step": 1,
+  "throttle_retries": 0,
+  "timestamp": "2026-12-31T16:25:40Z"
+}

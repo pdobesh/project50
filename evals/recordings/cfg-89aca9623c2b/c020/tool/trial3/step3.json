@@ -1,0 +1,38 @@
+{
+  "latency_ms": 675,
+  "redactions": {},
+  "request_sha256": "99b5e4505cfd5fb0e6c4b35c406d533ef64f1da78eef97270ac1a0967a33d6f4",
+  "response": {
+    "metrics": {
+      "latencyMs": 675
+    },
+    "output": {
+      "message": {
+        "content": [
+          {
+            "text": "<thinking>The kernel logs do not show any OOM killer messages or other critical issues. The readiness probe failure for the `search-indexer` pod could be due to a transient issue or a configuration problem. I need to check the application logs to see if there are any high error rates or patterns that could indicate a systemic problem. I'll also check the release profile to see if there have been any recent changes that could be related to the issue.</thinking> "
+          },
+          {
+            "toolUse": {
+              "input": {
+                "profile": "k8s_release"
+              },
+              "name": "get_evidence",
+              "toolUseId": "tooluse_GY5fKSbECkZMeqp6yBO6ug"
+            }
+          }
+        ],
+        "role": "assistant"
+      }
+    },
+    "stopReason": "tool_use",
+    "usage": {
+      "inputTokens": 4344,
+      "outputTokens": 116,
+      "totalTokens": 4460
+    }
+  },
+  "step": 3,
+  "throttle_retries": 0,
+  "timestamp": "2026-12-31T15:23:56Z"
+}
