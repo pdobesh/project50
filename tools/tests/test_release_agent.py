@@ -240,14 +240,24 @@ def test_gate_rule_7_refuses_a_second_variables_file(tmp_path, monkeypatch):
     assert report.failed and "agent.auto.tfvars only" in report.text()
 
 
-def test_gate_rule_7_runs_the_check_on_a_release_change():
-    """In this repository there is no live run yet, so a release change must fail rule 7."""
+@pytest.mark.parametrize("code, status", [(0, "PASS"), (1, "FAIL")])
+def test_gate_rule_7_runs_the_check_on_a_release_change(code, status, tmp_path, monkeypatch):
+    """The exit code of the release tool decides, called with exactly these arguments."""
+    assert gate.RELEASE_TOOL == ROOT / "tools" / "release_agent.py"
+    tool = tmp_path / "release_agent.py"
+    tool.write_text(f"import sys\nsys.exit({code} if sys.argv[1:] == ['check', '--release', '--base', 'abc'] else 3)\n",
+                    encoding="utf-8")
+    monkeypatch.setattr(gate, "RELEASE_TOOL", tool)
     report = gate.Report()
-    gate._check_release(report, ["agent/release.json"])
-    assert [(s, r) for s, r, _ in report.lines] == [("FAIL", "7")]
+    gate._check_release(report, ["agent/release.json"], "abc")
+    assert [(s, r) for s, r, _ in report.lines] == [(status, "7")]
 
 
-def test_the_command_fails_without_a_live_run():
-    done = subprocess.run([sys.executable, "tools/release_agent.py", "check"], cwd=ROOT, capture_output=True,
+def test_the_command_fails_without_a_live_run(tmp_path):
+    """The script itself, run as a program: rule 7 and release.yml rely on its exit code."""
+    code = ("import sys, runpy; from pathlib import Path; from evals import suite; suite.RECORDINGS = Path(sys.argv[1]); "
+            "sys.argv = ['release_agent.py', 'check']; runpy.run_path('tools/release_agent.py', run_name='__main__')")
+    done = subprocess.run([sys.executable, "-c", code, str(tmp_path)], cwd=ROOT, capture_output=True,
                           encoding="utf-8", errors="replace")  # the child writes the locale encoding, also under -X utf8
     assert done.returncode == 1 and done.stdout.startswith(f"release check FAILED for {SHORT}")
+    assert "no recordings" in done.stdout
