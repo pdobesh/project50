@@ -1,0 +1,45 @@
+{
+  "latency_ms": 1514,
+  "redactions": {},
+  "request_sha256": "c801458dfc1d80585a64f3a79df0b49fe21110a9d5b56e8d0fcbcc482cf13cd8",
+  "response": {
+    "metrics": {
+      "latencyMs": 1514
+    },
+    "output": {
+      "message": {
+        "content": [
+          {
+            "toolUse": {
+              "input": {
+                "action_class": "no_action",
+                "confidence": 0.9,
+                "evidence_ids": [
+                  "1d62a14fd816e8e0aba3bf816d7721cfa32c9254748511410af50fc142c60e41",
+                  "a01dc0467ccb4033b584f75fa4b061aa4573882111ee5d24ebf65780821a73a9",
+                  "732f7df08ebf2a5346bb303e649b804a0fd2e41bfc7c1fb31b77901dc71958b7"
+                ],
+                "revert_commit": null,
+                "root_cause": "none",
+                "runbook_step": null,
+                "summary": "The alert indicates that a pod has restarted, but the workload is currently healthy. The disk is not full, there is no OOM kill, and the pod restarts are not due to a liveness probe failure. The evidence suggests that the restarts are not caused by any of the listed root causes, and the system is stable now."
+              },
+              "name": "report_triage",
+              "toolUseId": "tooluse_lRRXaw22bJQ2VzWR1fYlZ9"
+            }
+          }
+        ],
+        "role": "assistant"
+      }
+    },
+    "stopReason": "tool_use",
+    "usage": {
+      "inputTokens": 5456,
+      "outputTokens": 299,
+      "totalTokens": 5755
+    }
+  },
+  "step": 1,
+  "throttle_retries": 0,
+  "timestamp": "2026-12-31T15:37:55Z"
+}

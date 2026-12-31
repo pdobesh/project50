@@ -1,0 +1,43 @@
+{
+  "latency_ms": 1079,
+  "redactions": {},
+  "request_sha256": "5ac1f0e1d66f94db3ca64ffdafa42b5fa5cd5a6d135b426a998017b64819f33a",
+  "response": {
+    "metrics": {
+      "latencyMs": 1079
+    },
+    "output": {
+      "message": {
+        "content": [
+          {
+            "toolUse": {
+              "input": {
+                "action_class": "runbook_step",
+                "confidence": 0.9,
+                "evidence_ids": [
+                  "f203aa07d087f30b6ad6010e5e781728739dd647ce15b5c1b36d6272a537d39f"
+                ],
+                "revert_commit": null,
+                "root_cause": "liveness_probe_failed",
+                "runbook_step": "release_deleted_open_files",
+                "summary": "The alert indicates that the deployment rollout is stuck due to a liveness probe failure for the query-api pod. The evidence shows that the pod has failed its liveness probe and is not healthy. The most likely root cause is a liveness probe failure, and the recommended action is to restart the affected pod to resolve the issue."
+              },
+              "name": "report_triage",
+              "toolUseId": "tooluse_enwIhX9uBgaDs2zV2AFoU0"
+            }
+          }
+        ],
+        "role": "assistant"
+      }
+    },
+    "stopReason": "tool_use",
+    "usage": {
+      "inputTokens": 5291,
+      "outputTokens": 193,
+      "totalTokens": 5484
+    }
+  },
+  "step": 1,
+  "throttle_retries": 0,
+  "timestamp": "2026-12-31T15:12:52Z"
+}

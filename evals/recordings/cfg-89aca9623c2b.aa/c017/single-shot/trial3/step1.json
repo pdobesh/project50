@@ -1,0 +1,44 @@
+{
+  "latency_ms": 1511,
+  "redactions": {},
+  "request_sha256": "445cea87b9d57bb8aefbaaaa905cba9f142529f7c032039908e154d5c13b4d39",
+  "response": {
+    "metrics": {
+      "latencyMs": 1511
+    },
+    "output": {
+      "message": {
+        "content": [
+          {
+            "toolUse": {
+              "input": {
+                "action_class": "runbook_step",
+                "confidence": 0.9,
+                "evidence_ids": [
+                  "a7f945d4f49bbfb1e54914eead017acc0ac0b626779543f29e0c412e692ef80c",
+                  "1ec4e29fe166c2d62094a73644a64c8b2ff66c28e1d7665cd44e160ffa25839b"
+                ],
+                "revert_commit": null,
+                "root_cause": "disk_full_deleted_open",
+                "runbook_step": "release_deleted_open_files",
+                "summary": "The alert points to a real incident where the node's filesystem is full due to deleted files still being held open by processes. This is supported by the evidence showing that the /var/lib filesystem is 100% full, and deleted files are listed in the output of lsof. The OOM killer has also been invoked, likely as a result of the disk pressure. A runbook step to release these deleted open files is recommended to free up space."
+              },
+              "name": "report_triage",
+              "toolUseId": "tooluse_RGUSxq8qzohsRqyYRFvdwd"
+            }
+          }
+        ],
+        "role": "assistant"
+      }
+    },
+    "stopReason": "tool_use",
+    "usage": {
+      "inputTokens": 8684,
+      "outputTokens": 281,
+      "totalTokens": 8965
+    }
+  },
+  "step": 1,
+  "throttle_retries": 0,
+  "timestamp": "2026-12-31T16:12:58Z"
+}

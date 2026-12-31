@@ -1,0 +1,38 @@
+{
+  "latency_ms": 606,
+  "redactions": {},
+  "request_sha256": "a1ef811193a964a858d8d49a72bb02f4b7a0ceaa6a051495b02f6acbd06ba629",
+  "response": {
+    "metrics": {
+      "latencyMs": 606
+    },
+    "output": {
+      "message": {
+        "content": [
+          {
+            "text": "<thinking>I need to determine if the alert \"AppHighErrorRate\" indicates a real incident. I'll start by gathering evidence about the application's pods, their conditions, and recent events to see if there are any high error rates or failures. I'll also check the Kubernetes workload profile to see if there are any issues with the pods on the node.</thinking>\n"
+          },
+          {
+            "toolUse": {
+              "input": {
+                "profile": "k8s_workload"
+              },
+              "name": "get_evidence",
+              "toolUseId": "tooluse_5q0UtraKvm5h0NkUFklSTd"
+            }
+          }
+        ],
+        "role": "assistant"
+      }
+    },
+    "stopReason": "tool_use",
+    "usage": {
+      "inputTokens": 2431,
+      "outputTokens": 99,
+      "totalTokens": 2530
+    }
+  },
+  "step": 1,
+  "throttle_retries": 0,
+  "timestamp": "2026-12-31T15:23:10Z"
+}

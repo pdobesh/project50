@@ -1,0 +1,38 @@
+{
+  "latency_ms": 916,
+  "redactions": {},
+  "request_sha256": "f5709407d404535354742a57094070538cc0adbf4021ce5f58d0b9761628da58",
+  "response": {
+    "metrics": {
+      "latencyMs": 916
+    },
+    "output": {
+      "message": {
+        "content": [
+          {
+            "text": "<thinking>The evidence shows that the workload is currently healthy, with no recent restarts or node conditions indicating pressure. However, there is a warning about the search-indexer pod's readiness probe failing due to a timeout. This suggests that the application might be experiencing issues, but it's not clear if this is a persistent problem or a transient issue. I need to check the logs for more details on the error rate and the context of the readiness probe failure.</thinking> "
+          },
+          {
+            "toolUse": {
+              "input": {
+                "profile": "k8s_workload"
+              },
+              "name": "get_evidence",
+              "toolUseId": "tooluse_oey9NIXHIt5mhdNH1I0eYj"
+            }
+          }
+        ],
+        "role": "assistant"
+      }
+    },
+    "stopReason": "tool_use",
+    "usage": {
+      "inputTokens": 3705,
+      "outputTokens": 119,
+      "totalTokens": 3824
+    }
+  },
+  "step": 2,
+  "throttle_retries": 0,
+  "timestamp": "2026-12-31T16:16:10Z"
+}

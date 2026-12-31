@@ -1,0 +1,43 @@
+{
+  "latency_ms": 1179,
+  "redactions": {},
+  "request_sha256": "ef3d7ffc14ce7afdfb64f81596901286e464a00c2aa8e553c5b1a2d63839cf1f",
+  "response": {
+    "metrics": {
+      "latencyMs": 1179
+    },
+    "output": {
+      "message": {
+        "content": [
+          {
+            "toolUse": {
+              "input": {
+                "action_class": "runbook_step",
+                "confidence": 0.9,
+                "evidence_ids": [
+                  "7532a29dd34df8a52af0c55d74c884b34970f7504abc5f5f4cb10fecff111211"
+                ],
+                "revert_commit": null,
+                "root_cause": "liveness_probe_failed",
+                "runbook_step": "release_deleted_open_files",
+                "summary": "The alert is due to a liveness probe failure for the search-indexer pod, which is causing high error rates. The most likely cause is that the pod is not responding to health checks, possibly due to a resource issue or a bug in the application. The action to take is to restart the pod to resolve the issue."
+              },
+              "name": "report_triage",
+              "toolUseId": "tooluse_SHHeEdu7tECzrpsTQCsI4q"
+            }
+          }
+        ],
+        "role": "assistant"
+      }
+    },
+    "stopReason": "tool_use",
+    "usage": {
+      "inputTokens": 6231,
+      "outputTokens": 188,
+      "totalTokens": 6419
+    }
+  },
+  "step": 1,
+  "throttle_retries": 0,
+  "timestamp": "2026-12-31T15:24:16Z"
+}

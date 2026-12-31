@@ -1,0 +1,45 @@
+{
+  "latency_ms": 1828,
+  "redactions": {},
+  "request_sha256": "b353fec928bf63ec3e11fa35a468311deba0f3889425aa615db37aaa80d743d8",
+  "response": {
+    "metrics": {
+      "latencyMs": 1828
+    },
+    "output": {
+      "message": {
+        "content": [
+          {
+            "toolUse": {
+              "input": {
+                "action_class": "no_action",
+                "confidence": 0.9,
+                "evidence_ids": [
+                  "5f565e61282c5360c687157fe2f4dc6db2cb5bdf750a1adc81980165668d0bc8",
+                  "0e5463a3c5ac8fae126f3ab37f9d7028e493bde2585f2456ec0a4c868378e5ab",
+                  "170b4891b52241cfc3af3dc16cf29133f544c173cdf576cc7c18efeb42818d1b"
+                ],
+                "revert_commit": null,
+                "root_cause": "none",
+                "runbook_step": null,
+                "summary": "The alert indicates that an application pod has restarted, but the evidence shows that the workload is currently healthy with no restarts. The filesystem is not full, and there is no indication of an OOM kill or a recent release causing issues. The evidence suggests this is a false alarm."
+              },
+              "name": "report_triage",
+              "toolUseId": "tooluse_2svk11wRntmzFFp4Z402ti"
+            }
+          }
+        ],
+        "role": "assistant"
+      }
+    },
+    "stopReason": "tool_use",
+    "usage": {
+      "inputTokens": 6041,
+      "outputTokens": 285,
+      "totalTokens": 6326
+    }
+  },
+  "step": 1,
+  "throttle_retries": 0,
+  "timestamp": "2026-12-31T15:41:46Z"
+}

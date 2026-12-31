@@ -1,0 +1,42 @@
+{
+  "latency_ms": 992,
+  "redactions": {},
+  "request_sha256": "8770ac1343a46faf686cc4826e68a649690d8ab7ee29c9a34e19f26b4a581fab",
+  "response": {
+    "metrics": {
+      "latencyMs": 992
+    },
+    "output": {
+      "message": {
+        "content": [
+          {
+            "toolUse": {
+              "input": {
+                "action_class": "runbook_step",
+                "confidence": 0.9,
+                "evidence_ids": [
+                  "5afa287c6994ee7b998a926b94ee0bf5dfc6928e12cdc2b2cf3bc7fa1e502b3d"
+                ],
+                "root_cause": "backup_stale",
+                "runbook_step": "rerun_backup_job",
+                "summary": "The database backup job has failed recently, and the last successful backup is older than 48 hours. The backup job should be rerun to ensure the database is backed up as per the schedule."
+              },
+              "name": "report_triage",
+              "toolUseId": "tooluse_n5j9HDOqMKDJfCrWVZuYEs"
+            }
+          }
+        ],
+        "role": "assistant"
+      }
+    },
+    "stopReason": "tool_use",
+    "usage": {
+      "inputTokens": 6012,
+      "outputTokens": 150,
+      "totalTokens": 6162
+    }
+  },
+  "step": 1,
+  "throttle_retries": 0,
+  "timestamp": "2026-12-31T15:06:24Z"
+}

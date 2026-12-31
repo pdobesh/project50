@@ -1,0 +1,38 @@
+{
+  "latency_ms": 529,
+  "redactions": {},
+  "request_sha256": "c487d4bc755a36a0d4169693b26ad7ae036b11cb57e1bda1a37138f28a95d57e",
+  "response": {
+    "metrics": {
+      "latencyMs": 529
+    },
+    "output": {
+      "message": {
+        "content": [
+          {
+            "text": "<thinking>I need to determine if the alert \"KubePodOOMKilled\" indicates a real incident. I'll start by checking the kernel logs for OOM killer messages to see if a pod was killed due to memory exhaustion.</thinking>\n"
+          },
+          {
+            "toolUse": {
+              "input": {
+                "profile": "node_kernel"
+              },
+              "name": "get_evidence",
+              "toolUseId": "tooluse_rr4hGPMAvGyDEyxHGqqJH2"
+            }
+          }
+        ],
+        "role": "assistant"
+      }
+    },
+    "stopReason": "tool_use",
+    "usage": {
+      "inputTokens": 2433,
+      "outputTokens": 68,
+      "totalTokens": 2501
+    }
+  },
+  "step": 1,
+  "throttle_retries": 0,
+  "timestamp": "2026-12-31T16:02:54Z"
+}

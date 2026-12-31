@@ -1,0 +1,38 @@
+{
+  "latency_ms": 730,
+  "redactions": {},
+  "request_sha256": "718308036dd27a58aa10200f5974cc14866f5de5903ed646a59a4577e265c608",
+  "response": {
+    "metrics": {
+      "latencyMs": 730
+    },
+    "output": {
+      "message": {
+        "content": [
+          {
+            "text": "<thinking>The evidence shows that there are pods that are restarting, and the logs indicate that the last release set a wrong memory setting, which is causing the pod to be killed by the OOM killer. This matches the \"bad_release_config\" root cause. The action class for this root cause is \"propose_pr\" because the fix is a change in the GitOps repository.</thinking> "
+          },
+          {
+            "toolUse": {
+              "input": {
+                "alert": "AppPodRestarting"
+              },
+              "name": "get_runbook",
+              "toolUseId": "tooluse_PrLQMft6gxJC8oBRbMnSzC"
+            }
+          }
+        ],
+        "role": "assistant"
+      }
+    },
+    "stopReason": "tool_use",
+    "usage": {
+      "inputTokens": 5383,
+      "outputTokens": 103,
+      "totalTokens": 5486
+    }
+  },
+  "step": 2,
+  "throttle_retries": 0,
+  "timestamp": "2026-12-31T15:39:03Z"
+}

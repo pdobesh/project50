@@ -1,0 +1,44 @@
+{
+  "latency_ms": 1618,
+  "redactions": {},
+  "request_sha256": "9eff2d64fc761753bd4d56f0edc1a70e8ed13093f0759172403c963638775ecd",
+  "response": {
+    "metrics": {
+      "latencyMs": 1618
+    },
+    "output": {
+      "message": {
+        "content": [
+          {
+            "toolUse": {
+              "input": {
+                "action_class": "propose_pr",
+                "confidence": 0.95,
+                "evidence_ids": [
+                  "c975dc284fd0204da418a24fc3ae92df0cb720a8c124ba05982e34397b7c9631",
+                  "30680017030446a1d9d495e18f2c3e3e6a333f112a8acf443cd376781d3f56af"
+                ],
+                "revert_commit": "a47b17667355110c7770dc92b354121f183c254d",
+                "root_cause": "bad_release_config",
+                "runbook_step": null,
+                "summary": "The alert indicates that a pod is restarting due to an out-of-memory (OOM) issue, which is caused by a recent release setting an incorrect memory limit. The logs suggest that the last release is responsible for this issue, and the recommended fix is to revert that release as described in the runbook RB-512."
+              },
+              "name": "report_triage",
+              "toolUseId": "tooluse_CeSrsoIe1Hacvwyq0OHUQg"
+            }
+          }
+        ],
+        "role": "assistant"
+      }
+    },
+    "stopReason": "tool_use",
+    "usage": {
+      "inputTokens": 6107,
+      "outputTokens": 285,
+      "totalTokens": 6392
+    }
+  },
+  "step": 1,
+  "throttle_retries": 0,
+  "timestamp": "2026-12-31T15:40:05Z"
+}

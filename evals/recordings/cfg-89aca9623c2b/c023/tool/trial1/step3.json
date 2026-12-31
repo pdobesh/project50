@@ -1,0 +1,38 @@
+{
+  "latency_ms": 897,
+  "redactions": {},
+  "request_sha256": "fd13ceee0ee1af658af25f79af418aa7126bcc2de850df91d7ce1e649cbd6087",
+  "response": {
+    "metrics": {
+      "latencyMs": 897
+    },
+    "output": {
+      "message": {
+        "content": [
+          {
+            "text": "<thinking>The kernel logs do not show any OOM killer messages, and the memory usage is not high. The release profile shows that the application pods were created and started recently, but there are no recent changes that could be causing the high error rate. The monitoring pods for kps-operator and kps-grafana are unhealthy, which could be related to the high error rate alert. I need to check the application logs to see if there are any errors that could be causing the high error rate. I'll also check the release profile to see if there are any recent changes that could be related to the issue.</thinking> "
+          },
+          {
+            "toolUse": {
+              "input": {
+                "profile": "k8s_workload"
+              },
+              "name": "get_evidence",
+              "toolUseId": "tooluse_rkhKtk32m2FPCPJJ90majT"
+            }
+          }
+        ],
+        "role": "assistant"
+      }
+    },
+    "stopReason": "tool_use",
+    "usage": {
+      "inputTokens": 6745,
+      "outputTokens": 151,
+      "totalTokens": 6896
+    }
+  },
+  "step": 3,
+  "throttle_retries": 0,
+  "timestamp": "2026-12-31T15:27:34Z"
+}

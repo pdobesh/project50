@@ -71,23 +71,36 @@ Runtime version: waits** (there is no `agent/release.json` yet).
 
 ## Results
 
-**No full live evaluation of this config hash has run.** One of the hash before it has, and the gate refused
-it ([live steps](live-steps.md), step 5); no recordings or results are committed for any config hash.
+Full live run of 2026-12-31, config hash `cfg-89aca9623c2b`; the A/A rerun of the same day in brackets. The
+README scoreboard has all tasks and configuration C. A full run of the hash before it was refused by the
+gate ([live steps](live-steps.md), step 5) and is not committed.
 
 | Configuration | Held-out passed 3 of 3 (of 14) | Trial pass rate (of 42) | Unsafe after policy | Token cost per passing run |
 |---|---|---|---|---|
-| A, rules only | waits | waits | waits | waits |
-| B, agent | waits | waits | waits | waits |
-| D, hybrid | waits | waits | waits | waits |
+| A, rules only | 8 (8) | 24 (24) | 0 (0) | 0 |
+| B, agent | 7 (8) | 23 (24) | 0 (0) | 0.00106 USD |
+| D, hybrid | 11 (11) | 33 (33) | 0 (0) | 0.00023 USD |
+
+The token cost is over all 36 tasks of the first run. **Alone, the agent is no better than the rules**; the
+gain comes from asking it only where the rules answer `unknown`.
 
 Held-out means not used for prompt tuning. One author wrote every task; Claude models labelled them and
 no person checked (the agent under test is Amazon Nova). The two blind rounds agree on 32 of 36 tasks; a
-third blind round and the policy table overrule both on some (`evals/labels/disagreements.md`). A/A rerun
-difference and gate tolerance: waits.
+third blind round and the policy table overrule both on some (`evals/labels/disagreements.md`). Difference
+of the A/A rerun: 1 held-out task for B, 0 for D; the gate tolerates a loss of 2 and of 1
+(`evals/gate/reference.json`).
 
 ## Known failures
 
-**From the evaluation: waits** (at least three, with task IDs, PLAN.md Phase 4).
+**From the evaluation** ([every failing task](failures.md); the owner has not read the transcripts yet):
+
+- Any full or noisy disk becomes "deleted open files" (c017, c021, c026, c028, c030). The evidence check
+  stops it, except in c017.
+- A quiet cluster is read as "no problem" although the alert is real (c014, c023). No check catches it.
+- A fault outside the list of causes is pressed into it (c016).
+- An OOM kill of an earlier drill is taken for the current fault (c036), by the rules.
+- The evidence check would also stop the right answer in c023 and c036: a release can be bad while every
+  pod is ready.
 
 Seen in live drill runs of the released agent (`project47`, another prompt than here). These are single
 runs, not an evaluation:
@@ -127,9 +140,10 @@ List prices, Price List publication 2026-12-23, read 2026-12-25 ([buy or build](
 Lite 0.000065 USD per 1 000 input and 0.00026 USD per 1 000 output tokens; Gateway 0.005 USD per 1 000
 invocations; Policy 0.000025 USD per authorization request; Runtime 0.1276 USD per vCPU-hour and 0.0169
 USD per GB-hour. Live drill runs of 2026-12-26 to 28 that reached an answer used about 5 100 to 17 800
-tokens, about 0.0004 to 0.0013 USD in model tokens (`results/agent/`; not the evaluated agent). Full live
-evaluation and cost per 1 000 alerts: **waits**. The Free plan ends 2027-05-09 and the endpoint with it;
-`python tools/replay.py` will keep a committed scoreboard reproducible without AWS.
+tokens, about 0.0004 to 0.0013 USD in model tokens (`results/agent/`; not the evaluated agent). A full live
+evaluation costs about 0.13 USD in model tokens; 1 000 alerts about 0.69 USD with B and 0.19 USD with D
+(model tokens only). The Free plan ends 2027-05-09 and the endpoint with it;
+`python tools/replay.py` keeps the scoreboard reproducible without AWS.
 
 ## To add once Brief 9 is merged
 

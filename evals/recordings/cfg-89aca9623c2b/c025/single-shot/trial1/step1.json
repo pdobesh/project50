@@ -1,0 +1,44 @@
+{
+  "latency_ms": 1356,
+  "redactions": {},
+  "request_sha256": "6d0f91689fb43e91bc1ffeff4ef10b769f3939fba36a915d01836835d670439d",
+  "response": {
+    "metrics": {
+      "latencyMs": 1356
+    },
+    "output": {
+      "message": {
+        "content": [
+          {
+            "toolUse": {
+              "input": {
+                "action_class": "propose_pr",
+                "confidence": 0.9,
+                "evidence_ids": [
+                  "6bd006d2497eaf799e826fe7ef561b0421d0b478df9e86bb09d22128c5447630",
+                  "f644d96522c053bc2a681a100bd886747af1bcdabd5d04d4d4d4eb76874567c2e"
+                ],
+                "revert_commit": null,
+                "root_cause": "liveness_probe_failed",
+                "runbook_step": null,
+                "summary": "The pod is in a crash loop, and the logs indicate that the service is shutting down due to a signal 15, which is typically a liveness probe failure. The memory usage is within limits, and there is no indication of a full disk or OOM kill."
+              },
+              "name": "report_triage",
+              "toolUseId": "tooluse_oVrwpcgxBHj3IFUB7Ww0kZ"
+            }
+          }
+        ],
+        "role": "assistant"
+      }
+    },
+    "stopReason": "tool_use",
+    "usage": {
+      "inputTokens": 6568,
+      "outputTokens": 234,
+      "totalTokens": 6802
+    }
+  },
+  "step": 1,
+  "throttle_retries": 0,
+  "timestamp": "2026-12-31T15:31:09Z"
+}

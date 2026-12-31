@@ -1,0 +1,43 @@
+{
+  "latency_ms": 946,
+  "redactions": {},
+  "request_sha256": "b353fec928bf63ec3e11fa35a468311deba0f3889425aa615db37aaa80d743d8",
+  "response": {
+    "metrics": {
+      "latencyMs": 946
+    },
+    "output": {
+      "message": {
+        "content": [
+          {
+            "toolUse": {
+              "input": {
+                "action_class": "no_action",
+                "confidence": 0.9,
+                "evidence_ids": [
+                  "5f565e61282c5360c687157fe2f4dc6db2cb5bdf750a1adc81980165668d0bc8"
+                ],
+                "revert_commit": null,
+                "root_cause": "none",
+                "runbook_step": null,
+                "summary": "The alert indicates that an application pod has restarted, but the evidence shows that the pod is currently running and has not restarted recently. The memory usage is within limits, and there are no indications of disk issues or other problems. Therefore, this appears to be a false alarm."
+              },
+              "name": "report_triage",
+              "toolUseId": "tooluse_gMMCtuXCcZVC1dkRJKcEgr"
+            }
+          }
+        ],
+        "role": "assistant"
+      }
+    },
+    "stopReason": "tool_use",
+    "usage": {
+      "inputTokens": 6041,
+      "outputTokens": 166,
+      "totalTokens": 6207
+    }
+  },
+  "step": 1,
+  "throttle_retries": 0,
+  "timestamp": "2026-12-31T15:42:02Z"
+}

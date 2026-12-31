@@ -1,0 +1,38 @@
+{
+  "latency_ms": 900,
+  "redactions": {},
+  "request_sha256": "660531a246de6c024d2edd07831030eec89c6faf1df3c4f579301f3fcb31a76b",
+  "response": {
+    "metrics": {
+      "latencyMs": 900
+    },
+    "output": {
+      "message": {
+        "content": [
+          {
+            "text": "<thinking>The logs for the search-indexer pod show that there are some requests that are timing out, which could be causing the high error rate. The readiness probe failure suggests that the search-indexer service is not responding in a timely manner. This could be due to a configuration issue or a problem with the service itself. I need to check the release history to see if there have been any recent changes that could be causing this issue.</thinking> "
+          },
+          {
+            "toolUse": {
+              "input": {
+                "profile": "k8s_release"
+              },
+              "name": "get_evidence",
+              "toolUseId": "tooluse_l1KcBjTqjunYdORk6MCm3c"
+            }
+          }
+        ],
+        "role": "assistant"
+      }
+    },
+    "stopReason": "tool_use",
+    "usage": {
+      "inputTokens": 5035,
+      "outputTokens": 113,
+      "totalTokens": 5148
+    }
+  },
+  "step": 3,
+  "throttle_retries": 0,
+  "timestamp": "2026-12-31T16:15:24Z"
+}

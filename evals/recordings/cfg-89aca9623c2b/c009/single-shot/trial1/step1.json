@@ -1,0 +1,44 @@
+{
+  "latency_ms": 1502,
+  "redactions": {},
+  "request_sha256": "ee126423ec53676db6a63875851b2c50cf885170730f35c87782d1c2603c976f",
+  "response": {
+    "metrics": {
+      "latencyMs": 1502
+    },
+    "output": {
+      "message": {
+        "content": [
+          {
+            "toolUse": {
+              "input": {
+                "action_class": "propose_pr",
+                "confidence": 0.95,
+                "evidence_ids": [
+                  "1776e4b7e241c498605b3730fdfce28fdbb8f2b09746a51e7cc5f0c73ef7f10f",
+                  "339e804fec8794d77b8489b8d3cf2a0d3d46423130d0426caee5b391a7833512"
+                ],
+                "revert_commit": null,
+                "root_cause": "oom_kill",
+                "runbook_step": null,
+                "summary": "The alert indicates that a pod was killed by the OOM killer due to exceeding its memory limit. The evidence shows multiple instances of the 'java' process being killed because it exceeded its memory limit of 2Gi. The most likely root cause is that the pod is not properly configured to handle its memory requirements. A proposed action is to review and adjust the memory limits and requests for the pod to prevent future OOM kills."
+              },
+              "name": "report_triage",
+              "toolUseId": "tooluse_FMvdmMStvQYwBgOXVn2YcK"
+            }
+          }
+        ],
+        "role": "assistant"
+      }
+    },
+    "stopReason": "tool_use",
+    "usage": {
+      "inputTokens": 8231,
+      "outputTokens": 263,
+      "totalTokens": 8494
+    }
+  },
+  "step": 1,
+  "throttle_retries": 0,
+  "timestamp": "2026-12-31T15:11:48Z"
+}

@@ -1,0 +1,47 @@
+{
+  "latency_ms": 1467,
+  "redactions": {},
+  "request_sha256": "5ad40b3a588eddc12e271482dead95855b72706683e309c2ded624d5afc20eca",
+  "response": {
+    "metrics": {
+      "latencyMs": 1467
+    },
+    "output": {
+      "message": {
+        "content": [
+          {
+            "text": "<thinking>The runbook confirms that the action class for a stale backup is to rerun the backup job. The evidence supports this action class, and the root cause is \"backup_stale\".</thinking> "
+          },
+          {
+            "toolUse": {
+              "input": {
+                "action_class": "runbook_step",
+                "confidence": 0.95,
+                "evidence_ids": [
+                  "3634d88b077877976eb462401a41e8a51405fa19850be8c5bd77dd67b542c3c0",
+                  "b4dcd22a0854b3af52d0b88617fdff609f21542994905798f281b0bcf03530a0"
+                ],
+                "revert_commit": null,
+                "root_cause": "backup_stale",
+                "runbook_step": "rerun_backup_job",
+                "summary": "The alert 'DatabaseBackupStale' indicates that the most recent successful database backup is older than 48 hours, which is the threshold for this alert. The backup job has failed multiple times recently due to a password authentication error. The action class is to rerun the backup job after fixing the authentication issue."
+              },
+              "name": "report_triage",
+              "toolUseId": "tooluse_Mp2xKPEsCPCIf1G0QNlvqT"
+            }
+          }
+        ],
+        "role": "assistant"
+      }
+    },
+    "stopReason": "tool_use",
+    "usage": {
+      "inputTokens": 4229,
+      "outputTokens": 291,
+      "totalTokens": 4520
+    }
+  },
+  "step": 3,
+  "throttle_retries": 0,
+  "timestamp": "2026-12-31T15:15:22Z"
+}

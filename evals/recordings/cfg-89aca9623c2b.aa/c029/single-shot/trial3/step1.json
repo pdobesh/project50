@@ -1,0 +1,43 @@
+{
+  "latency_ms": 1120,
+  "redactions": {},
+  "request_sha256": "3c55db1bdac7301d47f73563cb935cba2234b2f4ccd1573ff8bebd120678e385",
+  "response": {
+    "metrics": {
+      "latencyMs": 1120
+    },
+    "output": {
+      "message": {
+        "content": [
+          {
+            "toolUse": {
+              "input": {
+                "action_class": "no_action",
+                "confidence": 0.9,
+                "evidence_ids": [
+                  "06cb81306d4ded7fc0d2616bf45914622d7d84e79732e50652ae4f402f3b82e3"
+                ],
+                "revert_commit": null,
+                "root_cause": "none",
+                "runbook_step": null,
+                "summary": "The alert 'AppHighErrorRate' does not point to a real incident. The application pods are running and have not been restarted. The filesystem is not full, and there is no indication of OOM kills or configuration issues. The evidence shows that the application pods were scheduled, pulled, created, and started successfully. The logs do not show any errors. Therefore, the alert is likely a false alarm."
+              },
+              "name": "report_triage",
+              "toolUseId": "tooluse_mS5OJ4ZhkYt8JJnTG1VZCB"
+            }
+          }
+        ],
+        "role": "assistant"
+      }
+    },
+    "stopReason": "tool_use",
+    "usage": {
+      "inputTokens": 5971,
+      "outputTokens": 195,
+      "totalTokens": 6166
+    }
+  },
+  "step": 1,
+  "throttle_retries": 0,
+  "timestamp": "2026-12-31T16:26:39Z"
+}

@@ -1,0 +1,38 @@
+{
+  "latency_ms": 557,
+  "redactions": {},
+  "request_sha256": "36d26c460c57dcf848f59a6b03bd08ed58541a53c2a9f25c436c1d6f163bdeae",
+  "response": {
+    "metrics": {
+      "latencyMs": 557
+    },
+    "output": {
+      "message": {
+        "content": [
+          {
+            "text": "<thinking>I need to determine if the alert \"NodeFilesystemAlmostFull\" indicates a real incident. I'll start by checking the disk usage on the node to see if it's full and if there are any deleted files that are still held open by processes, which could be the cause.</thinking>\n"
+          },
+          {
+            "toolUse": {
+              "input": {
+                "profile": "node_disk"
+              },
+              "name": "get_evidence",
+              "toolUseId": "tooluse_lBqsqBoeL1ceM4MP5QpeCd"
+            }
+          }
+        ],
+        "role": "assistant"
+      }
+    },
+    "stopReason": "tool_use",
+    "usage": {
+      "inputTokens": 2432,
+      "outputTokens": 82,
+      "totalTokens": 2514
+    }
+  },
+  "step": 1,
+  "throttle_retries": 0,
+  "timestamp": "2026-12-31T16:23:00Z"
+}

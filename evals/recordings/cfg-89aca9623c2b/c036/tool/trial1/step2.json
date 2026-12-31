@@ -1,0 +1,46 @@
+{
+  "latency_ms": 1430,
+  "redactions": {},
+  "request_sha256": "6d07c094efe0db52e2343be9caae86c24e33f629e089a1e262738d3a67d8192f",
+  "response": {
+    "metrics": {
+      "latencyMs": 1430
+    },
+    "output": {
+      "message": {
+        "content": [
+          {
+            "text": "<thinking>The evidence shows that one pod (pod-1) was OOMKilled, which means it was killed by the kernel's Out-Of-Memory (OOM) killer. This is a clear indication of an incident. The root cause is likely 'oom_kill', and the action class should be 'propose_pr' to adjust the memory limits.</thinking>\n"
+          },
+          {
+            "toolUse": {
+              "input": {
+                "action_class": "propose_pr",
+                "confidence": 0.95,
+                "evidence_ids": [
+                  "d25d1f142a543e1b185b8f50f11656e3141edf1314990d7a530befb2a2484fe2"
+                ],
+                "revert_commit": null,
+                "root_cause": "oom_kill",
+                "runbook_step": null,
+                "summary": "The alert 'AppHighErrorRate' indicates a real incident where a pod was killed by the OOM killer due to exceeding its memory limit. The root cause is 'oom_kill', and the action class is 'propose_pr' to adjust the memory limits."
+              },
+              "name": "report_triage",
+              "toolUseId": "tooluse_VxSEnBF65eLafGQgDb8IWm"
+            }
+          }
+        ],
+        "role": "assistant"
+      }
+    },
+    "stopReason": "tool_use",
+    "usage": {
+      "inputTokens": 4579,
+      "outputTokens": 254,
+      "totalTokens": 4833
+    }
+  },
+  "step": 2,
+  "throttle_retries": 0,
+  "timestamp": "2026-12-31T15:42:12Z"
+}

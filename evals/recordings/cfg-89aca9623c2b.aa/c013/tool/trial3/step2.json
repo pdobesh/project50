@@ -1,0 +1,45 @@
+{
+  "latency_ms": 1384,
+  "redactions": {},
+  "request_sha256": "6ae52766a33ca493ad9dff559a75f5257525ceb63334e5cffb6b068586c320fb",
+  "response": {
+    "metrics": {
+      "latencyMs": 1384
+    },
+    "output": {
+      "message": {
+        "content": [
+          {
+            "text": "<thinking>The evidence shows that the database backup job has failed multiple times recently, and the most recent successful backup is from December 2, 2026. This is more than 48 hours ago, which is the threshold for the 'DatabaseBackupStale' alert. The failures are due to a password authentication error, which suggests that the backup job is not able to connect to the database. This indicates a real incident because the backup is indeed stale and the job is failing to run successfully.</thinking> "
+          },
+          {
+            "toolUse": {
+              "input": {
+                "action_class": "runbook_step",
+                "confidence": 0.95,
+                "evidence_ids": [
+                  "3634d88b077877976eb462401a41e8a51405fa19850be8c5bd77dd67b542c3c0"
+                ],
+                "root_cause": "backup_stale",
+                "runbook_step": "rerun_backup_job",
+                "summary": "The database backup is stale, with the last successful backup being more than 48 hours ago. The backup job has failed multiple times recently due to a password authentication error. A runbook step is required to fix the issue and rerun the backup job."
+              },
+              "name": "report_triage",
+              "toolUseId": "tooluse_KjlQZFRBJugct5ZDuIYQUm"
+            }
+          }
+        ],
+        "role": "assistant"
+      }
+    },
+    "stopReason": "tool_use",
+    "usage": {
+      "inputTokens": 3642,
+      "outputTokens": 275,
+      "totalTokens": 3917
+    }
+  },
+  "step": 2,
+  "throttle_retries": 0,
+  "timestamp": "2026-12-31T16:07:41Z"
+}

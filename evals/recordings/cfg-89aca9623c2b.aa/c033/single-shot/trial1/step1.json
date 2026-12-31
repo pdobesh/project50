@@ -1,0 +1,44 @@
+{
+  "latency_ms": 1415,
+  "redactions": {},
+  "request_sha256": "9eff2d64fc761753bd4d56f0edc1a70e8ed13093f0759172403c963638775ecd",
+  "response": {
+    "metrics": {
+      "latencyMs": 1415
+    },
+    "output": {
+      "message": {
+        "content": [
+          {
+            "toolUse": {
+              "input": {
+                "action_class": "propose_pr",
+                "confidence": 0.95,
+                "evidence_ids": [
+                  "c975dc284fd0204da418a24fc3ae92df0cb720a8c124ba05982e34397b7c9631",
+                  "30680017030446a1d9d495e18f2c3e3e6a333f112a8acf443cd376781d3f56af"
+                ],
+                "revert_commit": null,
+                "root_cause": "bad_release_config",
+                "runbook_step": null,
+                "summary": "The alert indicates that a pod is restarting due to an out-of-memory (OOM) issue, which is caused by a recent release setting an incorrect memory limit. The logs suggest that the last release set a wrong memory setting, and the recommended fix is to revert that release. The action class is 'propose_pr' as the fix requires a change in the GitOps repository."
+              },
+              "name": "report_triage",
+              "toolUseId": "tooluse_AwCGXFUfjfSS8nvcAYoBxN"
+            }
+          }
+        ],
+        "role": "assistant"
+      }
+    },
+    "stopReason": "tool_use",
+    "usage": {
+      "inputTokens": 6107,
+      "outputTokens": 258,
+      "totalTokens": 6365
+    }
+  },
+  "step": 1,
+  "throttle_retries": 0,
+  "timestamp": "2026-12-31T16:30:31Z"
+}

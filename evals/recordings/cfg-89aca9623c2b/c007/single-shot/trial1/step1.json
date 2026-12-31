@@ -1,0 +1,44 @@
+{
+  "latency_ms": 1427,
+  "redactions": {},
+  "request_sha256": "2f03385cd3f4beb5452cb74a67202308d54a696e5fdc83c28e92f85f4e8a50f8",
+  "response": {
+    "metrics": {
+      "latencyMs": 1427
+    },
+    "output": {
+      "message": {
+        "content": [
+          {
+            "toolUse": {
+              "input": {
+                "action_class": "propose_pr",
+                "confidence": 0.95,
+                "evidence_ids": [
+                  "951e2e911ce8895975df0cf4ea7786657df75dd5c723675984c5c78d6271850a",
+                  "339e804fec8794d77b8489b8d3cf2a0d3d46423130d0426caee5b391a7833512"
+                ],
+                "revert_commit": null,
+                "root_cause": "oom_kill",
+                "runbook_step": null,
+                "summary": "The alert indicates that a pod was killed by the OOM killer due to memory exhaustion. The evidence shows that the 'payments-worker' pod was restarted multiple times due to exceeding its memory limit. The root cause is likely a recent release or configuration change that increased memory usage. A proposal to revert the recent commit or adjust memory limits is recommended."
+              },
+              "name": "report_triage",
+              "toolUseId": "tooluse_6kao4nvt80fOzZ9atZfCJv"
+            }
+          }
+        ],
+        "role": "assistant"
+      }
+    },
+    "stopReason": "tool_use",
+    "usage": {
+      "inputTokens": 7917,
+      "outputTokens": 247,
+      "totalTokens": 8164
+    }
+  },
+  "step": 1,
+  "throttle_retries": 0,
+  "timestamp": "2026-12-31T15:09:38Z"
+}

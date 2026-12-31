@@ -1,0 +1,38 @@
+{
+  "latency_ms": 615,
+  "redactions": {},
+  "request_sha256": "36d26c460c57dcf848f59a6b03bd08ed58541a53c2a9f25c436c1d6f163bdeae",
+  "response": {
+    "metrics": {
+      "latencyMs": 615
+    },
+    "output": {
+      "message": {
+        "content": [
+          {
+            "text": "<thinking>I need to determine if the alert \"NodeFilesystemAlmostFull\" is a real incident. I'll start by checking the disk usage on the node to see if it's indeed almost full. I'll use the `get_evidence` tool with the `node_disk` profile to get the necessary information.</thinking>\n"
+          },
+          {
+            "toolUse": {
+              "input": {
+                "profile": "node_disk"
+              },
+              "name": "get_evidence",
+              "toolUseId": "tooluse_zTF8NewioihrSkPjMNXcn1"
+            }
+          }
+        ],
+        "role": "assistant"
+      }
+    },
+    "stopReason": "tool_use",
+    "usage": {
+      "inputTokens": 2432,
+      "outputTokens": 89,
+      "totalTokens": 2521
+    }
+  },
+  "step": 1,
+  "throttle_retries": 0,
+  "timestamp": "2026-12-31T16:05:11Z"
+}

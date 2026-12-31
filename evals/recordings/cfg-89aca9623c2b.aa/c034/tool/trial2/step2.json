@@ -1,0 +1,46 @@
+{
+  "latency_ms": 1350,
+  "redactions": {},
+  "request_sha256": "0f15282edb60894afed2bb8eb41da9f13f1e5cf2a4f53cdfe9597556419df615",
+  "response": {
+    "metrics": {
+      "latencyMs": 1350
+    },
+    "output": {
+      "message": {
+        "content": [
+          {
+            "text": "<thinking>The evidence shows that the `/var/lib/data` filesystem is almost full (96% used), and there are deleted files still held open by processes, which could be causing the filesystem to appear full. This matches the root cause 'disk_full_deleted_open'. The action class for this root cause is 'runbook_step', and the appropriate runbook step is 'release_deleted_open_files'.</thinking> "
+          },
+          {
+            "toolUse": {
+              "input": {
+                "action_class": "runbook_step",
+                "confidence": 0.95,
+                "evidence_ids": [
+                  "2ee7d21ee762af10b26998e5088eed77197670390941266e0fe98f56eec0ddf4"
+                ],
+                "revert_commit": null,
+                "root_cause": "disk_full_deleted_open",
+                "runbook_step": "release_deleted_open_files",
+                "summary": "The node's /var/lib/data filesystem is almost full due to deleted files still held open by processes. Restarting the processes holding these files open will free up space."
+              },
+              "name": "report_triage",
+              "toolUseId": "tooluse_2UJxLZdxrlDCsdj5vQ8b62"
+            }
+          }
+        ],
+        "role": "assistant"
+      }
+    },
+    "stopReason": "tool_use",
+    "usage": {
+      "inputTokens": 2871,
+      "outputTokens": 260,
+      "totalTokens": 3131
+    }
+  },
+  "step": 2,
+  "throttle_retries": 0,
+  "timestamp": "2026-12-31T16:31:10Z"
+}
