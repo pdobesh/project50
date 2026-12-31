@@ -12,16 +12,17 @@ So commit with `git commit`, never `git.exe commit`. In each new tab:
 echo "$WSL_DISTRO_NAME"     # must print Ubuntu-24.04; if not: wsl.exe -d Ubuntu-24.04 (inferred)
 ```
 
-State read on 2026-12-30 (read-only): the deployed `rl-tool-cases` and `rl-tool-live` differ from this
-tree; the evidence bucket holds cases `c001` to `c015` of 36; the cases gateway is in `ENFORCE`;
-`live` serves version 6; there are no recordings and no `evals/gate/reference.json`.
+State read on 2026-12-30 (read-only): the cases gateway is in `ENFORCE`; `live` serves version 6; there
+are no recordings and no `evals/gate/reference.json`.
 
-## Decide before step 4
+## Done before step 4
 
-Confirm the policy row for `database_down` (PLAN.md D4): the agent proposes the runbook step
-`start_database`, a person approves it.
+On 2026-12-31 the owner confirmed the policy row for `database_down` (PLAN.md D4): the agent proposes
+the runbook step `start_database`; in 1.0.0 the approval flow refuses it and a person does it by hand.
+Steps 1 to 3 were done the same day: both functions and all 180 files match `main`, and the test call
+on `c027` passed (0.0012 USD) and replayed with the same result.
 
-Done on 2026-12-30: Brief 9 and `release.yml` are on `main`; the environment `prod` exists (reviewer
+On 2026-12-30: Brief 9 and `release.yml` are on `main`; the environment `prod` exists (reviewer
 `pdobesh`, no admin bypass, `main` only); the owner applied `bootstrap/` from this repository, so no
 workflow of `project47` can assume the CI roles any more; the repository secret `ACCOUNT_ID` exists.
 
@@ -35,7 +36,7 @@ figure is recorded.
 | 1 | Deploy runbooks to the gateways | owner | `rl-apply` | - | - | |
 | 2 | Upload the evidence | owner | `rl-apply` | - | - | |
 | 3 | One test call | owner or Claude | `rl-triage` | 0.0022 | - | 1, 2 |
-| 4 | Dev rounds, at most two | owner | `rl-triage` | 0.29 for both | 73 min for both | 3, the decision above |
+| 4 | Dev rounds, at most two | owner | `rl-triage` | 0.29 for both | 73 min for both | 3 |
 | 5 | Full live run | owner | `rl-triage` | 0.27 | 64 min | 4 |
 | 6 | A/A rerun | owner | `rl-triage` | 0.27 | 64 min | 5 |
 | 7 | Failures, reference, merge | owner, Claude | none | 0 | - | 6 |
