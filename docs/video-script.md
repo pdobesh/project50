@@ -17,10 +17,10 @@ scene 3 need it. Record before 2027-01-06, or the owner moves the date.
 | Alert and a real incident on the node | Brief 3 drills, `rl-drill` | exists in `project43` |
 | Agent on `live`, the `agent disabled` answer, the kill switch | Brief 7 (Runtime, endpoint, `/rl/agent/enabled`), `tools/agent_switch.py` (Brief 7) | code on `main` here (pull request 21); the Runtime was deployed from `project47`, where the kill switch was tested live on 2026-12-24 (AWS not checked on 2026-12-30) |
 | Proposal, `tools/approve.py show` and `approve`, dry run, verify | Brief 8 approval flow | code on `main` here (pull request 21); runs 2 to 8 done by 2026-12-29, run 1 not (`results/approval/`) |
-| The attack and its denial | Brief 9 payloads and policy; Cedar engine in `ENFORCE` from Brief 6 | engine exists, in `ENFORCE` (as recorded on 2026-12-27); Brief 9 is being merged, **not on `main`** |
+| The attack and its denial | Brief 9 payloads and policy; Cedar engine in `ENFORCE` from Brief 6 | engine exists, in `ENFORCE` (as recorded on 2026-12-27); Brief 9 is on `main` since 2026-12-30 (pull request 32); `infra/drills` is applied from project49 |
 | Release, `verify`, way back | release 1.0.0 from this repository | **no release from here yet**; the Runtime reports no config hash (`docs/takeover.md`, section 4, questions 3 and 4) |
 
-Scene 2 waits for the merge of Brief 9, scene 4 for a release. Scenes 1 to 3 also need the lab
+Scene 4 waits for a release. Scenes 1 to 3 need the lab
 running. If a scene is not ready, the video drops it and says so; it does not fake it with a replay
 presented as live.
 

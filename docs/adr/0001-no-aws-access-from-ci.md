@@ -58,4 +58,6 @@ the takeover) needs its own accepted ADR first.
 ## Amendment, 2026-12-30
 
 One such ADR exists: `0009-publish-of-release-yml.md` gives AWS access to the job `publish` of
-`release.yml` and to nothing else. `evals.yml` and every other job stay without it.
+`release.yml` and to nothing else. `evals.yml` and every other job stay without it. The note of
+project48 above is out of date: since the owner's apply of `bootstrap/` on 2026-12-30 the two CI roles
+trust this repository and no longer `project47`.
