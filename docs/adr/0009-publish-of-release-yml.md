@@ -31,19 +31,19 @@ from `project47` to this repository with the takeover (`docs/takeover.md`, secti
 ## Conditions the owner has to meet
 
 Nothing in this repository's workflows or checker can make them hold. State on 2026-12-30: the owner
-created `prod` as point 1 asks; point 2 holds once the owner has applied `bootstrap/`.
+created `prod` as point 1 asks and applied `bootstrap/` for point 2; both were read back the same day.
 
 1. **The environment `prod` exists, with the owner as required reviewer and `main` as its only deployment
    branch, before `release.yml` is first started.** Without it there is no approval: GitHub creates an
    environment that a job names and that does not exist, with no protection rules.
 2. **The trust of `rl-ci-agent-deploy` names `release.yml` only.** `bootstrap/roles.tf`
    says so since the owner's decision of 2026-12-30, and `bootstrap/tests/roles.tftest.hcl` requires it.
-   Until the owner applies it, the deployed trust names `project47`, and `publish` here gets no role.
+   Applied on 2026-12-30; before that the deployed trust named `project47`.
 
 ## Consequences
 
 - With both conditions met, `rl-ci-agent-deploy` can be assumed only by `release.yml` on `main` and only
-  after the owner's approval, for a session of at most one hour. Until then neither limit can be relied on.
+  after the owner's approval, for a session of at most one hour.
 - The role is wider than the job needs: it is Brief 7's deploy role, which may also change the Runtime,
   its endpoints and the `infra-agent` state. A role for the upload alone would be a change in `bootstrap/`
   and is not decided here. The controls against it are the reviewed files on `main`, the approval in

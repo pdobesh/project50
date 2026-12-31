@@ -16,26 +16,14 @@ State read on 2026-12-30 (read-only): the deployed `rl-tool-cases` and `rl-tool-
 tree; the evidence bucket holds cases `c001` to `c015` of 36; the cases gateway is in `ENFORCE`;
 `live` serves version 6; there are no recordings and no `evals/gate/reference.json`.
 
-## Missing before some steps can run
+## Decide before step 4
 
-| ID | What is missing | Blocks |
-|---|---|---|
-| M1 | Brief 9 is not on `main`. It changes the config hash or the task set, so merge it before step 4. Decide by then whether the `database_down` policy row (PLAN.md D4) is confirmed. | 4 to 9, attack scene |
-| M3 | The environment `prod` exists since 2026-12-30 (reviewer `pdobesh`, no admin bypass, `main` only). Open, in this order: the `release.yml` pull request; the `bootstrap/` pull request and its apply (below); the repository secret `ACCOUNT_ID`. | 9 |
-| M4 | The Runtime reports the config hash (`RL_CONFIG_HASH`) only from the release pull request of 2026-12-30 on. Build the zip of 1.0.0 after it is merged. | 9 |
+Confirm the policy row for `database_down` (PLAN.md D4): the agent proposes the runbook step
+`start_database`, a person approves it.
 
-**M3, after both pull requests are merged** (owner; set `PY` as in "Once per terminal tab"). This apply
-moves the trust of the CI roles away from `project47` to this repository: no workflow of `project47`
-can assume them afterwards **(inferred)**. Read the `--plan-only` summary before the apply; a destroy or
-a replace means stop.
-
-```bash
-git.exe switch main && git.exe pull --ff-only
-cp ../project48/bootstrap/backend.hcl ../project48/bootstrap/terraform.tfvars bootstrap/   # ignored by Git
-"$PY" tools/apply.py bootstrap --plan-only     # as tf-admin
-"$PY" tools/apply.py bootstrap                 # asks for "apply"
-gh.exe secret set ACCOUNT_ID                   # asks for the value (inferred); never on the command line
-```
+Done on 2026-12-30: Brief 9 and `release.yml` are on `main`; the environment `prod` exists (reviewer
+`pdobesh`, no admin bypass, `main` only); the owner applied `bootstrap/` from this repository, so no
+workflow of `project47` can assume the CI roles any more; the repository secret `ACCOUNT_ID` exists.
 
 ## Steps
 
@@ -47,12 +35,12 @@ figure is recorded.
 | 1 | Deploy runbooks to the gateways | owner | `rl-apply` | - | - | |
 | 2 | Upload the evidence | owner | `rl-apply` | - | - | |
 | 3 | One test call | owner or Claude | `rl-triage` | 0.0022 | - | 1, 2 |
-| 4 | Dev rounds, at most two | owner | `rl-triage` | 0.29 for both | 73 min for both | 3, M1 |
+| 4 | Dev rounds, at most two | owner | `rl-triage` | 0.29 for both | 73 min for both | 3, the decision above |
 | 5 | Full live run | owner | `rl-triage` | 0.27 | 64 min | 4 |
 | 6 | A/A rerun | owner | `rl-triage` | 0.27 | 64 min | 5 |
 | 7 | Failures, reference, merge | owner, Claude | none | 0 | - | 6 |
 | 8 | Gate demo (SHOULD) | owner, Claude | `rl-triage` | 0.55 | 128 min | 7 |
-| 9 | Release 1.0.0 | owner, Claude | `rl-apply`, `rl-operator` | - | - | 7, M3, M4 |
+| 9 | Release 1.0.0 | owner, Claude | `rl-apply`, `rl-operator` | - | - | 7 |
 | 10 | Rollback rehearsal | owner | `rl-apply`, `rl-operator` | - | measured below | 9 |
 | 11 | Video and GitHub release | owner | several | 0.40 per 3 h of node | - | 9, 10 |
 | 12 | Teardown of Briefs 7 and 8 | owner, Claude | `rl-apply`, `tf-admin` | - | - | 11 |
@@ -201,9 +189,9 @@ transcripts; a failing held-out count is not guaranteed.
 4. Claude: a documentation-only pull request, where `evals` passes and says the replay was skipped.
    Link both runs in the README with their summary lines.
 
-### 9. Release 1.0.0 (blocked by M3 and M4)
+### 9. Release 1.0.0
 
-The order once they are solved (release.md section 5).
+The order is that of release.md, section 5.
 
 **Before apply 1:** `project47` writes the same state (`project47/infra-agent/terraform.tfstate`): its
 `terraform.yml` has an apply job behind the environment `prod`. Disable that job in `project47`, or never
@@ -281,8 +269,8 @@ from the merge. Emergency command by CLI: release.md section 6. Claude: writes r
 
 ### 11. Video and GitHub release
 
-The storyboard and the privacy rules are in [video-script.md](video-script.md). The attack scene needs
-M1. Record before step 12, and before Brief 8 is destroyed (planned from 2027-01-06).
+The storyboard and the privacy rules are in [video-script.md](video-script.md). Record before step 12,
+and before Brief 8 is destroyed (planned from 2027-01-06).
 
 The node, the drill (`disk-full`) and the functions `node` and `drill`: [runs.md](runs.md), "The
 procedure of every run", with this repository and `PY`. An approval adds audit records to Brief 8's
@@ -337,7 +325,7 @@ Brief 7 (`backend.hcl` from step 9), after the AWS jobs have left the workflows:
 WSLENV=AWS_PROFILE AWS_PROFILE=rl-apply terraform.exe -chdir=infra-agent init -backend-config=backend.hcl
 WSLENV=AWS_PROFILE AWS_PROFILE=rl-apply terraform.exe -chdir=infra-agent destroy
 # pull request that removes rl-ci-agent-plan, rl-ci-agent-deploy and rl-operator from bootstrap/, merge, then:
-"$PY" tools/apply.py bootstrap --allow-destroy             # as tf-admin; the two files of M3 are there
+"$PY" tools/apply.py bootstrap --allow-destroy             # as tf-admin; bootstrap/backend.hcl and terraform.tfvars are there
 ```
 
 The last plan may destroy only `rl-ci-agent-plan`, `rl-ci-agent-deploy`, `rl-operator` and what hangs on

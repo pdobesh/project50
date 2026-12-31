@@ -13,7 +13,7 @@ are `project47`'s. No workflow here reads a secret, and the other three do not e
 In project50 (note of 2026-12-30): `bootstrap/` moves the trust of the two CI roles to this repository
 and narrows point 3 below. No pull request can assume a role: the plan role trusts only `terraform.yml`
 on `main`, where no job asks for a token, and the deploy role trusts only `release.yml`, in the
-environment `prod` on `main` (ADR 0009). It takes effect with the owner's apply of `bootstrap/`.
+environment `prod` on `main` (ADR 0009). The owner applied it on 2026-12-30.
 
 Supersedes ADR 0001 for one thing only: the deploy of `infra-agent/` and the upload of the agent zip.
 Everything else in ADR 0001 stays: tests, replays, `terraform test` and the packaging of the zip run

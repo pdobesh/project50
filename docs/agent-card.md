@@ -56,7 +56,7 @@ above are what holds when the model is fooled.
 | `rl-approval-flow`, `rl-approval-fn` | the workflow (only it sends `rl-runbook`) and its functions |
 | `rl-approver`, `rl-operator` | the owner: approve; invoke `live` and flip the kill switch |
 | `rl-plan`, `rl-apply`, owner's admin profile | Terraform; apply is the owner's only |
-| `rl-ci-agent-plan`, `rl-ci-agent-deploy` | GitHub OIDC roles of Brief 7; they trust `project47`, not this repository |
+| `rl-ci-agent-plan`, `rl-ci-agent-deploy` | GitHub OIDC roles of Brief 7; since 2026-12-30 they trust this repository only (`terraform.yml` on `main`; `release.yml` in `prod`) |
 | `claude-ro` | Claude: `ReadOnlyAccess`, checks and `terraform plan -lock=false` |
 
 ## Model and config hash

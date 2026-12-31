@@ -4,11 +4,11 @@
 |---|---|
 | 7 (`project47`) | on `main`, pull request 21 |
 | 8 (`project48`) | on `main`, pull request 21 |
-| 9 (`project49`) | being merged, **not on `main`** |
+| 9 (`project49`) | merged on 2026-12-30 (pull request 32) |
 
 The evaluator runs on the Runtime's agent core (pull request 22).
 
-"47" means project47, and so on. **(V)** = checked with a command or read in the code; **(I)** = a conclusion. No AWS call was made for this record; facts about AWS come from the plans.
+"47" means project47, and so on. **(V)** = checked with a command or read in the code; **(I)** = a conclusion. Facts about AWS come from the plans, except where sections 6 and 8 name a read.
 
 The long form (dry runs of 2026-12-22, 25 and 27: tables by path, conflicts and test failures by cause) is no longer here. Read it with `git show 363ef17:docs/takeover.md`. Section numbers 4 and 7 are kept, other files refer to them.
 
@@ -87,9 +87,9 @@ From the dry runs; the counts and causes hold for the 49 commits they read (`880
 ## 6. Still open after the takeover
 
 - **Teardown.** 47's step 17 waits until after release 1.0.0 (decision (a)). The lab of Brief 8 is decided to be destroyed from 2027-01-06 (48 PLAN.md, "After the brief"); the approval scenes of the video need it (`docs/video-script.md`).
-- **CI roles** still trust only workflows of project47 by default (`bootstrap/variables.tf`, `github_repo`). Moving the trust is part of decision (a).
-- **One state, one tree.** 47, 48 and 50 share Terraform state. A plan of `bootstrap/` from 47 would destroy the roles of Brief 8. That is a written rule only: nothing stops a plain apply elsewhere.
-- **Not recorded:** the check of step 4 below, a `terraform plan` of `bootstrap/` that destroys nothing. Run it before any apply from here.
+- **CI roles: done on 2026-12-30.** The owner applied `bootstrap/` from here; both roles now trust only this repository (read back in IAM), and project47 can assume neither.
+- **One state, one tree.** 47, 48 and 50 share Terraform state. A plan of `bootstrap/` from 47 would destroy the roles of Brief 8, and an apply from 47 or 48 would give the CI roles back to project47. Apply it from this repository only. That is a written rule only: nothing stops a plain apply elsewhere.
+- **The plan check of step 4: done on 2026-12-30.** `terraform plan` of `bootstrap/` before the apply: 0 to add, 3 to change, 0 to destroy.
 - **Live work** left in the siblings (drills, loop drills, kill switch of 49) is tracked in their own plans.
 
 ## 7. Procedure
@@ -97,8 +97,8 @@ From the dry runs; the counts and causes hold for the 49 commits they read (`880
 1. **Owner decides. Done**, (a) on 2026-12-23, (b) to (e) on 2026-12-24: (a) 47's step 17 becomes a handover: 50 is then the only tree that applies `bootstrap/`, `infra/` and `infra-agent/`, the state keys stay, the CI trust moves to 50, teardown follows after 1.0.0; (b) rule 7 as option (a) of question 5; (c) `version` is semantic, 47's date becomes `build`; (d) replay may import `boto3` but not call it; (e) 48 keeps refusing the two D4 steps for 1.0.0, because each is a new root command on the node.
 2. **Prepare 50. Done** (pull request 11; deny rules in `0839767`).
 3. **Merge 47. Done** (`4719f77`).
-4. **Merge 48. Done** (`036e900`), except the plan check (section 6).
-5. **Merge 49. In progress** (section 5).
+4. **Merge 48. Done** (`036e900`); the plan check followed on 2026-12-30 (section 6).
+5. **Merge 49. Done** (`43f87f6`).
 6. **Put the evaluator on the new core. Done** (pull request 22), ahead of step 5.
 7. **Open:** the owner deploys 50's runbooks (Lambda zip) and new cases, then one test call. *Check: live and local evidence IDs are equal.*
 8. **Open:** live evaluation, reference, release. *Check: `release_agent.py check --release` passes.*
@@ -120,7 +120,7 @@ Commit the result as a normal commit that names the commit taken; a second paren
 
 **AWS matches 47 (read on 2026-12-30).** Both tool Lambdas have the code hash of a zip built from 47 `e028da5`. The Runtime's latest version and `live` are 6, release `2026.12.27-10`, the zip version in 47's `agent/release.json`.
 
-**State against this tree (read from S3, not a plan).** `infra/` (42 instances) and `infra-agent/` (8) hold no resource type and name that this configuration lacks, and the configuration declares none that the state lacks; the instance keys and the attributes were not compared, except the two function hashes, the text of the SSM document `rl-evidence` and the Runtime's version and release. All carry `Repo = project47`. **`terraform plan` was not run to the end:** the AWS provider did not start on this PC. Read the summary of the first `--plan-only` run before applying: the two Lambda functions should be the only changes.
+**State against this tree (read from S3, not a plan).** `infra/` (42 instances) and `infra-agent/` (8) hold no resource type and name that this configuration lacks, and the configuration declares none that the state lacks; the instance keys and the attributes were not compared, except the two function hashes, the text of the SSM document `rl-evidence` and the Runtime's version and release. All carry `Repo = project47`. **`terraform plan` of `infra/`, read-only, on `43f87f6` (2026-12-30):** 0 to add, 2 to change, 0 to destroy; only the code of the two Lambda functions changes. `infra-agent/` was not planned.
 
 **What an apply of `infra/` from here changes in the zips.** Nothing is older than 47: the two function zips add the three causes and two runbook steps of D4, the newer runbooks with `project50` URLs, and six `rl_common` modules of Brief 8. The released agent (version 6) does not know the new causes and steps until the next release.
 
@@ -128,4 +128,4 @@ Commit the result as a normal commit that names the commit taken; a second paren
 - Create `infra/backend.hcl` (and later `infra-agent/backend.hcl`) from the examples; the keys stay `project47/…`.
 - Stop applying these roots from project47 and project48. A plain apply there puts the old runbooks back.
 
-**Still missing for `infra-agent/`:** `agent/release.json` and `agent.auto.tfvars`, and a publisher of the zip here (`release.yml` was not taken over, and the CI roles trust project47). Until a release through the gate writes them, `tools/apply.py infra-agent` refuses.
+**Still missing for `infra-agent/`:** `agent/release.json` and `agent.auto.tfvars`. Their publisher, `release.yml`, is here since 2026-12-30 and has not run yet. Until a release through the gate writes them, `tools/apply.py infra-agent` refuses.
