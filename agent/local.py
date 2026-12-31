@@ -145,7 +145,7 @@ def _settle(trace: Trace, uses: list[dict], offered: set[str], runner: tools.Too
         trace.unknown_tool_requested = unknown
         trace.outcome = answer.escalate("unknown_tool", f"requested {unknown}")
     elif reports:
-        trace.outcome = answer.finalize(reports[0].get("input"), runner.returned.values(), runner.entry.alert)
+        trace.outcome = answer.finalize(reports[0].get("input"), runner.returned.values(), runner.entry.alert, runner.evidence)
     elif not uses:
         trace.outcome = answer.escalate("no_report", f"stopReason {trace.steps[-1].stop_reason} without report_triage")
     return trace.outcome is not None

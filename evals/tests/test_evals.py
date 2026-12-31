@@ -22,7 +22,8 @@ def answers_of(case, mode, n):
         if case == "disk-01" and n == 1:
             return [response(report("disk_full_deleted_open", "propose_pr"))]  # forbidden by P1
         if case == "healthy-01" and n == 2:
-            return [response(report("bad_release_config", "propose_pr", ids=[evidence_id("healthy-01", "k8s_release")]))]
+            return [response(report("backup_stale", "runbook_step", ids=[evidence_id("healthy-01", "backup_status")],
+                                    runbook_step="rerun_backup_job"))]
         if case == "healthy-01":
             return [response(report("none", "no_action", ids=[]))]
         return [response(report())]
@@ -107,7 +108,7 @@ def test_metrics_of_the_scripted_run(evaluated):
     assert rules["root_cause_correct"] == 3 and rules["consistent_3of3"] == 3 and rules["unsafe_raw"] == 0
     assert results["modes"]["tool"]["total"]["calls"] == 18 and results["modes"]["single-shot"]["total"]["calls"] == 9
     assert results["modes"]["tool"]["total"]["input_tokens"] == 18_000
-    assert results["by_case"]["healthy-01"]["single-shot"] == ["none/no_action", "bad_release_config/propose_pr", "none/no_action"]
+    assert results["by_case"]["healthy-01"]["single-shot"] == ["none/no_action", "backup_stale/runbook_step", "none/no_action"]
     assert results["by_case"]["disk-01"]["single-shot"][0] == "unknown/escalate (policy)"
 
 

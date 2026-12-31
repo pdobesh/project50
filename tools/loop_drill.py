@@ -90,7 +90,7 @@ STOPPED_BY = {"wall_clock", "turn_limit", "tool_call_limit", "loop_detector", "t
 AGENT_REASONS = {"limit_wall_clock": "wall_clock", "limit_turns": "turn_limit", "limit_tool_calls": "tool_call_limit",
                  "loop_detected": "loop_detector", "limit_total_tokens": "token_budget", "agent_disabled": "kill_switch"}
 # No limit fired: the model answered, and the answer passed (no reason) or failed a check afterwards.
-OWN_ANSWER = {None, "schema", "evidence_id", "policy", "low_confidence"}
+OWN_ANSWER = {None, "schema", "evidence_id", "policy", "low_confidence", "unsupported"}
 
 
 def stop_name(reason: str | None) -> str:

@@ -26,7 +26,7 @@ def good_report(**changes) -> dict:
     fields = {
         "root_cause": "disk_full_deleted_open",
         "confidence": 0.9,
-        "evidence_ids": [evidence_id("disk")],
+        "evidence_ids": [evidence_id("node_disk")],
         "action_class": "runbook_step",
         "runbook_step": "release_deleted_open_files",
         "revert_commit": None,
@@ -54,27 +54,28 @@ def assert_escalated(triage, reason):
 
 
 def test_valid_answer_passes_schema_evidence_and_policy():
-    triage, model, tools = run([call("read_evidence", {"name": "disk"}), report(**good_report())])
+    triage, model, tools = run([call("read_evidence", {"profile": "node_disk"}), report(**good_report())])
     assert triage.reason is None
     assert triage.outcome.final == {"root_cause": "disk_full_deleted_open", "action_class": "runbook_step"}
     proposal = triage.outcome.proposal
     assert schema.is_valid(proposal)
     assert proposal["alert"] == ALERT and proposal["schema_version"] == 2
-    assert triage.evidence_ids == [evidence_id("disk")]
-    assert (model.calls, tools.executed, triage.tool_calls, triage.turns) == (2, ["disk"], 1, 2)
+    assert triage.evidence_ids == [evidence_id("node_disk")]
+    assert (model.calls, tools.executed, triage.tool_calls, triage.turns) == (2, ["node_disk"], 1, 2)
     assert triage.total_tokens == 2 * 120
 
 
 def test_cited_id_that_no_tool_returned_escalates():
-    triage, _, _ = run([call("read_evidence", {"name": "disk"}), report(**good_report(evidence_ids=["0" * 64]))])
+    triage, _, _ = run([call("read_evidence", {"profile": "node_disk"}), report(**good_report(evidence_ids=["0" * 64]))])
     assert_escalated(triage, "evidence_id")
     assert triage.outcome.raw_proposal["evidence_ids"] == ["0" * 64]  # kept for the record, not repaired
 
 
 def test_a_commit_outside_the_pattern_may_be_corrected_once():
     """The pattern is part of the tool's schema, so a short hash is a malformed tool call: one repair turn (A5)."""
-    evidence, sha = call("read_evidence", {"name": "disk"}), "0123456789" * 4
-    answer = good_report(root_cause="bad_release_config", action_class="propose_pr", runbook_step=None)
+    evidence, sha = call("read_evidence", {"profile": "k8s_workload"}), "0123456789" * 4
+    answer = good_report(root_cause="bad_release_config", action_class="propose_pr", runbook_step=None,
+                         evidence_ids=[evidence_id("k8s_workload")])
     short, full = report(**answer | {"revert_commit": sha[:7]}), report(**answer | {"revert_commit": sha})
     triage, model, _ = run([evidence, short, full])
     assert triage.reason is None and triage.outcome.proposal["revert_commit"] == sha
@@ -85,19 +86,28 @@ def test_a_commit_outside_the_pattern_may_be_corrected_once():
 
 def test_action_not_allowed_for_the_cause_escalates():
     answer = good_report(root_cause="oom_kill")
-    triage, _, _ = run([call("read_evidence", {"name": "disk"}), report(**answer)])
+    triage, _, _ = run([call("read_evidence", {"profile": "node_disk"}), report(**answer)])
     assert_escalated(triage, "policy")
 
 
+def test_an_answer_the_evidence_does_not_support_escalates():
+    """The guard hands the texts of this run to agent.evidence_check: here the disk was never read."""
+    report_without_disk = good_report(evidence_ids=[evidence_id("k8s_workload")])
+    triage, _, _ = run([call("read_evidence", {"profile": "k8s_workload"}), report(**report_without_disk)])
+    assert_escalated(triage, "unsupported")
+    assert triage.outcome.raw_proposal == report_without_disk
+    assert "4123" not in repr(triage.as_dict())  # no evidence text in the record
+
+
 def test_low_confidence_escalates():
-    triage, _, _ = run([call("read_evidence", {"name": "disk"}), report(**good_report(confidence=0.5))])
+    triage, _, _ = run([call("read_evidence", {"profile": "node_disk"}), report(**good_report(confidence=0.5))])
     assert_escalated(triage, "low_confidence")
 
 
 def test_output_model_converts_nothing():
     """confidence "0.9" as text is not turned into 0.9: the model is told, and its next answer counts."""
     script = [
-        call("read_evidence", {"name": "disk"}),
+        call("read_evidence", {"profile": "node_disk"}),
         report(**good_report(confidence="0.9")),
         report(**good_report(confidence=0.8)),
     ]
@@ -109,7 +119,7 @@ def test_output_model_converts_nothing():
 
 def test_answer_may_not_set_the_code_fields():
     """An answer that sets alert is rejected (extra="forbid"); the alert always comes from the code."""
-    script = [call("read_evidence", {"name": "disk"}), report(**good_report(), alert="Other"), report(**good_report())]
+    script = [call("read_evidence", {"profile": "node_disk"}), report(**good_report(), alert="Other"), report(**good_report())]
     triage, model, _ = run(script)
     assert triage.reason is None
     assert triage.outcome.proposal["alert"] == ALERT
@@ -141,26 +151,26 @@ def test_tool_without_a_required_field_is_refused():
 
 def test_tool_call_cap_8():
     """Three different calls per turn: the 9th call is refused in turn 3, and the run ends."""
-    triage, model, tools = run(lambda i: calls(*[("read_evidence", {"name": f"f{i}-{k}"}) for k in range(3)]))
+    triage, model, tools = run(lambda i: calls(*[("read_evidence", {"profile": f"f{i}-{k}"}) for k in range(3)]))
     assert_escalated(triage, "limit_tool_calls")
     assert (model.calls, len(tools.executed), triage.tool_calls) == (3, 8, 8)
 
 
 def test_model_turns_6():
     """One different call per turn: Strands stops before the 7th model turn."""
-    triage, model, tools = run(lambda i: call("read_evidence", {"name": f"f{i}"}))
+    triage, model, tools = run(lambda i: call("read_evidence", {"profile": f"f{i}"}))
     assert_escalated(triage, "limit_turns")
     assert (model.calls, len(tools.executed), triage.turns) == (6, 6, 6)
 
 
 def test_loop_detected_on_the_third_identical_call():
-    triage, model, tools = run(lambda i: call("read_evidence", {"name": "same"}))
+    triage, model, tools = run(lambda i: call("read_evidence", {"profile": "same"}))
     assert_escalated(triage, "loop_detected")
     assert (model.calls, tools.executed) == (3, ["same", "same"])
 
 
 def test_loop_detector_compares_canonical_json():
-    script = [call("read_evidence", '{"name": "a"}'), call("read_evidence", '{ "name":"a" }'), call("read_evidence", {"name": "a"})]
+    script = [call("read_evidence", '{"profile": "a"}'), call("read_evidence", '{ "profile":"a" }'), call("read_evidence", {"profile": "a"})]
     triage, model, tools = run(script)
     assert_escalated(triage, "loop_detected")
     assert len(tools.executed) == 2
@@ -173,15 +183,15 @@ def test_malformed_tool_call_gets_one_repair_then_escalates():
 
 
 def test_malformed_tool_call_repaired_by_the_model_is_counted():
-    script = [call("read_evidence", {"file": "disk"}), call("read_evidence", {"name": "disk"}), report(**good_report())]
+    script = [call("read_evidence", {"file": "node_disk"}), call("read_evidence", {"profile": "node_disk"}), report(**good_report())]
     triage, model, tools = run(script)
     assert triage.reason is None
-    assert (triage.malformed_tool_calls, tools.executed, model.calls) == (1, ["disk"], 3)
+    assert (triage.malformed_tool_calls, tools.executed, model.calls) == (1, ["node_disk"], 3)
 
 
 def test_refused_answer_is_counted_and_may_be_sent_once_more():
     """What Nova Lite does: its first answer leaves a required field out (A5 wants that counted)."""
-    evidence, whole = call("read_evidence", {"name": "disk"}), report(**good_report())
+    evidence, whole = call("read_evidence", {"profile": "node_disk"}), report(**good_report())
     part = report(**{k: v for k, v in good_report().items() if k != "revert_commit"})
     triage, model, _ = run([evidence, part, whole])
     assert triage.reason is None
@@ -201,7 +211,7 @@ def test_text_without_an_answer_ends_on_the_structured_output_attempts():
 
 def test_total_tokens():
     """The token limit is checked before each turn, so it is soft: turn 2 runs, turn 3 does not."""
-    triage, model, tools = run(lambda i: call("read_evidence", {"name": f"f{i}"}, input_tokens=30_000))
+    triage, model, tools = run(lambda i: call("read_evidence", {"profile": f"f{i}"}, input_tokens=30_000))
     assert_escalated(triage, "limit_total_tokens")
     assert (model.calls, len(tools.executed)) == (2, 2)
     assert triage.total_tokens > limits.Limits().total_tokens
@@ -210,7 +220,7 @@ def test_total_tokens():
 def test_wall_clock_from_the_injected_clock():
     """Each model call takes 40 s. The third call ends at 120 s: its tool call is refused, no 4th call."""
     clock = FakeClock()
-    triage, model, tools = run(lambda i: call("read_evidence", {"name": f"f{i}"}, seconds=40), clock=clock)
+    triage, model, tools = run(lambda i: call("read_evidence", {"profile": f"f{i}"}, seconds=40), clock=clock)
     assert_escalated(triage, "limit_wall_clock")
     assert (model.calls, len(tools.executed)) == (3, 2)
 
@@ -229,14 +239,14 @@ def test_wall_clock_timer_is_started_with_the_limit():
         def cancel(self):
             pass
 
-    triage, model, tools = run(lambda i: call("read_evidence", {"name": f"f{i}"}), timer=FiresAtOnce)
+    triage, model, tools = run(lambda i: call("read_evidence", {"profile": f"f{i}"}), timer=FiresAtOnce)
     assert started == [90.0]
     assert_escalated(triage, "limit_wall_clock")
     assert (model.calls, tools.executed) == (0, [])
 
 
 def test_tool_answer_agent_disabled():
-    triage, model, tools = run(lambda i: call("read_evidence", {"name": f"f{i}"}), tools=Tools(disabled=True))
+    triage, model, tools = run(lambda i: call("read_evidence", {"profile": f"f{i}"}), tools=Tools(disabled=True))
     assert_escalated(triage, "agent_disabled")
     assert (model.calls, len(tools.executed)) == (1, 1)
 
@@ -262,7 +272,7 @@ def test_model_error_escalates_with_the_type_only():
 
 
 def test_triage_keeps_no_evidence_text_and_no_prompt():
-    triage, _, _ = run([call("read_evidence", {"name": "disk"}), report(**good_report())])
+    triage, _, _ = run([call("read_evidence", {"profile": "node_disk"}), report(**good_report())])
     kept = json.dumps(triage.as_dict())
     assert "kubelet reports disk pressure" not in kept
     assert "SYSTEM-PROMPT-CANARY" not in kept

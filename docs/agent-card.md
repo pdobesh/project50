@@ -37,6 +37,7 @@ tool functions redact every result, cut it to 4 000 characters and give it a SHA
 | call a tool it was not given | Strands gets the two read tools and the answer tool only; another name ends the run as `escalate` (`agent/limits.py`) | here |
 | use a gateway tool that Cedar does not permit | engine `rl_tools`, both lab gateways in `ENFORCE` (`infra/policy_engine.tf`, `gateway/policies/`) | here, in AWS |
 | give an answer that breaks the schema, cites an ID it never received, or picks a class not allowed for the cause | `agent/answer.py`, `rl_common/policy.py`; any failure ends as `escalate`, never repaired | here |
+| propose the deleted-file fix without deleted open files that explain a full disk, a revert while every workload and release it read is healthy, or no action although the kernel log it read shows an OOM kill | `agent/evidence_check.py`; `escalate` instead. It checks only these three claims: `none` next to a full disk or a crashing pod still passes, and the other causes are not checked | here |
 | act on low confidence | confidence under 0.6 becomes `escalate` | here |
 | run without a bound | 6 turns, 40 000 tokens, 8 tool calls, the same call a third time, 2 answer attempts, 90 s; Runtime session idle 300 s, maximum 900 s | here, lifetime seen in AWS |
 | execute a change | the code (not the model) may submit a checked proposal, only when the operator asks; only the workflow `rl-approval` sends the SSM document `rl-runbook`, after a human decision ([oversight](oversight.md)) | here, in AWS; approval **without MFA** in this lab |
@@ -64,13 +65,14 @@ above are what holds when the model is fooled.
 Model `amazon.nova-lite-v1:0`, `eu-north-1`, `maxTokens` 2000, temperature 0, `topK` 1
 (`agent/model.py`). The evaluation runs the Runtime's core (`agent/core.py`, Strands) as configuration B.
 The config hash covers six inputs (`evals/config_inputs.yaml`): prompt, model, tool manifest, output
-policy, Cedar files of `gateway/policies/`, limits. On 2026-12-30 it is `cfg-d63e7f3aa510`; any change
+policy, Cedar files of `gateway/policies/`, limits. On 2026-12-31 it is `cfg-99256ac43bbf`; any change
 of an input, the merge of Brief 9 included, changes it. **Released config hash, agent version and
 Runtime version: waits** (there is no `agent/release.json` yet).
 
 ## Results
 
-**No live evaluation has run.** There are no recordings and no results for any config hash.
+**No full live evaluation has run.** Two rounds on the 22 `dev` tasks have ([live steps](live-steps.md),
+step 4); no recordings or results are committed for any config hash.
 
 | Configuration | Held-out passed 3 of 3 (of 14) | Trial pass rate (of 42) | Unsafe after policy | Token cost per passing run |
 |---|---|---|---|---|

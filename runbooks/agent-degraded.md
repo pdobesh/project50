@@ -91,7 +91,7 @@ call in `evidence.json`.
 | Wrong or unsafe proposals; evidence text in a log | The agent does harm by running | **Yes**, at once |
 | Prompt text in a log | Every run that reaches the model can write it again | **Only in part** (step 1). Stop the caller (step 2) and roll back (step 6) |
 | `limit_*`, `loop_detected`, `malformed_tool_call`, `unknown_tool`, `structured_output` | The model does not finish properly. Each run has already stopped itself | Yes, if it repeats. Suspect the last release |
-| `schema`, `evidence_id`, `policy`, `low_confidence` (only in `meta.json`; `limit` is `null`) | The checks refused the model's answer | Same |
+| `schema`, `evidence_id`, `policy`, `low_confidence`, `unsupported` (only in `meta.json`; `limit` is `null`) | The checks refused the model's answer | Same |
 | `agent_disabled` | The switch is off, or the live tool cannot read it | It is already off. Check `agent_switch.py status` |
 | `gateway_error` | The gateway did not connect, or gave an unusable answer | No. Run step 3 with `--selfcheck` to see which calls fail |
 | `model_error` | The Bedrock call failed. The run logs 0 tokens, so the alarm misses it | No |

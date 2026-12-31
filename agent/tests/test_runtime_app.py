@@ -77,7 +77,8 @@ ENV = {
     "RL_GATEWAY_URL": "https://rl-tools-live-a1b2c3d4e5.gateway.bedrock-agentcore.eu-north-1.amazonaws.com/mcp",
     "RL_RELEASE": "1.0.0+abc1234",
 }
-EVIDENCE = "Filesystem /var 100% used; deleted but open: /var/log/app.log (4.1G) held by pid 812"
+EVIDENCE = ("/dev/nvme1n1 xfs 8.0G 8.0G 0 100% /var\n"
+            "app 812 1001 4w REG 259,3 4402341478 0 3227425 /var/log/app.log (deleted)")
 
 
 class FakeLive:

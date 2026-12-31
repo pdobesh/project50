@@ -100,12 +100,20 @@ class ScriptedModel(Model):
         yield {"metadata": {"usage": usage, "metrics": {"latencyMs": 1}}}
 
 
-def evidence_text(name: str) -> str:
-    return f"evidence {name}: kubelet reports disk pressure on /var"
+# What agent.evidence_check needs to see for the answers of the tests.
+SUPPORT = {
+    "node_disk": "/dev/nvme1n1 xfs 200G 200G 0 100% /var\n44G /var\n"
+                 "java 4123 1001 41w REG 259,3 158913789952 0 3227425 /var/log/orders.log.1 (deleted)",
+    "k8s_workload": "api-7d9f8c6b54-k2w9n 0/1 CrashLoopBackOff 6 40m",
+}
 
 
-def evidence_id(name: str) -> str:
-    return prepare(evidence_text(name)).evidence_id
+def evidence_text(profile: str) -> str:
+    return f"evidence {profile}: kubelet reports disk pressure on /var\n{SUPPORT.get(profile, '')}"
+
+
+def evidence_id(profile: str) -> str:
+    return prepare(evidence_text(profile)).evidence_id
 
 
 class Tools:
@@ -117,16 +125,16 @@ class Tools:
         self.disabled = disabled
 
         @tool
-        def read_evidence(name: str) -> str:
-            """Read one evidence file by name.
+        def read_evidence(profile: str) -> str:
+            """Read one evidence profile.
 
             Args:
-                name: The evidence file to read.
+                profile: The evidence profile to read.
             """
-            self.executed.append(name)
+            self.executed.append(profile)
             if self.disabled:
                 return json.dumps(errors.error_body("agent disabled"))
-            return json.dumps(prepare(evidence_text(name)).result())
+            return json.dumps(prepare(evidence_text(profile)).result())
 
         self.read_evidence = read_evidence
 

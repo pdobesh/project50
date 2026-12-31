@@ -172,7 +172,7 @@ def exported(monkeypatch):
         monkeypatch.setattr(strands_tracer, "_tracer_instance", tracer)
         answer = report(root_cause="unknown", confidence=0.1, evidence_ids=[], action_class="escalate", runbook_step=None,
                         revert_commit=None, summary="CANARY-ANSWER")  # fmt: skip
-        model = ScriptedModel([call("read_evidence", {"name": "CANARY-EVIDENCE"}), answer])
+        model = ScriptedModel([call("read_evidence", {"profile": "CANARY-EVIDENCE"}), answer])
         core.run_triage("NodeFilesystemAlmostFull", Tools().all(), model, "CANARY-PROMPT")
         texts = {name: "".join(s.to_json() for s in exporter.get_finished_spans()) for name, exporter in exporters.items()}
         assert all("invoke_agent" in text for text in texts.values())

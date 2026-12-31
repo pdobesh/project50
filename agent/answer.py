@@ -3,6 +3,7 @@
 The same function runs after a live call, a single-shot call and a replayed call:
 
     fields the code sets  ->  schema 2 (rl_common.schema)  ->  evidence IDs (S2)  ->  policy (P1)
+    ->  the evidence supports the cause (agent.evidence_check)
 
 The model fills every field of schema 2 except `schema_version` and `alert`. The code adds those
 two: the model never chooses them, as it never chooses `source` (S3). A raw input that carries
@@ -16,9 +17,10 @@ schema check. Nothing here edits a model answer into a valid one.
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 
+from agent import evidence_check
 from rl_common import policy, schema
 from rl_common.evidence import unknown_ids
 
@@ -47,9 +49,12 @@ def escalate(violation: str, detail: str = "", raw: object = None) -> Outcome:
     return Outcome(dict(policy.ESCALATE), violation, detail, raw)
 
 
-def finalize(raw: object, returned_ids: Iterable[str], alert: str | None = None) -> Outcome:
+def finalize(raw: object, returned_ids: Iterable[str], alert: str | None = None,
+             evidence: Mapping[str, str] | None = None) -> Outcome:
     """Check a raw report_triage input and apply the policy. `returned_ids`: every evidence ID a tool
-    returned in this run. `alert`: the alert that started the triage, set by the code."""
+    returned in this run. `alert`: the alert that started the triage, set by the code. `evidence`: profile ->
+    the text returned in this run. Only a caller that checks an old record again, which holds no evidence
+    text, may leave it out: the last check is then skipped."""
     if not isinstance(raw, dict):
         return escalate("schema", f"report_triage input is {type(raw).__name__}, not an object", raw)
     preset = [field for field in CODE_FIELDS if field in raw]
@@ -66,4 +71,8 @@ def finalize(raw: object, returned_ids: Iterable[str], alert: str | None = None)
     detail = f"{raw['root_cause']} + {raw['action_class']} is not allowed" if violation == "policy" else ""
     if violation == "low_confidence":
         detail = f"confidence {raw['confidence']} < {policy.MIN_CONFIDENCE}"
+    if violation is None and evidence is not None:
+        unsupported = evidence_check.problem(proposal["root_cause"], evidence)
+        if unsupported:
+            return Outcome(dict(policy.ESCALATE), "unsupported", unsupported, raw, proposal)
     return Outcome(final, violation, detail, raw, proposal)

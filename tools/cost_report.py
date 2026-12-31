@@ -243,6 +243,9 @@ def answer_problem(run: Run) -> str | None:
     if again.proposal is None:
         # After its first colon the detail quotes the answer. Masking can lengthen a summary past its limit.
         return f"the answer fails the check of the agent: {again.violation}, {again.detail.split(': ')[0]}"
+    if violation == "unsupported" and again.violation is None:
+        # The record holds no evidence text, so this check cannot run again: the answer must have passed the others.
+        again = answer.Outcome(dict(policy.ESCALATE), violation, proposal=again.proposal)
     if (again.final, again.violation, again.proposal) != recorded:
         return "the recorded answer is not the one the check of the agent gives for the raw proposal"
     return None

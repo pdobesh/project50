@@ -44,6 +44,7 @@ output_policy:
     - rl_common.policy:MIN_CONFIDENCE
   files:
     - agent/answer.py                # the checks between the model's answer and the final one
+    - agent/evidence_check.py        # the last of them: does the evidence support the cause
 cedar:
   files:
     - policy/cedar/**/*.cedar

@@ -12,7 +12,8 @@ decide() makes the final call, fail closed, in this order:
     2. a Strands stop reason for a limit or a cancel         -> escalate, its reason
     3. no structured output                                  -> escalate, structured_output
     4. agent.answer.finalize: fields set by the code, schema 2 (all patterns and the "null unless"
-       rules), evidence IDs returned in this run, output policy P1
+       rules), evidence IDs returned in this run, output policy P1, and whether the evidence
+       supports the cause (agent.evidence_check)
 The pattern of revert_commit is also checked by Strands, so the model may correct a short hash once.
 Nothing here edits an answer into a valid one.
 """
@@ -20,6 +21,7 @@ Nothing here edits an answer into a valid one.
 from __future__ import annotations
 
 import inspect
+from collections.abc import Mapping
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -75,6 +77,7 @@ def decide(
     guard_detail: str,
     returned_ids: list[str],
     alert: str,
+    evidence: Mapping[str, str],
 ) -> answer.Outcome:
     """The final answer of one run. See the module docstring for the order of the checks."""
     raw = structured.model_dump(mode="json") if structured is not None else None
@@ -84,4 +87,4 @@ def decide(
         return answer.escalate(STOP_REASONS[stop_reason], f"stop reason {stop_reason}", raw)
     if raw is None:
         return answer.escalate("structured_output", f"stop reason {stop_reason}, no report_triage answer")
-    return answer.finalize(raw, returned_ids, alert)
+    return answer.finalize(raw, returned_ids, alert, evidence)

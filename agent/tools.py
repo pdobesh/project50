@@ -205,6 +205,7 @@ class ToolRunner:
         self.entry = entry
         self.backend = backend
         self.returned: dict[str, str] = {}  # "<tool>:<profile or alert>" -> evidence ID
+        self.evidence: dict[str, str] = {}  # profile -> the text returned, for agent.evidence_check; never recorded
         self.calls: list[dict] = []  # the run log: tool, arguments as sent, endpoint, evidence ID or error
 
     def run(self, name: str, model_input: object) -> str:
@@ -225,6 +226,8 @@ class ToolRunner:
                 raise GatewayError(f"{name}: {exc}") from None
             key = arguments.get("profile") if name == GET_EVIDENCE else arguments.get("alert")
             self.returned[f"{name}:{key}"] = body["evidence_id"]
+            if name == GET_EVIDENCE:
+                self.evidence[key] = body["text"]
             record["evidence_id"] = body["evidence_id"]
         self.calls.append(record)
         # A fixed key order: the text is part of the next request, whose hash replay compares, and the

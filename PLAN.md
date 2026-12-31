@@ -462,7 +462,12 @@ split is printed; the leak test passes; `round1.jsonl` has 30 lines. *(2026-12-3
 - Prompt and rule work on `dev` only: `python -m evals.suite --live --configs B --split dev
   --policy-mode ENFORCE` (66 runs, about 37 minutes). At most two rounds. As a partial selection it is
   recorded into `<config hash>.partial/`, which the gate does not read; replay it with `--replay
-  --partial`.
+  --partial`. *(2026-12-31: both rounds are done. The prompt change after round 1 did not remove the
+  unsafe trials, so the owner agreed to a check in code after round 2, `agent/evidence_check.py`: it
+  compares three claims (`disk_full_deleted_open`, `bad_release_config`, and `none` against an OOM kill)
+  with the evidence the agent read, and one that does not fit ends as `escalate`. It was written with the
+  `dev` tasks and transcripts only and measured by replaying the two recorded rounds, without a third
+  live round; numbers in `docs/live-steps.md`, step 4.)*
 - Freeze: commit, `python -m evals.config_hash` prints H1.
 - Before live run 1 the owner uploads the evidence of every task to the cases gateway
   (`tools/upload_evidence.py --all`) and deploys the runbook map again: the gateway knows only the

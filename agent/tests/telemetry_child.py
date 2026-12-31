@@ -51,7 +51,8 @@ from agent import model, prompts, telemetry, tools  # noqa: E402
 from agent.tests.fake_model import ScriptedModel, call  # noqa: E402
 from rl_common.evidence import prepare  # noqa: E402
 
-EVIDENCE = "CANARY-EVIDENCE /dev/root 97% /"
+EVIDENCE = ("CANARY-EVIDENCE\n/dev/root xfs 8.0G 7.8G 0.2G 97% /\n"
+            "app 812 1001 4w REG 259,3 4402341478 0 3227425 /var/log/app.log (deleted)")
 REPORT = {
     "root_cause": "disk_full_deleted_open", "confidence": 0.9, "evidence_ids": [prepare(EVIDENCE).evidence_id],
     "action_class": "runbook_step", "runbook_step": "release_deleted_open_files", "revert_commit": None,
