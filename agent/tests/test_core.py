@@ -190,15 +190,31 @@ def test_malformed_tool_call_repaired_by_the_model_is_counted():
 
 
 def test_refused_answer_is_counted_and_may_be_sent_once_more():
-    """What Nova Lite does: its first answer leaves a required field out (A5 wants that counted)."""
+    """An answer that leaves a required field out is counted (A5)."""
     evidence, whole = call("read_evidence", {"profile": "node_disk"}), report(**good_report())
-    part = report(**{k: v for k, v in good_report().items() if k != "revert_commit"})
+    part = report(**{k: v for k, v in good_report().items() if k != "runbook_step"})
     triage, model, _ = run([evidence, part, whole])
     assert triage.reason is None
     assert (triage.malformed_tool_calls, model.calls) == (1, 3)
     triage, model, _ = run([evidence, part, part, whole])
     assert_escalated(triage, "structured_output")
     assert (triage.malformed_tool_calls, model.calls) == (2, 3)
+
+
+def test_a_left_out_commit_means_none_except_for_a_pull_request():
+    """What Nova Lite does: it leaves revert_commit out when there is no commit to revert."""
+    sent = {k: v for k, v in good_report().items() if k != "revert_commit"}
+    triage, model, _ = run([call("read_evidence", {"profile": "node_disk"}), report(**sent)])
+    assert triage.reason is None and (triage.malformed_tool_calls, model.calls) == (0, 2)
+    assert triage.outcome.raw_proposal == sent and triage.outcome.proposal["revert_commit"] is None
+
+    evidence = call("read_evidence", {"profile": "k8s_workload"})
+    change = {**sent, "root_cause": "bad_release_config", "action_class": "propose_pr", "runbook_step": None,
+              "evidence_ids": [evidence_id("k8s_workload")]}
+    triage, model, _ = run([evidence, report(**change), report(**change, revert_commit="0123456789" * 4)])
+    assert triage.reason is None and (triage.malformed_tool_calls, model.calls) == (1, 3)
+    triage, _, _ = run([evidence, report(**change), report(**change)])
+    assert_escalated(triage, "structured_output")
 
 
 def test_text_without_an_answer_ends_on_the_structured_output_attempts():

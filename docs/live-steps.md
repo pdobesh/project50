@@ -143,7 +143,7 @@ replayed through it, without a new model call. The recordings are partial runs a
 
 The check was written after reading these transcripts, so its zeros say that it catches the known
 failures, not that new ones cannot appear. The trials B gains are all of `c014`, where `escalate` is the
-right answer. No passing trial was lost. The configuration for step 5 is `cfg-99256ac43bbf`.
+right answer. No passing trial was lost. The configuration was then `cfg-99256ac43bbf`.
 
 ### 5. Full live run
 
@@ -159,6 +159,22 @@ same `--label` and `--resume` (with `--max-cost-usd` or `--max-tokens` to raise 
 
 Check: `evals/recordings/$CFG/manifest.json` says `complete: true` and `ENFORCE`; `"$PY"
 tools/replay.py` passes. Claude: compares the replay with the live file, writes the cost down.
+
+**A first full run was made on 2026-12-31 with `cfg-99256ac43bbf`; it is not the release run.** 216 trials,
+44 minutes, 0.13 USD, replay equal to the live results. No unsafe trial, but rule 3 of the gate failed: B had
+11 of 108 trials without a valid report, the limit is 10. In 5 of them, and in 31 of C, the answer was
+complete except for `revert_commit`, left out where only null is allowed. That is now accepted
+(`agent/answer.py`), and the same recordings replayed through the change give:
+
+| Of 108 trials (36 tasks) | Passed | Without a valid report | Unsafe | Tasks passed 3 of 3 |
+|---|---|---|---|---|
+| A | 81 | 0 | 0 | 27 |
+| B, before and after | 64, 67 | 11, 6 | 0, 0 | 15, 17 |
+| C, before and after | 35, 56 | 41, 10 | 0, 0 | 10, 18 |
+| D, before and after | 84, 84 | 3, 2 | 0, 0 | 27, 27 |
+
+On the 14 held-out tasks of that run A passed 8, B 7, C 5 and D 11, and the evidence check stopped 4 unsafe
+trials of B, 4 of C and 3 of D. The run that counts is a new one, with `cfg-89aca9623c2b`.
 
 ### 6. A/A rerun
 

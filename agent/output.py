@@ -14,7 +14,8 @@ decide() makes the final call, fail closed, in this order:
     4. agent.answer.finalize: fields set by the code, schema 2 (all patterns and the "null unless"
        rules), evidence IDs returned in this run, output policy P1, and whether the evidence
        supports the cause (agent.evidence_check)
-The pattern of revert_commit is also checked by Strands, so the model may correct a short hash once.
+revert_commit may be left out when the class is not propose_pr, which means null (agent.answer); the tool
+still lists it as required, so the model is asked for it. Its pattern is also checked by Strands, so the model may correct a short hash once.
 Nothing here edits an answer into a valid one.
 """
 
@@ -24,7 +25,7 @@ import inspect
 from collections.abc import Mapping
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from agent import answer
 from agent.limits import STOP_REASONS
@@ -44,6 +45,7 @@ def _describe_as_schema_2(tool: dict) -> None:
     del commit["type"]
     commit["oneOf"] = [{"type": "string", "pattern": commit.pop("pattern")}, {"type": "null"}]
     tool["properties"] = fields
+    tool["required"] = list(MODEL_FIELDS)
 
 
 class report_triage(BaseModel):  # noqa: N801 - the class name is the tool name the model sees
@@ -58,8 +60,14 @@ class report_triage(BaseModel):  # noqa: N801 - the class name is the tool name 
     evidence_ids: list[str]
     action_class: Literal[schema.ACTION_CLASSES]
     runbook_step: Literal[schema.RUNBOOK_STEPS] | None
-    revert_commit: Annotated[str, Field(pattern=schema.COMMIT_PATTERN)] | None
+    revert_commit: Annotated[str, Field(pattern=schema.COMMIT_PATTERN)] | None = None
     summary: str = Field(max_length=schema.SUMMARY_MAX_CHARS)
+
+    @model_validator(mode="after")
+    def _commit_is_named(self) -> report_triage:
+        if answer.commit_missing(self.model_dump(exclude_unset=True)):
+            raise ValueError("revert_commit is required when action_class is propose_pr: a full commit SHA or null")
+        return self
 
 
 # Strands sends the docstring as the tool description. Python 3.13 strips its indentation, 3.12 does not:
@@ -80,7 +88,7 @@ def decide(
     evidence: Mapping[str, str],
 ) -> answer.Outcome:
     """The final answer of one run. See the module docstring for the order of the checks."""
-    raw = structured.model_dump(mode="json") if structured is not None else None
+    raw = structured.model_dump(mode="json", exclude_unset=True) if structured is not None else None
     if guard_reason is not None:
         return answer.escalate(guard_reason, guard_detail, raw)
     if stop_reason in STOP_REASONS:

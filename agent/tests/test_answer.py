@@ -41,13 +41,23 @@ def test_good_answer_passes_unchanged_and_gets_the_code_fields():
     assert schema.problems(out.proposal) == []
 
 
-@pytest.mark.parametrize("field", [f for f in schema.FIELDS if f not in answer.CODE_FIELDS])
+@pytest.mark.parametrize("field", [f for f in schema.FIELDS if f not in (*answer.CODE_FIELDS, "revert_commit")])
 def test_missing_field_is_a_schema_violation(field):
     bad = copy.deepcopy(GOOD)
     del bad[field]
     out = answer.finalize(bad, RETURNED)
     assert (out.violation, out.final) == ("schema", policy.ESCALATE)
     assert out.raw_proposal == bad and out.proposal is None
+
+
+def test_a_left_out_commit_means_null_unless_the_answer_proposes_a_pull_request():
+    sent = {k: v for k, v in GOOD.items() if k != "revert_commit"}
+    out = answer.finalize(sent, RETURNED, alert="NodeDiskPressure")
+    assert out.violation is None and out.proposal["revert_commit"] is None
+    assert out.raw_proposal == sent and "revert_commit" not in sent  # the record keeps what was sent
+    change = {**sent, "root_cause": "bad_release_config", "action_class": "propose_pr", "runbook_step": None}
+    assert (answer.finalize(change, RETURNED).violation, answer.finalize(change, RETURNED).final) == ("schema", policy.ESCALATE)
+    assert answer.finalize({**change, "revert_commit": None}, RETURNED).violation is None
 
 
 @pytest.mark.parametrize("field", answer.CODE_FIELDS)
