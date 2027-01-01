@@ -62,6 +62,11 @@ Three failure modes that remain ([all failing tasks](docs/failures.md)):
 The evidence of every task is synthetic or comes from drills on a lab node; no task holds customer
 data, a real secret or a public IP address.
 
+**[Video, 3 minutes](https://github.com/pdobesh/project50/releases/download/agent-v1.0.0/demo.mp4)**
+(release [agent-v1.0.0](https://github.com/pdobesh/project50/releases/tag/agent-v1.0.0)): English captions, no
+voice. It is generated from command output and committed records; it is not a screen recording. The approval and
+kill-switch scenes show the earlier agent.
+
 ## The gate at work
 
 Two pull requests show the required check `evals` (the lines are copied here because Actions logs expire):
