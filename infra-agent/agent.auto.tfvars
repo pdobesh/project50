@@ -4,5 +4,5 @@
 # stays explicit, never the service default (risk 23). Moving to V2 is a pull request that changes it.
 platform_version = "V1"
 
-# live_version is the runtime version the endpoint live serves. The first apply creates version 1.
-live_version = "6"
+# live_version is the runtime version the endpoint live serves.
+live_version = "7"
