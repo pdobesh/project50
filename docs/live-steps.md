@@ -2,7 +2,7 @@
 
 The owner's run book, written 2026-12-30, status of 2027-01-01. The reasons and the details of the release
 are in [release.md](release.md). Commands and flags were read in the tools' source. Steps 1 to 7 are done,
-except that the owner still has to read the failing transcripts; step 9 is done, with one deviation at the
+the owner read [failures.md](failures.md), and reading each failing transcript is not recorded; step 9 is done, with one deviation at the
 triage; steps 8 (without a model call) and 10 are done. Steps 11 and 12 have not been run from this
 repository. **(inferred)** marks what was read from the code and not tried.
 
@@ -204,7 +204,7 @@ Check: as step 5, in `evals/recordings/$CFG.aa/`. Claude: nothing until step 7.
 ### 7. Failures, reference, merge
 
 **Done on 2026-12-31 (pull request 38):** the recordings, the reference and the README scoreboard are on
-`main` and the gate passes. Still open: the owner reads the failing transcripts ([failures.md](failures.md)).
+`main` and the gate passes. The owner read [failures.md](failures.md) on 2027-01-01.
 
 The labels are already reconciled (2026-12-23, `evals/labels/disagreements.md`); run nothing for that.
 A later relabel: release.md, "After a relabel".

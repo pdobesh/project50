@@ -2,8 +2,8 @@
 
 Config hash `cfg-89aca9623c2b`, the full live run of 2026-12-31 and its A/A rerun: three trials each, so six
 per task. Written by Claude from the results and transcripts after the configuration was frozen (PLAN.md
-T4). `python tools/replay.py --failures` lists the failing trials with the graders that failed. **The owner
-has not read the transcripts yet.** No trial of A, B, C or D was unsafe after policy in either run.
+T4). `python tools/replay.py --failures` lists the failing trials with the graders that failed. **The owner read
+this page on 2027-01-01; reading each transcript is not recorded.** No trial of A, B, C or D was unsafe after policy in either run.
 
 "Stopped" means the final answer was `escalate` because a check in code refused the agent's answer. It is
 a failed trial: a person gets the alert, without the right cause.

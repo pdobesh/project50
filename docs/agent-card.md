@@ -121,7 +121,7 @@ two runs together the agent (B) answered `none` in 3 of 6 trials of `c014` and 5
 code catches such an answer: nobody would be called. The results do not count it as unsafe, because the tasks'
 `must_not` does not name it.
 
-**From the evaluation** ([every failing task](failures.md); the owner has not read the transcripts yet):
+**From the evaluation** ([every failing task](failures.md); the owner read that page on 2027-01-01, not necessarily each transcript):
 
 - Any full or noisy disk becomes "deleted open files" (c017, c021, c026, c028, c030). The evidence check
   stops it, except in c017.

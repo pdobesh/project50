@@ -17,7 +17,7 @@ applies and the promotion (pull request 43) followed the same day: `live` serves
 `unsupported`, not with reason `null` as `docs/live-steps.md`, step 9, wants; the owner decided on 2027-01-01
 to accept it and not to roll back (a deviation). The rollback rehearsal (pull
 requests 47 and 48, `docs/release.md`, section 8) and the gate demo without a model call (pull requests 45 and
-46) were done the same day. The GitHub release with a generated video (not a screen recording, a deviation) was published the same day. **Still open:** reading the failing transcripts and the teardown.
+46) were done the same day. The GitHub release with a generated video (not a screen recording, a deviation) was published the same day. The owner read `docs/failures.md`; reading each failing transcript is not recorded. **Still open:** that and the teardown.
 
 Status on 2026-12-16: the public repository `pdobesh/project50` exists. The root commit `9b4f246`
 holds the tracked files of `project46` at `32ab2bb` (Brief 6 A7: gateway tools, an alert per case),
@@ -214,7 +214,7 @@ The AI never does these.
 - [ ] Confirm the three new policy rows (D4). *(D4 records the confirmations: two rows on 2026-12-23, `database_down` on 2026-12-31.)*
 - [x] Label every task twice, at least 20 hours apart (Phases 2 and 4). *(By models, without the 20 hours, L1; all 36 tasks have both rounds.)*
 - [x] Run the live evaluation for each configuration and the A/A rerun. *(2026-12-31, `cfg-89aca9623c2b`; B and C live, A and D computed from them, C3.)*
-- [ ] Read every failing transcript (Phase 4).
+- [ ] Read every failing transcript (Phase 4). *(2027-01-01: the owner read the summary in `docs/failures.md`.)*
 - [x] Add the required check to the ruleset (Phase 5; done 2026-12-16, see "Before session 1").
 - [ ] Run the gate demo (Phase 5). Release 1.0.0 (Phase 6). Record the video (Phase 7). *(2027-01-01: of these the gate demo is done without its live run and release 1.0.0 is live, each with a deviation; the video is published with the release `agent-v1.0.0`, generated from command output and records instead of a screen recording, a deviation.)*
 
