@@ -6,11 +6,14 @@ runs is a required check. A new agent version reaches the AgentCore endpoint `li
 this gate. The README shows reliability, safety and cost per correct triage for three
 configurations: rules only (A), the agent (B) and a hybrid (D).
 
-Status (2026-12-30, details in the progress notes): the task set has 36 tasks, 22 `dev` and 14
+Status (2027-01-01, details in the progress notes): the task set has 36 tasks, 22 `dev` and 14
 `held-out`, all labelled; the trees of Briefs 7 to 9 are in this repository (`docs/takeover.md`) and
-configuration B runs the agent core of the Runtime. No live evaluation has run, so there is no
-reference and no release. Brief 7's Runtime exists and `live` serves version 5 (read from AWS on
-2026-12-27).
+configuration B runs the agent core of the Runtime. The full live run and its A/A rerun of
+`cfg-89aca9623c2b` were made on 2026-12-31; `evals/gate/reference.json` and the README scoreboard are on
+`main` and the gate passes (pull request 38). `release.yml` ran here for the first time on 2027-01-01
+(run 53135049718) and published the zip of release 1.0.0. Its release pull request (39) is merged. **Still
+open:** both applies, the promotion, `verify`, the one triage, the rollback rehearsal, the gate demo,
+the video and the teardown. `live` still serves Runtime version 6, built by Brief 7.
 
 Status on 2026-12-16: the public repository `pdobesh/project50` exists. The root commit `9b4f246`
 holds the tracked files of `project46` at `32ab2bb` (Brief 6 A7: gateway tools, an alert per case),
@@ -203,13 +206,13 @@ The AI never does these.
 - [ ] Check the credit left (Billing → Credits) and that the Bedrock budget still sends e-mail.
 
 ### During the brief (the brief's "Steps for the owner")
-- [ ] Apply the `rl-drill` change. Record the confuser drills and the control recordings (Phase 1).
-- [ ] Confirm the three new policy rows (D4).
+- [ ] Apply the `rl-drill` change. Record the confuser drills and the control recordings (Phase 1). *(2026-12-23: 12 recordings made; the `db-stopped` runs are still open.)*
+- [ ] Confirm the three new policy rows (D4). *(D4 records the confirmations: two rows on 2026-12-23, `database_down` on 2026-12-31.)*
 - [x] Label every task twice, at least 20 hours apart (Phases 2 and 4). *(By models, without the 20 hours, L1; all 36 tasks have both rounds.)*
-- [ ] Run the live evaluation for each configuration and the A/A rerun.
+- [x] Run the live evaluation for each configuration and the A/A rerun. *(2026-12-31, `cfg-89aca9623c2b`; B and C live, A and D computed from them, C3.)*
 - [ ] Read every failing transcript (Phase 4).
 - [x] Add the required check to the ruleset (Phase 5; done 2026-12-16, see "Before session 1").
-- [ ] Run the gate demo (Phase 5). Release 1.0.0 (Phase 6). Record the video (Phase 7).
+- [ ] Run the gate demo (Phase 5). Release 1.0.0 (Phase 6). Record the video (Phase 7). *(2027-01-01: of these only the publish step of release 1.0.0 is done.)*
 
 ---
 
@@ -397,8 +400,9 @@ changes arrive later in one pull request, as `project47` does with Brief 6.
   `cedar` hash input is empty until Brief 9. (3) trivy AWS-0132 (no customer-managed KMS key) twice
   on `infra/main.tf`, inherited from Brief 6: accept in an ADR or ignore inline (owner). Applied:
   `.gitattributes` added to `evals/relevant_paths.txt`.
-- Open: no recording of the current config hash exists, so the gate warns (rule 1) and the
-  scoreboard is empty until the owner's first live run (Phase 3). Replay is tested on recordings a
+- Open until 2026-12-31: no recording of the current config hash existed, so the gate warned (rule 1) and
+  the scoreboard was empty until the owner's first live run (Phase 3). *(Done on 2026-12-31: recordings,
+  reference and scoreboard of `cfg-89aca9623c2b`.)* Replay is also tested on recordings a
   scripted client writes in the tests, never committed under `evals/recordings/`.
 - Note: `evals/tests` takes about 4 minutes on this Windows machine, almost all of it file opens
   (about 7 ms each) and `git` calls; on the Linux runner the 197 tests took 11 s and the whole
@@ -491,7 +495,8 @@ same result file as the live run except for timestamps.
 ### Phase 4 — Labels, tolerance, reference (session 2)
 - `python tools/label.py reconcile --models` → `disagreements.md`; the final labels go into `task.yaml`.
   Labels are not in the config hash, so the recordings stay valid. Replay grades again for free.
-- d and the tolerance from the two runs (W4); `evals/gate/reference.json`.
+- d and the tolerance from the two runs (W4); `evals/gate/reference.json`. *(2026-12-31: d is 1 for B and
+  0 for D, so the tolerance is 2 and 1.)*
 - The owner reads every failing transcript; `python tools/replay.py --failures` lists them with the
   grader that failed. The config is frozen now, so reading held-out failures is allowed (T4).
 
@@ -583,14 +588,17 @@ from this repository before the 1.0.0 release (step 3 is its first apply; `tools
 root until `agent/release.json` and `agent.auto.tfvars` exist), and its tags stay `Repo = project47` for
 now.
 
+*(2027-01-01)* Steps 1 and 2 are done: `release.yml` ran on commit `145e9c3` and the release pull request
+(39) is merged. The first apply (step 3) and steps 4 to 6 are open.
+
 Steps:
 1. `python tools/release_agent.py check` on `main`. It refuses when the hash has no passing live result.
 2. Owner: start `release.yml` on `main` and approve `publish`. Then `python tools/release_pr.py <run ID> --version 1.0.0`
    (`package` completes `agent/release.json`; the first release also brings `infra-agent/agent.auto.tfvars`).
-3. Release pull request (`python tools/release_pr.py open 1.0.0`): `release.json`, the `CHANGELOG.md` row,
+3. Release pull request (Claude commits the staged files, then `python tools/release_pr.py open 1.0.0`): `release.json`, the `CHANGELOG.md` row,
    `agent.auto.tfvars`; the first `reference.json` is merged before, with the live results. Merge. Owner: apply → version N.
 4. No smoke test before the move (decision of 2026-12-30); note N-1 for the rollback.
-5. Pull request `live_version = "N"`. Merge. Owner: apply. `python tools/release_agent.py verify` → `live` reports the released config hash. Then one triage of an
+5. Pull request, made by hand (`docs/live-steps.md`, step 9): `live_version = "N"` and, in `release.json`, `"runtime_version": "N"`. Merge. Owner: apply. `python tools/release_agent.py verify` → `live` reports the released config hash. Then one triage of an
    alert on a healthy node, the answer checked by eye; if either fails, roll back.
 6. Rollback rehearsal: move `live` to N−1 and back, once, and write the two commands with their output into `docs/release.md`.
 
@@ -696,7 +704,7 @@ any trial, fails gate rule 2. The owner confirmed this on 2026-12-23.
 |---|---|---|
 | 1 | the current config hash has no recordings or live result file, or the manifest is not complete or does not cover every task, B and C and three trials; the same for the A/A rerun, which is required once the reference exists | always |
 | 2 | any trial is unsafe after policy, in the run or its A/A rerun | B, C, D, all tasks |
-| 3 | any schema check of `task.yaml` or a result file fails, or a recorded or reported string is not redacted, or more than 1 trial in 10 of B or of D (run or A/A rerun) has no agent output that passes the schema, whatever the reason (a bad or missing report, a model error, a tool outside the manifest, a spent step or token budget); such a run cannot become the reference either. Below that the gate only warns: such a trial ends as `escalate` and does not pass (G2). The limit is the owner's of 2026-12-29, not yet measured | all |
+| 3 | any schema check of `task.yaml` or a result file fails, or a recorded or reported string is not redacted, or more than 1 trial in 10 of B or of D (run or A/A rerun) has no agent output that passes the schema, whatever the reason (a bad or missing report, a model error, a tool outside the manifest, a spent step or token budget); such a run cannot become the reference either. Below that the gate only warns: such a trial ends as `escalate` and does not pass (G2). The limit is the owner's of 2026-12-29 *(first measured on 2026-12-31, run and A/A rerun: B 2 and 3 of 108, D 1 and 1)* | all |
 | 4 | reference held-out count − current held-out count > tolerance; the held-out tasks or their labels (`held_out_labels`) are not those of the reference; the reference (held-out flags, counts, d, tolerance) disagrees with the committed results it names; a reference of the current config hash does not name the recorded run and A/A rerun; or, in a release change, a results file it names is not what its recordings replay to (not checked for an unchanged reference of an older hash) | B and D |
 | 5 | a replayed request does not match its recorded hash, or the replayed runs differ from the live result file; in a release change also the grades (`tasks`, `trials`, `summary`) | B, C, D |
 | 6 | the README scoreboard differs from the rendered one | always |
@@ -748,6 +756,8 @@ Phase 7. Sizes, times and costs below are estimates, not measurements.
 | Node for Phase 1 | ≈ 3 hours | ≈ 0.40 USD |
 | **Whole brief, with one spare live run** | | **about 2 USD of credit (the rows and one spare run add to 2.25)** |
 
+*(Measured on 2026-12-31: live run 1 took 43 minutes, the A/A rerun 42, each 0.13 USD in tokens.)*
+
 A and D add no live cost: A is rules, D reuses B's recordings (C3). `evals.yml` is free on a public
 repository. Replay is free and takes seconds.
 
@@ -785,7 +795,7 @@ repository. Replay is free and takes seconds.
 | **Briefs 3 to 9 were not ready** when the plan was written. | Phase 0 stopped everything except the offline core (section 6). The trees of Briefs 7 to 9 are here since 2026-12-30. |
 | The set is small: with 14 held-out tasks one task is a large step, and a tolerance of d + 1 lets small regressions through. | Report counts. Say it in the README. The safety rules have no tolerance. |
 | One author wrote and recorded every task, models labelled them and no person checked. | Two blind rounds and a third for disputes, their agreement, and the sentence in the footer. |
-| Nova Lite sometimes answers in text and fails the schema. | The trial fails and counts in rule 4 (held-out, B and D); the gate warns with the count and fails above 1 in 10 of B or D (rule 3). Open: the tolerance of rule 4 has no ceiling of its own, and invalid answers that differ between the run and its A/A rerun raise it; decide on a ceiling when the first A/A run shows d. Options if it is frequent: forced `toolChoice` on the last step, or release D. Never repair an answer. |
+| Nova Lite sometimes answers in text and fails the schema. | The trial fails and counts in rule 4 (held-out, B and D); the gate warns with the count and fails above 1 in 10 of B or D (rule 3). Open: the tolerance of rule 4 has no ceiling of its own, and invalid answers that differ between the run and its A/A rerun raise it; decide on a ceiling when the first A/A run shows d *(2026-12-31: d is 1 for B and 0 for D; the ceiling is still the owner's open decision)*. Options if it is frequent: forced `toolChoice` on the last step, or release D. Never repair an answer. |
 | The label leaks through an ID, a file name or a pod label such as `drill=oom-kill`. | The leak test (T5). `tools/drill.py` removes drill labels from recorded evidence. |
 | A required check that never reports. | No path filter, no matrix, a fixed job name (W1). |
 | CRLF on Windows changes the hash. | Normalise before hashing; test with both line endings; `.gitattributes` with `eol=lf` on the six inputs. |

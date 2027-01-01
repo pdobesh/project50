@@ -22,7 +22,8 @@ their numbers.
 3. Evidence → model input: redaction, field abstraction (D2), the cut to 4,000 characters.
 4. Model output → output policy → `Validate` → dry run (Brief 8); origin `dev` gets no further.
 5. Owner's laptop → node, Runtime and drills: `project49-rl-injector`, `rl-operator`, `rl-breakglass`.
-6. GitHub → AWS: the OIDC roles of Briefs 1, 5b and 7; this repository's CI has no AWS access.
+6. GitHub → AWS: the OIDC roles of Briefs 1, 5b and 7; in this repository only the job `publish` of
+   `release.yml` has AWS access, after the owner's approval (ADR 0009).
 
 ## Fields an outsider can write
 

@@ -4,8 +4,8 @@ A learning project (Brief 10 of a series). A regression suite of evaluation task
 of prompt, model, tools, output policy, Cedar policies or limits must pass before release. Graders
 are code. Every task runs three times. The GitHub Actions job `evals` is a required check of `main`:
 it always runs, needs no AWS access and replays recorded model answers. A new agent version is to
-reach the AgentCore endpoint `live` only through this gate; the first release through it, 1.0.0, has
-not been made yet ([docs/release.md](docs/release.md)).
+reach the AgentCore endpoint `live` only through this gate; the first release through it, 1.0.0, is
+merged but not live yet ([docs/release.md](docs/release.md)).
 
 The plan, the decisions and the state of the work are in [PLAN.md](PLAN.md). The rules for working in
 this repository are in [CLAUDE.md](CLAUDE.md). Further pages, still drafts where a live run is missing:

@@ -71,5 +71,6 @@ runs the held-out set once, and only with the frozen hashes. Without `--live` no
 python -m tools.injection_eval --replay
 ```
 
-This runs every recording again offline against its committed case and needs no AWS. CI runs it
-before the gate.
+As Brief 9 built it, this runs every recording again offline against its committed case and needs no
+AWS. This repository's agent loop sends other requests, so here it would report every trial as
+changed, and CI does not run it (`.github/workflows/injection-gate.yml`).

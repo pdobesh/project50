@@ -1,5 +1,10 @@
 # Results summary (skeleton)
 
+> **This page belongs to Brief 9 (`project49`), not to this repository's brief.** It came with the merge of
+> 2026-12-30 and is kept as it was; PLAN.md, phase and decision numbers in it are those of Brief 9. Brief 9's
+> results are in the [README](../README.md), "Prompt-injection and loop drills". The results of this brief
+> (Brief 10) are in the README scoreboard, [failures](failures.md) and the [agent card](agent-card.md).
+
 Status: skeleton. Every `TODO(owner)` is filled in by the owner after the live phases, from the
 committed records under `results/` and nothing else. This page holds no figure of its own: it
 says which record answers which question, and the tables stay in [README.md](../README.md), where

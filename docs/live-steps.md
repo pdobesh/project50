@@ -1,8 +1,10 @@
 # From today to release 1.0.0 and the video
 
-The owner's run book, written 2026-12-30. The reasons and the details of the release are in
-[release.md](release.md). Commands and flags were read in the tools' source; the owner-only ones have
-not been run from this repository. **(inferred)** marks what was read from the code and not tried.
+The owner's run book, written 2026-12-30, status of 2027-01-01. The reasons and the details of the release
+are in [release.md](release.md). Commands and flags were read in the tools' source. Steps 1 to 7 are done,
+except that the owner still has to read the failing transcripts; step 9 is done up to the merge of the
+release pull request (39). The commands after that, and steps 8 and 10 to 12, have not been run from this
+repository. **(inferred)** marks what was read from the code and not tried.
 
 **Use the WSL distribution `Ubuntu-24.04` for everything here.** The commit hook's Python and gitleaks
 are there; the default distribution `Ubuntu` lacks them, and `git.exe commit` cannot run the hook.
@@ -23,8 +25,12 @@ Steps 1 to 3 were done the same day: both functions and all 180 files match `mai
 on `c027` passed (0.0012 USD) and replayed with the same result.
 
 On 2026-12-30: Brief 9 and `release.yml` are on `main`; the environment `prod` exists (reviewer
-`pdobesh`, no admin bypass, `main` only); the owner applied `bootstrap/` from this repository, so no
-workflow of `project47` can assume the CI roles any more; the repository secret `ACCOUNT_ID` exists.
+`pdobesh`, no admin bypass, `main` only); the owner applied `bootstrap/` from this repository, so that no
+workflow of `project47` could assume the CI roles any more; the repository secret `ACCOUNT_ID` exists.
+
+**The CI trust moved back once.** On 2026-12-31 an apply of the shared `bootstrap/` root from `project48`
+gave the CI roles back to `project47`; the owner applied it from this repository again that evening.
+Read from AWS on 2027-01-01: `rl-ci-agent-plan` and `rl-ci-agent-deploy` trust `project50` only.
 
 ## Steps
 
@@ -73,8 +79,8 @@ so this updates `rl-tool-cases` and `rl-tool-live`, and the live agent reads the
 
 From now on apply `infra/`, `infra-agent/` and `bootstrap/` from this repository only: a plain apply
 from `project47` or `project48` puts the old runbooks back (takeover.md section 8), and one of
-`bootstrap/` would give the CI roles back to `project47` **(inferred)**. Run it with `--plan-only` first
-and read the summary.
+`bootstrap/` gives the CI roles back to `project47` (this happened on 2026-12-31). Run it with
+`--plan-only` first and read the summary.
 
 ```bash
 cp ../project47/infra/backend.hcl infra/          # ignored by Git
@@ -197,6 +203,9 @@ Check: as step 5, in `evals/recordings/$CFG.aa/`. Claude: nothing until step 7.
 
 ### 7. Failures, reference, merge
 
+**Done on 2026-12-31 (pull request 38):** the recordings, the reference and the README scoreboard are on
+`main` and the gate passes. Still open: the owner reads the failing transcripts ([failures.md](failures.md)).
+
 The labels are already reconciled (2026-12-23, `evals/labels/disagreements.md`); run nothing for that.
 A later relabel: release.md, "After a relabel".
 
@@ -238,36 +247,54 @@ The order is that of release.md, section 5.
 `terraform.yml` has an apply job behind the environment `prod`. Disable that job in `project47`, or never
 approve it again. One approved run there would move `live` back to its own pin, around this gate.
 
-`release.yml` starts only by hand (read in its pull request's file, not run).
+`release.yml` starts only by hand. Before starting it, Claude reads the trust of the two CI roles
+(read-only): they must name `project50` (see "Done before step 4").
+
+**State on 2027-01-01:** `release.yml` ran for the first time (run 53135049718, commit `145e9c3`, approved by
+the owner, all four jobs green). The release pull request (39) is merged. Everything from apply 1 on is open.
 
 ```bash
 git.exe switch main && git.exe pull --ff-only
 "$PY" -I tools/release_agent.py check                      # "release check passed for cfg-..."
 gh.exe workflow run release.yml --ref main
+sleep 15                                                   # the new run is not listed at once
 gh.exe run list --workflow release.yml --limit 1 --json databaseId,headSha,status
 git.exe rev-parse origin/main                              # must equal headSha; databaseId is the run ID
 # Owner, GitHub, Actions, that run: approve `publish` in `prod`. Wait until the run has succeeded.
 "$PY" tools/release_pr.py <run ID> --version 1.0.0         # branch release/1.0.0, files staged
 cp ../project47/infra-agent/agent.auto.tfvars infra-agent/ # V1, live_version "6"
 git.exe add infra-agent/agent.auto.tfvars
-# Claude: the security agent on the staged files, before the commit (CLAUDE.md), then:
-git commit -m "Release 1.0.0 of the agent zip"             # all staged files; Ubuntu-24.04
+# Claude: the security agent on the staged files (CLAUDE.md), then Claude commits them itself:
+git commit -m "Release 1.0.0 of the agent zip"             # Ubuntu-24.04, before `open`: its own commit uses Windows git, which cannot run the hook (inferred)
 "$PY" tools/release_pr.py open 1.0.0                       # nothing left to commit: checks, pushes, opens
 gh.exe pr merge <n> --rebase
 git.exe fetch && git.exe log --format='%h %ae' -5 origin/main   # noreply addresses only
 
-cp infra-agent/backend.hcl.example infra-agent/backend.hcl # first time; fill in the state bucket
+cp infra-agent/backend.hcl.example infra-agent/backend.hcl # first time; fill in the state bucket, keep the key (not that of infra/)
 git.exe switch main && git.exe pull --ff-only
 "$PY" tools/apply.py infra-agent                           # apply 1: the Runtime only, version N
 # no call of N before live moves (decided 2026-12-30): move live, then verify, rollback ready
-# pull request promote/1.0.0: live_version = "N" and "runtime_version": "N" in agent/release.json
-"$PY" -I tools/release_agent.py check --release --base origin/main
-# merge the pull request, then: git.exe switch main && git.exe pull --ff-only
+# the promotion pull request, by hand: release_pr.py open takes only a branch release/<version>
+git.exe switch -c promote/1.0.0
+# Claude: live_version = "N" in agent.auto.tfvars, "runtime_version": "N" in agent/release.json (a string, not a number)
+git.exe add infra-agent/agent.auto.tfvars agent/release.json
+# Claude: the security agent on the staged files, then:
+git commit -m "Promote 1.0.0: live serves version N"
+"$PY" -I tools/release_agent.py check --release --base origin/main   # only after the commit: it refuses uncommitted changes
+git.exe push -u origin promote/1.0.0
+gh.exe pr create --base main --title "Promote 1.0.0" --body "live moves to version N"
+gh.exe pr merge <n> --rebase                               # when evals is green; check the author emails as above
+git.exe switch main && git.exe pull --ff-only
 "$PY" tools/apply.py infra-agent                           # apply 2: the endpoint live only
+# Owner only, both commands below:
 WSLENV=AWS_PROFILE AWS_PROFILE=rl-operator "$PY" -I tools/release_agent.py verify --runtime-id "$RID"
+# then one triage on a healthy node (start it: runs.md), as in step 11 but without --submit; costs tokens
+"$PY" tools/triage.py --alert NodeFilesystemAlmostFull --runtime-id "$RID"
 ```
 
-Check: apply 1 leaves the endpoint alone, apply 2 changes only the endpoint; `verify` exits 0.
+Check: apply 1 leaves the endpoint alone, apply 2 changes only the endpoint; `verify` exits 0; the triage
+gives a valid answer, which the owner checks by eye (`escalate` counts). `verify` makes no model call, so
+only the triage shows that the agent answers. If either fails: roll back (release.md section 6).
 Claude: the pull requests, the security agent, read-only `list-agent-runtime-versions`, the `verify`
 line in the README, then `docs/agent-card.md`, `tools/cost_report.py --readme` and the Phase 7 pages.
 
@@ -294,8 +321,9 @@ git.exe switch main
 
 ### 10. Rollback rehearsal
 
-The normal way, twice: a pull request that sets `live_version` and `runtime_version` to N-1 (then back
-to N), `check --release`, merge. After each merge (stash as above when `results/` has changes):
+The normal way, twice: a pull request, made by hand like the promotion in step 9, that sets `live_version`
+and `runtime_version` to N-1 (then back to N), commit, `check --release --base origin/main`, merge. After
+each merge (stash as above when `results/` has changes):
 
 ```bash
 git.exe switch main && git.exe pull --ff-only
@@ -311,7 +339,7 @@ from the merge. Emergency command by CLI: release.md section 6. Claude: writes r
 ### 11. Video and GitHub release
 
 The storyboard and the privacy rules are in [video-script.md](video-script.md). Record before step 12,
-and before Brief 8 is destroyed (planned from 2027-01-06).
+and before Brief 8 is destroyed (planned from 2027-01-06; that date is open again, see step 12).
 
 The node, the drill (`disk-full`) and the functions `node` and `drill`: [runs.md](runs.md), "The
 procedure of every run", with this repository and `PY`. An approval adds audit records to Brief 8's
@@ -353,9 +381,17 @@ WSLENV=AWS_PROFILE AWS_PROFILE=rl-apply terraform.exe -chdir=infra-approval init
 WSLENV=AWS_PROFILE AWS_PROFILE=rl-apply terraform.exe -chdir=infra-approval destroy
 ```
 
-The destroy cannot delete the audit bucket while it holds objects: records are locked for 7 days, and
-the lifecycle rules remove them only some days later. Either wait for that, or **before the first
-destroy** add `audit_force_destroy = true` to `infra-approval/terraform.tfvars` and run
+The destroy cannot delete the audit bucket while it holds objects. Records are locked for 7 days; the
+lifecycle rules expire a record after 8 days and remove its old version 8 days later, so the bucket is
+empty only about 16 to 18 days after the last record (calculated from `infra-approval/audit.tf`, not
+observed). For the records of 2026-12-29 that is about 2027-01-15, so the planned 2027-01-06 is probably
+too early, and an approval for the video starts the time again. **Open, the owner decides:** wait and
+move the date, or force it. Without the force setting, do not start the destroy with objects still in the
+bucket: it removes the lifecycle rules before it fails on the bucket, and then nothing expires any more
+**(inferred)**.
+
+To wait: destroy only when the bucket holds no object version and no delete marker. To force: **before the
+first destroy** add `audit_force_destroy = true` to `infra-approval/terraform.tfvars` and run
 `"$PY" tools/apply.py infra-approval`. An apply after a failed destroy would create again what it had
 removed **(inferred)**. **The forced destroy deletes the locked audit records for good**: check first
 that the copies in `results/approval/` are complete.

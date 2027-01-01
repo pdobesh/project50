@@ -4,14 +4,16 @@ How a version of the triage agent goes live, how it is taken back, and who may r
 Decisions V1 to V6 of PLAN.md are the reason for every rule here; Phase 6 is where this procedure is
 used for the first time (release 1.0.0).
 
-**Status on 2026-12-31.** Briefs 7 to 9 are merged into this repository. `check`, `check --release`,
+**Status on 2027-01-01.** Briefs 7 to 9 are merged into this repository. `check`, `check --release`,
 `package` and `verify` are written (`tools/release_agent.py`) and have tests; the Runtime code and
-`infra-agent/` report the config hash (`RL_CONFIG_HASH`). Nothing of it has been used for a release.
-The live evaluation, its A/A rerun and `evals/gate/reference.json` of step 0 were made on 2026-12-31. `release.yml`, which publishes
-the zip (step 2), has never run here: it needs the environment `prod`, the secret `ACCOUNT_ID` and the CI
-trust of `bootstrap/` for this repository (ADR 0009). Read-only look at AWS on 2026-12-30: the endpoint
-`live` serves Runtime version 6, built from `project47`, which reports no config hash. The rehearsal
-record (section 8) is empty until the rehearsal has been done.
+`infra-agent/` report the config hash (`RL_CONFIG_HASH`). Step 0 was done on 2026-12-31: the live
+evaluation, its A/A rerun and `evals/gate/reference.json` of `cfg-89aca9623c2b` are on `main`. Step 2 was
+done on 2027-01-01: `release.yml` ran here for the first time (run 53135049718), with the environment
+`prod`, the secret `ACCOUNT_ID` and the CI trust of `bootstrap/` for this repository in place (ADR 0009).
+The pull request of release 1.0.0 (39, steps 3 and 4) was merged the same day. Steps 5 to 10 are still to do:
+both applies, the promotion, `verify`, the triage and the rehearsal. The endpoint `live` still serves
+Runtime version 6, built from `project47`, which reports no config hash. The rehearsal record (section 8)
+is empty until the rehearsal has been done.
 
 ## 1. The rules in one place
 
@@ -109,11 +111,12 @@ from the live result file, not typed.
 
 ## 5. The procedure
 
-Every command is for WSL bash, from the repository root. `PY` is the project's interpreter:
+Every command is for WSL bash, from the repository root. `PY` is the interpreter of `project47`, because
+this repository's `.venv` lacks Strands and boto3:
 
 ```bash
 cd /mnt/c/pokusy/project50
-PY=/mnt/c/pokusy/project50/.venv/Scripts/python.exe
+PY=/mnt/c/pokusy/project47/.venv/Scripts/python.exe
 ```
 
 | # | Who | Step | Done when |
@@ -122,10 +125,10 @@ PY=/mnt/c/pokusy/project50/.venv/Scripts/python.exe
 | 1 | Claude or owner | `"$PY" -I tools/release_agent.py check` on `main`. Exit 0: the hash may be packaged. Exit 1: every reason is printed; fix it, do not go on. After a release, `release.json` and the reference are still the previous release's: that is accepted (below). A previous release that was never promoted also needs `--base origin/main`. | `release check passed for cfg-...` |
 | 2 | owner | With `main` at the commit to release, start `release.yml` by hand (`gh.exe workflow run release.yml --ref main`, or Actions, `release`, *Run workflow*). Its job `gate` runs `tools/release_agent.py check` and stops the run when that fails; `package` builds and tests the zip. Then approve the deployment in `prod` **after checking that the run is of that commit**: `publish` uploads the zip or reuses its S3 version (the only job with AWS access, ADR 0009), and `release-json` writes the artifact. A push to `main` starts nothing. Note the run ID. | The run summary shows the zip SHA-256 and the artifact `release-json` exists. |
 | 3 | Claude | `"$PY" tools/release_pr.py <run ID> --version 1.0.0`, from a clean tree. It downloads the artifact, makes the branch `release/1.0.0` from `origin/main`, runs `tools/release_agent.py package` there (section 10), which writes `agent/release.json` and the CHANGELOG row, and stages both. **For 1.0.0 only:** write `infra-agent/agent.auto.tfvars` on that branch (`platform_version = "V1"` and `live_version` = the version `live` serves then, read with `aws.exe bedrock-agentcore-control list-agent-runtime-endpoints`) and `git add` it; `open` refuses the first release without it. After the first release, a new config hash also needs `--reference-rerun <A/A results file>`: the reference of the new hash and the README are written and staged too. | Staged on the branch; nothing committed or pushed. |
-| 4 | Claude | The security gate runs on the staged files. Then `"$PY" tools/release_pr.py open 1.0.0`: it commits them, runs `check --release --base origin/main` (it needs the full history), pushes the branch and opens the pull request; nothing is pushed when the check fails. `evals` must be green (rule 7 runs `check --release`; without `runtime_version` it passes while `live_version` is unchanged). The first release also brings `agent.auto.tfvars` into this repository (step 3); the check accepts that first pin, so the plan in step 5 must show no change of the endpoint. Merge with `gh.exe pr merge <n> --rebase`, then `git.exe log --format='%h %ae' -5 origin/main`: every address is the GitHub noreply address. | Merged. |
+| 4 | Claude | The security gate runs on the staged files. Then Claude commits them itself with `git commit` in `Ubuntu-24.04`, where the hook runs. Then `"$PY" tools/release_pr.py open 1.0.0`: it finds nothing to commit (it would commit staged files itself), runs `check --release --base origin/main` (it needs the full history), pushes the branch and opens the pull request; nothing is pushed when the check fails. `evals` must be green (rule 7 runs `check --release`; without `runtime_version` it passes while `live_version` is unchanged). The first release also brings `agent.auto.tfvars` into this repository (step 3); the check accepts that first pin, so the plan in step 5 must show no change of the endpoint. Merge with `gh.exe pr merge <n> --rebase`, then `git.exe log --format='%h %ae' -5 origin/main`: every address is the GitHub noreply address. | Merged. |
 | 5 | owner | **Apply 1.** The plan shows an in-place update of the Runtime and nothing else (not the endpoint). Approve; the apply creates Runtime version N. `live` still serves N-1. | `terraform.exe -chdir=infra-agent output runtime_version` prints N (owner), or `aws.exe bedrock-agentcore-control list-agent-runtime-versions --agent-runtime-id <id> --region eu-north-1` lists it (Claude, read-only). |
 | 6 | owner | **No smoke test before the move** (owner's decision of 2026-12-30: promote first). `rl-operator` may invoke `live` only, so version N cannot be called while `live` serves N-1. Note N-1: the rollback of section 6 has to be ready before step 7. Version N is tried in step 9, after the move. | N and N-1 are written down. |
-| 7 | Claude | Pull request `promote/1.0.0`: `live_version = "N"` in `infra-agent/agent.auto.tfvars` **and** `runtime_version: "N"` in `agent/release.json`. `check --release` must pass on it. Plan comment: the endpoint `live` changes and nothing else. | Merged with `--rebase`; author emails checked. |
+| 7 | Claude | Pull request `promote/1.0.0`: `live_version = "N"` in `infra-agent/agent.auto.tfvars` **and** `"runtime_version": "N"` in `agent/release.json` (a string, not a number). It is made by hand (commands in `docs/live-steps.md`, step 9): `release_pr.py open` takes only a branch `release/<version>`. The security gate runs on the staged files; after the commit, and only then, `check --release --base origin/main` must pass: it refuses uncommitted changes. Plan comment: the endpoint `live` changes and nothing else. | Merged with `--rebase`; author emails checked. |
 | 8 | owner | **Apply 2.** Approve; the endpoint `live` moves to N. | The apply output shows the endpoint update only. |
 | 9 | owner | `verify` (section 11). Use a new session: a running session keeps the code it started with. Then one triage of an alert on a healthy node with `tools/triage.py` (`rl-operator`, costs tokens), the answer checked by eye. There is **no frozen control task** (owner's decision of 2026-12-30): `verify` shows that the evaluated configuration runs, the one triage that it answers. | `verify` exits 0 and the answer is a valid one (`escalate` counts). Copy the line of `verify` into the README and into section 8's record. If not: roll back (section 6). |
 | 10 | owner, Claude | Rollback rehearsal (section 8), once, before 1.0.0 is called released. | Both commands and their output are in section 8. |
@@ -255,8 +258,9 @@ Versions are immutable, so N-1 is exactly what ran before.
 
 **Normal.** A pull request sets `live_version = "N-1"` in `infra-agent/agent.auto.tfvars` and
 `runtime_version` in `agent/release.json` to the same number, with the CHANGELOG row of the
-release it goes back to still in place. It must pass `check --release`. Merge, then the owner
-applies. It takes a pull request and an approval, so it is minutes, not seconds.
+release it goes back to still in place. It is made by hand, like the promotion (step 7), and after the
+commit it must pass `check --release --base origin/main`. Merge, then the owner applies. It takes a pull
+request and an approval, so it is minutes, not seconds.
 
 Change only those two numbers. `check` requires `config_hash` and `results` of `release.json` to be
 those of the current tree, so an older `release.json` passes only when the tree is reverted to its
@@ -381,7 +385,7 @@ briefs do not build the same thing twice or leave a step with no owner.
 
 ## 10. `package`
 
-**Written, not yet used on a real artifact.** It assumes that Brief 7 builds the zip. Its input is Brief 7's
+**Written; first used on a real artifact on 2027-01-01, for 1.0.0.** It assumes that Brief 7 builds the zip. Its input is Brief 7's
 `release.json` with exactly its eleven fields.
 
 ```
