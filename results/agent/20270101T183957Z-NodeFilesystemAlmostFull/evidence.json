@@ -1,0 +1,17 @@
+{
+  "alert": "NodeFilesystemAlmostFull",
+  "evidence_ids": [
+    "732241225047f8d381d370b97d36ce8ca3b21fc1c7a8df2f493c7e05c49821c2"
+  ],
+  "tool_calls": [
+    {
+      "arguments": {
+        "profile": "node_disk",
+        "source": "live"
+      },
+      "endpoint": "https://rl-tools-live-<suffix>.gateway.bedrock-agentcore.eu-north-1.amazonaws.com/mcp",
+      "evidence_id": "732241225047f8d381d370b97d36ce8ca3b21fc1c7a8df2f493c7e05c49821c2",
+      "tool": "get_evidence"
+    }
+  ]
+}
