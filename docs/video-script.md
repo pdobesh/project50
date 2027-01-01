@@ -51,6 +51,9 @@ of 108 trials of the first run were wrong but allowed.
 configuration B. The hybrid D exists in the evaluation only. Scene 1 therefore shows the agent alone, and the
 voice-over says so.
 
+*Published on 2027-01-01: the release `agent-v1.0.0` carries a captioned video generated from command output and
+committed records, not a recording of this script. The script below was not recorded.*
+
 ## What is ready and what waits
 
 | Scene | Needs | State on 2027-01-01 |
