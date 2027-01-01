@@ -42,7 +42,7 @@ recording would catch it at replay too.
 
 Promote: the change passes `evals`; `tools/release_agent.py check` and `package`; an apply creates
 Runtime version N; a pull request moves `live_version` to N; a second apply moves the endpoint `live`. Go
-back: set `live_version` to N-1 and apply, or update the endpoint by hand in an emergency and fix the
+back: set `live_version` to the version `live` served before and apply, or update the endpoint by hand in an emergency and fix the
 tfvars. Versions are immutable. Cedar policies and gateway targets are not in a version, so they are
 reverted through Git.
 

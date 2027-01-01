@@ -126,11 +126,11 @@ PY=/mnt/c/pokusy/project47/.venv/Scripts/python.exe
 | 2 | owner | With `main` at the commit to release, start `release.yml` by hand (`gh.exe workflow run release.yml --ref main`, or Actions, `release`, *Run workflow*). Its job `gate` runs `tools/release_agent.py check` and stops the run when that fails; `package` builds and tests the zip. Then approve the deployment in `prod` **after checking that the run is of that commit**: `publish` uploads the zip or reuses its S3 version (the only job with AWS access, ADR 0009), and `release-json` writes the artifact. A push to `main` starts nothing. Note the run ID. | The run summary shows the zip SHA-256 and the artifact `release-json` exists. |
 | 3 | Claude | `"$PY" tools/release_pr.py <run ID> --version 1.0.0`, from a clean tree. It downloads the artifact, makes the branch `release/1.0.0` from `origin/main`, runs `tools/release_agent.py package` there (section 10), which writes `agent/release.json` and the CHANGELOG row, and stages both. **For 1.0.0 only:** write `infra-agent/agent.auto.tfvars` on that branch (`platform_version = "V1"` and `live_version` = the version `live` serves then, read with `aws.exe bedrock-agentcore-control list-agent-runtime-endpoints`) and `git add` it; `open` refuses the first release without it. After the first release, a new config hash also needs `--reference-rerun <A/A results file>`: the reference of the new hash and the README are written and staged too. | Staged on the branch; nothing committed or pushed. |
 | 4 | Claude | The security gate runs on the staged files. Then Claude commits them itself with `git commit` in `Ubuntu-24.04`, where the hook runs. Then `"$PY" tools/release_pr.py open 1.0.0`: it finds nothing to commit (it would commit staged files itself), runs `check --release --base origin/main` (it needs the full history), pushes the branch and opens the pull request; nothing is pushed when the check fails. `evals` must be green (rule 7 runs `check --release`; without `runtime_version` it passes while `live_version` is unchanged). The first release also brings `agent.auto.tfvars` into this repository (step 3); the check accepts that first pin, so the plan in step 5 must show no change of the endpoint. Merge with `gh.exe pr merge <n> --rebase`, then `git.exe log --format='%h %ae' -5 origin/main`: every address is the GitHub noreply address. | Merged. |
-| 5 | owner | **Apply 1.** The plan shows an in-place update of the Runtime and nothing else (not the endpoint). Approve; the apply creates Runtime version N. `live` still serves N-1. | `terraform.exe -chdir=infra-agent output runtime_version` prints N (owner), or `aws.exe bedrock-agentcore-control list-agent-runtime-versions --agent-runtime-id <id> --region eu-north-1` lists it (Claude, read-only). |
+| 5 | owner | **Apply 1.** The plan shows an in-place update of the Runtime and nothing else (not the endpoint). Approve; the apply creates Runtime version N. `live` still serves N-1. | `tools/apply.py` prints N after the apply; later, in the initialised folder, `WSLENV=AWS_PROFILE AWS_PROFILE=default terraform.exe -chdir=infra-agent output -raw runtime_version` does (owner), or `aws.exe bedrock-agentcore-control list-agent-runtime-versions --agent-runtime-id <id> --region eu-north-1` lists it (Claude, read-only). |
 | 6 | owner | **No smoke test before the move** (owner's decision of 2026-12-30: promote first). `rl-operator` may invoke `live` only, so version N cannot be called while `live` serves N-1. Note N-1: the rollback of section 6 has to be ready before step 7. Version N is tried in step 9, after the move. | N and N-1 are written down. |
 | 7 | Claude | Pull request `promote/1.0.0`: `live_version = "N"` in `infra-agent/agent.auto.tfvars` **and** `"runtime_version": "N"` in `agent/release.json` (a string, not a number). It is made by hand (commands in `docs/live-steps.md`, step 9): `release_pr.py open` takes only a branch `release/<version>`. The security gate runs on the staged files; after the commit, and only then, `check --release --base origin/main` must pass: it refuses uncommitted changes. Plan comment: the endpoint `live` changes and nothing else. | Merged with `--rebase`; author emails checked. |
 | 8 | owner | **Apply 2.** Approve; the endpoint `live` moves to N. | The apply output shows the endpoint update only. |
-| 9 | owner | `verify` (section 11). Use a new session: a running session keeps the code it started with. Then one triage of an alert on a healthy node with `tools/triage.py` (`rl-operator`, costs tokens), the answer checked by eye. There is **no frozen control task** (owner's decision of 2026-12-30): `verify` shows that the evaluated configuration runs, the one triage that it answers. | `verify` exits 0 and the answer is a valid one (`escalate` counts). Copy the line of `verify` into the README and into section 8's record. If not: roll back (section 6). |
+| 9 | owner | `verify` (section 11). Use a new session: a running session keeps the code it started with. Then one triage of an alert on a healthy node with `tools/triage.py` (`rl-operator`, costs tokens), the answer checked by eye. There is **no frozen control task** (owner's decision of 2026-12-30): `verify` shows that the evaluated configuration runs, the one triage that it answers. | `verify` exits 0 and the answer is a valid one (`escalate` counts only when the agent did its work: see `docs/live-steps.md`, step 9). Copy the line of `verify` into the README and into section 8's record. If not: roll back (section 6). |
 | 10 | owner, Claude | Rollback rehearsal (section 8), once, before 1.0.0 is called released. | Both commands and their output are in section 8. |
 
 Step 0, with the shape the commands take. `<cfg>` is the short config hash, `<label>` the date of the
@@ -238,9 +238,8 @@ config hash; `agent/local.py` is configuration C, the single-shot loop (`evals/c
 Commands of the owner in the table, with the shape they take:
 
 ```bash
-# apply, locally (until Brief 7's pipeline job takes over)
-WSLENV=AWS_PROFILE AWS_PROFILE=tf-admin terraform.exe -chdir=infra-agent init -backend-config=backend.hcl
-WSLENV=AWS_PROFILE AWS_PROFILE=rl-apply terraform.exe -chdir=infra-agent apply
+# apply, locally (until Brief 7's pipeline job takes over); it runs init and plan itself, as rl-apply
+"$PY" tools/apply.py infra-agent
 ```
 
 The plan Claude reads before a release, read-only:
@@ -254,7 +253,9 @@ estimate of the monthly cost (CLAUDE.md).
 
 ## 6. Rollback (V3)
 
-Versions are immutable, so N-1 is exactly what ran before.
+Versions are immutable, so the version that `live` served before is exactly what ran before. This document
+calls it N-1. Read its number from the endpoint before the move: when a second apply created a version in
+between, it is not N minus 1, and that version in between never ran.
 
 **Normal.** A pull request sets `live_version = "N-1"` in `infra-agent/agent.auto.tfvars` and
 `runtime_version` in `agent/release.json` to the same number, with the CHANGELOG row of the
@@ -448,8 +449,9 @@ python tools/release_agent.py verify [--runtime-id ID]
 ```
 
 Run by the owner, with the profile `rl-operator` given for this one command
-(`WSLENV=AWS_PROFILE AWS_PROFILE=rl-operator "$PY" -I tools/release_agent.py verify`). Claude never
-runs it. It is the only command of the tool that imports boto3 and uses the network; `check`,
+(`WSLENV=AWS_PROFILE AWS_PROFILE=rl-operator "$PY" -I tools/release_agent.py verify --runtime-id "$RID"`,
+with `RID` as set in `docs/live-steps.md`, "Once per terminal tab"; an `RL_RUNTIME_ID` set in WSL does not
+reach `python.exe` through this `WSLENV`). Claude never runs it. It is the only command of the tool that imports boto3 and uses the network; `check`,
 `package` and `tools/replay.py` forbid the network and need no AWS account.
 
 **What it does.**
