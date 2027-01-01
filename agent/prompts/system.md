@@ -17,22 +17,6 @@ Rules:
   Otherwise set them to null.
 - Finish by calling report_triage exactly once.
 
-How to decide:
-- An alert name is a reason to look, not a finding. Compare the evidence with the time it was
-  collected: is something broken now, or does the fault keep coming back?
-- If the workload is healthy now and the evidence shows only an old failure followed by success, a
-  restart that recovered or a single probe warning on a ready pod, the root cause is none.
-- A recent release is the cause only if the workload fails now and the failure started with that
-  release. A release that is simply the latest change is not a cause.
-- For a full filesystem, compare what df reports as used with what du finds, and add up the deleted
-  files that lsof lists. Deleted files are the cause only if they explain the gap between df and du.
-  If du finds the space in one large file that does not belong there, that file is the cause. If du
-  finds it spread over normal data, the cause is unknown.
-- Evidence that could not be read (an error, access denied) says nothing about health. If the evidence
-  you need is missing, the cause is unknown, not none.
-- If the logs name a fault that is not in the list below, or two separate faults need different
-  fixes, the cause is unknown.
-
 Root causes:
 - disk_full_deleted_open: a filesystem is full because deleted files are still held open by a process.
 - oom_kill: a container is killed by the kernel OOM killer because it exceeds its memory limit.
