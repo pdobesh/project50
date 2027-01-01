@@ -32,13 +32,18 @@ from `project47` to this repository with the takeover (`docs/takeover.md`, secti
 
 Nothing in this repository's workflows or checker can make them hold. State on 2026-12-30: the owner
 created `prod` as point 1 asks and applied `bootstrap/` for point 2; both were read back the same day.
+State on 2027-01-01: both hold, and `release.yml` ran for the first time (run 53135049718, `publish`
+approved by the owner). In between, on 2026-12-31, point 2 did not hold for part of the day (see there).
 
 1. **The environment `prod` exists, with the owner as required reviewer and `main` as its only deployment
    branch, before `release.yml` is first started.** Without it there is no approval: GitHub creates an
    environment that a job names and that does not exist, with no protection rules.
 2. **The trust of `rl-ci-agent-deploy` names `release.yml` only.** `bootstrap/roles.tf`
    says so since the owner's decision of 2026-12-30, and `bootstrap/tests/roles.tftest.hcl` requires it.
-   Applied on 2026-12-30; before that the deployed trust named `project47`.
+   Applied on 2026-12-30; before that the deployed trust named `project47`. On 2026-12-31 an apply of the
+   shared `bootstrap/` root from `project48` put the trust back to `project47`; the owner applied it from
+   this repository again that evening (read from AWS on 2027-01-01). Only a written rule prevents a
+   repeat, so read the trust before `release.yml` is started.
 
 ## Consequences
 

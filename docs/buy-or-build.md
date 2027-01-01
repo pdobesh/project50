@@ -1,8 +1,8 @@
 # Buy or build, and what is portable
 
 Two paragraphs of PLAN.md, Phase 7 (SHOULD). PLAN.md names no page for them, so they live here and
-the README links to this file. First draft 2026-12-17, checked against the files on 2026-12-30. Brief 9
-is not merged, and no live evaluation has run: numbers that need one are placeholders.
+the README links to this file. First draft 2026-12-17, checked against the files on 2026-12-30, updated on
+2027-01-01 with the cost of the first live evaluation and with Brief 9. The prices were not read again.
 
 ## Buy or build
 
@@ -28,16 +28,17 @@ ready-made operations agent, was not tried here. Its list price is 30 USD per ag
 USD per agent-second ([Prices](#prices), read 2026-12-26); a 60-second investigation would be about 0.50
 USD at that rate, against about 0.0004 to 0.0013 USD in model tokens per run that reached an answer in
 the live drill runs of 2026-12-26 to 28 (`results/agent/`, `project47`'s release, not the evaluated
-agent; measured cost of configuration B: `<from manifest.json, Phase 7>`). That compares prices only,
+agent). In the evaluation of 2026-12-31 configuration B, the agent alone as release 1.0.0 will run it, cost
+0.00106 USD in model tokens per passing run and passed 21 of 36 tasks (19 of 36 in the A/A rerun). That compares prices only,
 not what each one finds; this lab has no measurement of the managed agent. Buy what is plumbing, build
 what decides whether to trust the agent.
 
-Building also has a running cost. Once a reference exists, so for every change after 1.0.0, a new config
-hash needs a full live run **and** its own A/A rerun (`docs/release.md`; gate rule 1). Since B runs the
-agent core, any edit of a file in the hash, a comment included, is a new hash. PLAN.md section 9
-estimates about 0.27 USD and 64 minutes for one run of B and C on 32 tasks (the set now has 36), so about 0.54 USD and two
-hours per change, before Gateway and Policy requests. The estimate was made for the earlier agent loop,
-and no live run has measured it yet.
+Building also has a running cost. A reference exists since 2026-12-31, so from now on a new config hash
+needs a full live run **and** its own A/A rerun (`docs/release.md`; gate rule 1). Since B runs the
+agent core, any edit of a file in the hash, a comment included, is a new hash. Measured on 2026-12-31
+([live steps](live-steps.md), step 5): one run of B and C on 36 tasks, three trials each, took 43 minutes
+and 0.13 USD in model tokens, its A/A rerun 42 minutes and the same again. So a change costs about 0.26 USD
+and an hour and a half, before Gateway and Policy requests and the owner's time.
 
 ## Prices
 
@@ -79,7 +80,14 @@ Runtime, endpoint), the Runtime entry point (`agent/runtime_app.py`) and zip, th
 and the SigV4 sign-in to the gateway in `agent/mcp_client.py` (the protocol, MCP, is open). Moving the
 whole lab off AWS would keep the evaluation and lose the live path.
 
-## To add once Brief 9 is merged
+## Brief 9: injection defences and quarantine
 
-What Brief 9's injection defences and quarantine rent from AWS and what they build, and whether they are
-portable.
+**Built, and portable.** The defences are project code: the output policy with the schema and evidence ID checks
+(D3, on), the field abstraction (D2, `rl_common/abstraction.py`, off by default), the payloads, and the CI gate
+over recorded answers (`tools/injection_gate.py`). They are plain Python and data files and need no AWS. A
+managed guardrail was planned as D1 and not run (`results/cost.json`), so this lab cannot say how it compares.
+
+**Rented, and tied to AWS.** The quarantine is an IAM policy that denies model and gateway calls, and the
+break-glass role that may attach it (`infra/drills/`); the drill sends its payloads through an SSM document.
+The idea carries over to another cloud, the code does not. The repository holds no record that the quarantine
+was ever used. The Cedar policies did not change with Brief 9.

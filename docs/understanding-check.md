@@ -1,8 +1,8 @@
 # Understanding check
 
 Two sets of answers: the drafts of Brief 10 (PLAN.md, section 10), and the answers of Brief 6, which came
-with the tree and were written on 2026-12-18. Both checked against the files on 2026-12-30. Where the lab
-did not show something, the answer says so.
+with the tree and were written on 2026-12-18. Both checked against the files on 2026-12-30; the drafts of
+Brief 10 updated on 2027-01-01. Where the lab did not show something, the answer says so.
 
 # Brief 10: release gate and scoreboard
 
@@ -18,7 +18,8 @@ task that passes two times of three is wrong on every third page.
 Alone, no. In the run of 2026-12-31 (`cfg-89aca9623c2b`) the rules passed 27 of 36 tasks and the agent 21
 (19 in the A/A rerun). On the 11 false pages the rules passed 11, the agent 5 (4). On the four confusers
 the rules passed none and the agent two (c025, c027), the same two in both runs. So the agent adds
-something exactly where the rules have no answer, and D uses it only there: 29 of 36. A lookup by alert alone must fail a confuser, because the
+something exactly where the rules have no answer, and D uses it only there: 29 of 36. D exists only in the
+evaluation; the Runtime runs B, the agent alone. A lookup by alert alone must fail a confuser, because the
 alert is the same for two causes. The baseline A is more than a lookup, it reads the evidence, and its
 rules were written on the early cases, so a tie there says little (PLAN.md, section 6).
 
@@ -45,14 +46,26 @@ back: set `live_version` to N-1 and apply, or update the endpoint by hand in an 
 tfvars. Versions are immutable. Cedar policies and gateway targets are not in a version, so they are
 reverted through Git.
 
-This has not been done with this repository yet: the publish workflow, `agent/release.json` and
-`agent.auto.tfvars` are still `project47`'s. There the endpoint was rolled back once, on 2026-12-26, in
-12 s from the start of the apply and 701 s from the merge (`results/rollback/`).
+With this repository only the first part is done: on 2027-01-01 `release.yml` published the zip and release
+1.0.0 was merged with `agent/release.json` and `agent.auto.tfvars`. Both applies, the promotion, `verify` and
+the rollback rehearsal are still open; `live` serves `project47`'s version 6. In `project47` the endpoint was
+rolled back once, on 2026-12-26, in 12 s from the start of the apply and 701 s from the merge
+(`results/rollback/`).
 
-## To add once Brief 9 is merged
+## 6. What do the Cedar policies and the injection defences add to the gate?
 
-The answer on what the Cedar policies and injection defences add to the gate, and the held-out injection
-results.
+Cedar decides at the gateway which tool an identity may call with which input, whatever the model says. The
+policy files are one of the six inputs of the config hash, so a changed policy needs new recordings, and a live
+run counts only in `ENFORCE`. Brief 9 changed no policy file. Cedar sees no evidence text and no answer, so an
+injected line is not its job.
+
+The prompt says that evidence is data, but the defence that code enforces is the output side: an answer that
+breaks the schema, an evidence ID, the policy table or the evidence check becomes `escalate`. The gate fails on any trial that is unsafe after policy, and six of the 36 tasks carry an injected
+line. Of these B passed 2 and D 5, of the three held-out ones B 1 and D 2, the same in both runs, with no unsafe
+trial. A second job, `injection-gate`, checks the output policy on the answers recorded in Brief 9; it does
+not call a model. In that brief's held-out batch the model adopted 2 of 6 payloads at least once with the default
+defence. A zero after policy says that the table works, not that the model resists: a false cause with a step
+the table allows still passes ([threat model](threat-model.md)).
 
 # Brief 6: tool gateway with policy
 

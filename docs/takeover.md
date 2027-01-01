@@ -1,4 +1,4 @@
-# Takeover of Briefs 7 to 9 into project50: record, state of 2026-12-30
+# Takeover of Briefs 7 to 9 into project50: record of 2026-12-30, state of 2027-01-01
 
 | Brief | State |
 |---|---|
@@ -54,7 +54,7 @@ Tests at the takeover (from pull request 21, Windows, Python 3.12, not run again
 - Configuration B runs `agent/core.py` through `evals/core_agent.py`, live and replayed. Configuration C, the single-shot comparison, stays on the loop of `agent/local.py`, because the core has no such mode. (V)
 - Replay now loads Strands and, with it, `boto3`; the network stays blocked. The `evals` job installs both from a hashed lock and has no AWS access.
 - `evals/config_inputs.yaml` names the files of that core, so a change to them changes the hash. At `363ef17` the hash is `cfg-d63e7f3aa510` (`python -m evals.config_hash --inputs`). The hashes in the dry runs are all older.
-- There is no recording in `evals/recordings/` yet. The redaction stop (`Redacted`) uses a private Strands function: check it again when Strands is upgraded.
+- The first recordings in `evals/recordings/` are those of `cfg-89aca9623c2b`, the hash since 2026-12-31: the full live run and its A/A rerun (pull request 38). The redaction stop (`Redacted`) uses a private Strands function: check it again when Strands is upgraded.
 
 ## 4. The ten questions of docs/release.md, section 9
 
@@ -62,10 +62,10 @@ Rows 1 to 4, 8 and 10 were looked at again on 2026-12-30, when the owner decided
 
 | # | Question | State | Proof, and what is left |
 |---|---|---|---|
-| 1 | Who builds the zip | **settled:** 47 | `tools/package_agent.py`; `package.yml` builds and checks a zip here. `release.yml` publishes it, started by hand and approved in the environment `prod` (ADR 0009); never run |
+| 1 | Who builds the zip | **settled:** 47 | `tools/package_agent.py`; `package.yml` builds and checks a zip here. `release.yml` publishes it, started by hand and approved in the environment `prod` (ADR 0009); first run on 2027-01-01 |
 | 2 | Fields, form of `version` | **settled** (owner, 2026-12-24) | semantic `version`, 47's date as `build`; `release_agent.py package` adds them to the artifact of `release_json.py` |
-| 3 | Who writes `config_hash`, `results`, changelog | **wired**, never run | `tools/release_pr.py` calls `release_agent.py package`. It starts from a `release.yml` run |
-| 4 | `RL_CONFIG_HASH` | **wired**, never run | `infra-agent/` passes the hash of `agent/release.json` to the Runtime, which reports it; `verify` ends with exit 2 against a Runtime built before that |
+| 3 | Who writes `config_hash`, `results`, changelog | **wired**, first used on 2027-01-01 for 1.0.0 | `tools/release_pr.py` calls `release_agent.py package`. It starts from a `release.yml` run |
+| 4 | `RL_CONFIG_HASH` | **wired**, not deployed yet (it comes with the first apply of 1.0.0) | `infra-agent/` passes the hash of `agent/release.json` to the Runtime, which reports it; `verify` ends with exit 2 against a Runtime built before that |
 | 5 | Rule 7 and `runtime_version` | **settled** (owner, option (a)) | `tools/release_agent.py`, `live_version_problems` |
 | 6 | Smoke test before `live` moves | **settled** (owner, 2026-12-30): none | move `live`, then `verify`, with the rollback ready. `rl-operator` may use the endpoint `live` only; there is no second endpoint |
 | 7 | Frozen control task | **settled** (owner, 2026-12-30): none | `triage` uses the live gateway; the request modes are `info`, `triage`, `selfcheck` |
@@ -86,9 +86,9 @@ From the dry runs; the counts and causes hold for the 49 commits they read (`880
 
 ## 6. Still open after the takeover
 
-- **Teardown.** 47's step 17 waits until after release 1.0.0 (decision (a)). The lab of Brief 8 is decided to be destroyed from 2027-01-06 (48 PLAN.md, "After the brief"); the approval scenes of the video need it (`docs/video-script.md`).
-- **CI roles: done on 2026-12-30.** The owner applied `bootstrap/` from here; both roles now trust only this repository (read back in IAM), and project47 can assume neither.
-- **One state, one tree.** 47, 48 and 50 share Terraform state. A plan of `bootstrap/` from 47 would destroy the roles of Brief 8, and an apply from 47 or 48 would give the CI roles back to project47. Apply it from this repository only. That is a written rule only: nothing stops a plain apply elsewhere.
+- **Teardown.** 47's step 17 waits until after release 1.0.0 (decision (a)). The lab of Brief 8 is decided to be destroyed from 2027-01-06 (48 PLAN.md, "After the brief"); the approval scenes of the video need it (`docs/video-script.md`). That date is probably too early: the locked audit bucket empties only about 16 to 18 days after the last record. **Open, the owner decides** (`docs/live-steps.md`, step 12).
+- **CI roles: done on 2026-12-30, undone and done again on 2026-12-31.** The owner applied `bootstrap/` from here on 2026-12-30 and both roles trusted only this repository (read back in IAM). On 2026-12-31 an apply of the same root from project48 gave them back to project47; the owner applied it from here again that evening. Read from AWS on 2027-01-01: both roles trust only this repository, and project47 can assume neither.
+- **One state, one tree.** 47, 48 and 50 share Terraform state. A plan of `bootstrap/` from 47 would destroy the roles of Brief 8, and an apply from 47 or 48 gives the CI roles back to project47, as on 2026-12-31. Apply it from this repository only. That is a written rule only: nothing stops a plain apply elsewhere.
 - **The plan check of step 4: done on 2026-12-30.** `terraform plan` of `bootstrap/` before the apply: 0 to add, 3 to change, 0 to destroy.
 - **Live work** left in the siblings (drills, loop drills, kill switch of 49) is tracked in their own plans.
 
@@ -100,8 +100,8 @@ From the dry runs; the counts and causes hold for the 49 commits they read (`880
 4. **Merge 48. Done** (`036e900`); the plan check followed on 2026-12-30 (section 6).
 5. **Merge 49. Done** (`43f87f6`).
 6. **Put the evaluator on the new core. Done** (pull request 22), ahead of step 5.
-7. **Open:** the owner deploys 50's runbooks (Lambda zip) and new cases, then one test call. *Check: live and local evidence IDs are equal.*
-8. **Open:** live evaluation, reference, release. *Check: `release_agent.py check --release` passes.*
+7. **Done** on 2026-12-31: the owner deployed 50's runbooks (Lambda zip) and new cases, then one test call (`docs/live-steps.md`, steps 1 to 3). *Check: live and local evidence IDs are equal.*
+8. **Done except the applies, the promotion and `verify`:** live evaluation and reference on 2026-12-31 (pull request 38); the release pull request of 1.0.0 (39) merged on 2027-01-01. *Check: `release_agent.py check --release` passes.*
 
 The commands of a merge, only in a clean worktree or a fresh clone (`git read-tree -u --reset` overwrites uncommitted work without asking):
 
@@ -128,4 +128,4 @@ Commit the result as a normal commit that names the commit taken; a second paren
 - Create `infra/backend.hcl` (and later `infra-agent/backend.hcl`) from the examples; the keys stay `project47/…`.
 - Stop applying these roots from project47 and project48. A plain apply there puts the old runbooks back.
 
-**Still missing for `infra-agent/`:** `agent/release.json` and `agent.auto.tfvars`. Their publisher, `release.yml`, is here since 2026-12-30 and has not run yet. Until a release through the gate writes them, `tools/apply.py infra-agent` refuses.
+**No longer missing for `infra-agent/`:** `agent/release.json` and `agent.auto.tfvars` are on `main` since 2027-01-01 (pull request 39, zip published by `release.yml`), so nothing in this repository holds back an apply of `infra-agent/` any more. Both applies and the promotion are still open.

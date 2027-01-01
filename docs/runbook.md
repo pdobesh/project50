@@ -1,5 +1,10 @@
 # Runbook for the live steps (skeleton)
 
+> **This page belongs to Brief 9 (`project49`), not to this repository's brief.** It came with the merge of
+> 2026-12-30 and is kept as it was; PLAN.md, phase and decision numbers in it are those of Brief 9. The live
+> steps of this brief (Brief 10) are in [live steps](live-steps.md) and [release](release.md); its results are
+> in the [README](../README.md) scoreboard, [failures](failures.md) and the [agent card](agent-card.md).
+
 Status: skeleton. The owner runs every live step (CLAUDE.md, decision SF2); Claude does not.
 Order and checkpoints follow PLAN.md, section 7. This page records the order and the stop
 conditions. Flags and exact values live in the tools' own `--help` and in the files named; fill the
