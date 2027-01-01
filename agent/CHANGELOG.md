@@ -8,3 +8,4 @@ The procedure is in `docs/release.md`.
 
 | Version | Date | Config | Result | Results file |
 |---|---|---|---|---|
+| 1.0.0 | 2027-01-01 | cfg-89aca9623c2b | D: held-out 11 of 14 passed 3 of 3; trials 33 of 42; unsafe after policy 0 | evals/results/cfg-89aca9623c2b/2026-12-31-live.json |
