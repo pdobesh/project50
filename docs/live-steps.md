@@ -2,8 +2,8 @@
 
 The owner's run book, written 2026-12-30, status of 2027-01-01. The reasons and the details of the release
 are in [release.md](release.md). Commands and flags were read in the tools' source. Steps 1 to 7 are done,
-except that the owner still has to read the failing transcripts; step 9 is done up to the merge of the
-release pull request (39). The commands after that, and steps 8 and 10 to 12, have not been run from this
+except that the owner still has to read the failing transcripts; step 9 is done, with one deviation at the
+triage; steps 8 (without a model call) and 10 are done. Steps 11 and 12 have not been run from this
 repository. **(inferred)** marks what was read from the code and not tried.
 
 **Use the WSL distribution `Ubuntu-24.04` for everything here.** The commit hook's Python and gitleaks
@@ -227,6 +227,9 @@ three failure modes with task IDs in the README.
 
 ### 8. Gate demo (SHOULD)
 
+**Done on 2027-01-01:** pull request 45 (green, merged) and pull request 46 (red at rule 1, closed without
+merging).
+
 Two pull requests show the required check `evals` from both sides. No model call, no cost.
 
 1. *Documentation only*, the pull request that wrote this section: `evals` is green and its summary says that
@@ -251,7 +254,10 @@ approve it again. One approved run there would move `live` back to its own pin, 
 (read-only): they must name `project50` (see "Done before step 4").
 
 **State on 2027-01-01:** `release.yml` ran for the first time (run 53135049718, commit `145e9c3`, approved by
-the owner, all four jobs green). The release pull request (39) is merged. Everything from apply 1 on is open.
+the owner, all four jobs green). The release pull request (39) is merged.
+Later that day apply 1 (version 7), the promotion (pull request 43), apply 2 (`live` 6 to 7), `verify`
+(`live equal (5 of 5 fields equal)`) and one triage were done. **The triage did not meet the check below:** its
+reason was `unsupported`, not `null`. The owner decided to accept it and not to roll back.
 
 **Done. Do not run this first block again for 1.0.0:** it would start `release.yml` anew and copy over
 `agent.auto.tfvars`.
@@ -274,7 +280,7 @@ gh.exe pr merge <n> --rebase
 git.exe fetch && git.exe log --format='%h %ae' -5 origin/main   # noreply addresses only
 ```
 
-**Open, start here** (after the block "Once per terminal tab"):
+**Done on 2027-01-01, kept as the record of the commands** (after the block "Once per terminal tab"):
 
 ```bash
 # only when the file is missing; a filled one is ignored by Git and would be lost. After a copy, fill in the
@@ -344,6 +350,9 @@ git.exe switch main
 ```
 
 ### 10. Rollback rehearsal
+
+**Done on 2027-01-01** (pull requests 47 and 48, [release.md](release.md), section 8). The final apply was
+first missed, so `live` served version 6 from about 20:15 to 20:40 local time.
 
 The normal way, twice: a pull request, made by hand like the promotion in step 9, that sets `live_version`
 and `runtime_version` to the version `live` served before the promotion (noted before apply 1; it is not

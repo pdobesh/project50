@@ -3,13 +3,15 @@
 One page (PLAN.md, Phase 7). Written 2026-12-17, last checked in AWS with read-only calls in `eu-north-1` on
 2026-12-30, updated from the files on 2027-01-01. Status words: **here** = the code is in this repository and
 tested offline; **in AWS** = seen there on 2026-12-30, mostly deployed from the folders of Briefs 6 to 8 (the
-owner has since applied `bootstrap/` and the two tool functions from here); **waits** = needs release 1.0.0 to
-be applied and promoted.
+owner has since applied `bootstrap/` and the two tool functions from here, and release 1.0.0 of the agent);
+**waits** = not done yet.
 
-**Two agents, not yet one.** The endpoint `live` serves Runtime version 6, release `2026.12.27-10` of
-`project47`. Its prompt does not know the three causes and two runbook steps that Brief 10 added
-(PLAN.md D4), it reports no config hash, and it never passed this gate. Release 1.0.0 of the agent in this
-repository was published and merged on 2027-01-01, but it is **neither applied nor promoted**: no alert reaches it.
+**Release 1.0.0 is live.** Since 2027-01-01 the endpoint `live` serves Runtime version 7, release 1.0.0 of the
+agent in this repository, the first one through this gate. `verify` printed `live equal (5 of 5 fields equal)`.
+The one triage after the move ended as `escalate` with reason `unsupported`: the model proposed releasing
+deleted open files on a disk 24% full and the evidence check refused it. This does not meet the written
+criterion (reason `null`); the owner accepted the run and did not roll back (`docs/release.md`). Before that,
+`live` served version 6 of `project47`, which reports no config hash and never passed this gate.
 
 **The agent is configuration B**: the model with its tools, on every alert. Configuration D, where rules answer
 first and the agent only sees what they call `unknown`, exists only in the evaluation. Nothing in the Runtime
@@ -47,7 +49,7 @@ tool functions redact every result, cut it to 4 000 characters and give it a SHA
 | act on low confidence | confidence under 0.6 becomes `escalate` | here |
 | run without a bound | 6 turns, 40 000 tokens, 8 tool calls, the same call a third time, 2 answer attempts, 90 s; Runtime session idle 300 s, maximum 900 s | here, lifetime seen in AWS |
 | execute a change | the code (not the model) may submit a checked proposal, only when the operator asks; only the workflow `rl-approval` sends the SSM document `rl-runbook`, after a human decision ([oversight](oversight.md)) | here, in AWS; approval **without MFA** in this lab |
-| reach `live` without passing the gate | ruleset `main-protection` with the check `evals`, `tools/release_agent.py check`, `live` pinned by `live_version` | **not enforced today**: the gate has its reference since 2026-12-31 and fails a config hash without recordings, but the version on `live` came from `project47`, and no promotion has gone through this gate yet |
+| reach `live` without passing the gate | ruleset `main-protection` with the check `evals`, `tools/release_agent.py check`, `live` pinned by `live_version` | here, in AWS: 1.0.0 was promoted through the gate on 2027-01-01. It does not bind the owner, who can still move `live` by CLI |
 
 Not a control: the prompt's sentence that evidence is data, not instructions. It lowers risk; the rows
 above are what holds when the model is fooled.
@@ -74,8 +76,8 @@ Model `amazon.nova-lite-v1:0`, `eu-north-1`, `maxTokens` 2000, temperature 0, `t
 (`agent/model.py`). The evaluation runs the Runtime's core (`agent/core.py`, Strands) as configuration B.
 The config hash covers six inputs (`evals/config_inputs.yaml`): prompt, model, tool manifest, output
 policy, Cedar files of `gateway/policies/`, limits. On 2026-12-31 it is `cfg-89aca9623c2b`, with Brief 9
-merged; any change of an input changes it. Release 1.0.0 (`agent/release.json`) carries this hash. **Its
-Runtime version: waits** for the first apply.
+merged; any change of an input changes it. Release 1.0.0 (`agent/release.json`) carries this hash. It is
+Runtime version 7.
 
 ## Results
 
@@ -151,7 +153,8 @@ edited by hand, and only the request hash guards a changed request, not a change
 - **Go back** (PLAN.md V3): set `live_version` to the version `live` served before (`docs/release.md`, section 6) in `infra-agent/agent.auto.tfvars` by pull request
   and apply. Emergency: `update-agent-runtime-endpoint`, then fix the file the same day. In `project47` the
   rollback test took 12 s from the start of the apply and 701 s from the merge (`results/rollback/`). The
-  rehearsal for 1.0.0: waits (`docs/release.md`, section 8).
+  rehearsal for 1.0.0 was done on 2027-01-01, 7 to 6 and back by two pull requests; the final apply was first
+  missed and `live` served version 6 longer than intended (`docs/release.md`, section 8).
 - **Quarantine** (owner only, Brief 9): the policy `rl-quarantine` on the role `rl-agent` denies every model call
   and every gateway call; logs, traces and metrics go on. The kill switch stops the tools only, the quarantine
   the model too. It is attached and detached through the **break-glass** role `rl-breakglass`, which can do

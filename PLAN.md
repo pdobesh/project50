@@ -11,9 +11,13 @@ Status (2027-01-01, details in the progress notes): the task set has 36 tasks, 2
 configuration B runs the agent core of the Runtime. The full live run and its A/A rerun of
 `cfg-89aca9623c2b` were made on 2026-12-31; `evals/gate/reference.json` and the README scoreboard are on
 `main` and the gate passes (pull request 38). `release.yml` ran here for the first time on 2027-01-01
-(run 53135049718) and published the zip of release 1.0.0. Its release pull request (39) is merged. **Still
-open:** both applies, the promotion, `verify`, the one triage, the rollback rehearsal, the gate demo,
-the video and the teardown. `live` still serves Runtime version 6, built by Brief 7.
+(run 53135049718) and published the zip of release 1.0.0. Its release pull request (39) is merged. Both
+applies and the promotion (pull request 43) followed the same day: `live` serves Runtime version 7, and
+`verify` printed `live equal (5 of 5 fields equal)`. The one triage ended as `escalate` with reason
+`unsupported`, not with reason `null` as `docs/live-steps.md`, step 9, wants; the owner decided on 2027-01-01
+to accept it and not to roll back (a deviation). The rollback rehearsal (pull
+requests 47 and 48, `docs/release.md`, section 8) and the gate demo without a model call (pull requests 45 and
+46) were done the same day. **Still open:** the video, the GitHub release and the teardown.
 
 Status on 2026-12-16: the public repository `pdobesh/project50` exists. The root commit `9b4f246`
 holds the tracked files of `project46` at `32ab2bb` (Brief 6 A7: gateway tools, an alert per case),
@@ -212,7 +216,7 @@ The AI never does these.
 - [x] Run the live evaluation for each configuration and the A/A rerun. *(2026-12-31, `cfg-89aca9623c2b`; B and C live, A and D computed from them, C3.)*
 - [ ] Read every failing transcript (Phase 4).
 - [x] Add the required check to the ruleset (Phase 5; done 2026-12-16, see "Before session 1").
-- [ ] Run the gate demo (Phase 5). Release 1.0.0 (Phase 6). Record the video (Phase 7). *(2027-01-01: of these only the publish step of release 1.0.0 is done.)*
+- [ ] Run the gate demo (Phase 5). Release 1.0.0 (Phase 6). Record the video (Phase 7). *(2027-01-01: of these the gate demo is done without its live run and release 1.0.0 is live, each with a deviation; the video is open.)*
 
 ---
 
@@ -590,6 +594,15 @@ now.
 
 *(2027-01-01)* Steps 1 and 2 are done: `release.yml` ran on commit `145e9c3` and the release pull request
 (39) is merged. The first apply (step 3) and steps 4 to 6 are open.
+
+*(2027-01-01, later)* Both applies, the promotion and `verify` are done (`live`: version 6 to 7). The triage did
+not meet the criterion (reason `unsupported`); the owner accepted it. The rollback rehearsal was done the same day (pull requests 47 and 48).
+The final apply was first missed, so `live` served version 6 from about 20:15 to 20:40 local time.
+
+*(2027-01-01, gate demo)* Done without a model call. Pull request 45 (documentation only) passed `evals` and
+was merged; pull request 46 (shorter prompt) failed at rule 1 (no recordings for `cfg-a53490003105`) and was
+closed without merging. **Deviation from Phase 5, step 1:** the held-out rule is not shown live, only by unit
+tests; the demo shows that an untested prompt is refused, not that it is worse.
 
 Steps:
 1. `python tools/release_agent.py check` on `main`. It refuses when the hash has no passing live result.

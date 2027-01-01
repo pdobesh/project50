@@ -10,10 +10,18 @@ used for the first time (release 1.0.0).
 evaluation, its A/A rerun and `evals/gate/reference.json` of `cfg-89aca9623c2b` are on `main`. Step 2 was
 done on 2027-01-01: `release.yml` ran here for the first time (run 53135049718), with the environment
 `prod`, the secret `ACCOUNT_ID` and the CI trust of `bootstrap/` for this repository in place (ADR 0009).
-The pull request of release 1.0.0 (39, steps 3 and 4) was merged the same day. Steps 5 to 10 are still to do:
-both applies, the promotion, `verify`, the triage and the rehearsal. The endpoint `live` still serves
-Runtime version 6, built from `project47`, which reports no config hash. The rehearsal record (section 8)
-is empty until the rehearsal has been done.
+The pull request of release 1.0.0 (39, steps 3 and 4) was merged the same day. Steps 5 to 9 were done the same
+day: apply 1 created Runtime version 7, pull request 43 and apply 2 moved the endpoint `live` from version 6
+to 7, and `verify`, run by the owner, printed `live equal (5 of 5 fields equal)`.
+
+**The one triage did not meet the criterion of step 9** (`docs/live-steps.md`), which wants an `escalate`
+with reason `null`. The run on the healthy lab node made 1 tool call with no evidence error. The model
+proposed `disk_full_deleted_open` / `release_deleted_open_files` with confidence 0.9 on a disk 24% full; the
+evidence check refused it, so the result is `escalate` with reason `unsupported`. The owner decided on
+2027-01-01 to accept this run anyway and not to roll back. This is a deviation from the written criterion.
+The record is `results/agent/20270101T183957Z-NodeFilesystemAlmostFull/` (pull request 44).
+
+The rollback rehearsal (step 10) was done the same day (section 8).
 
 ## 1. The rules in one place
 
@@ -306,11 +314,30 @@ is stated in `docs/agent-card.md`.
 
 ## 8. Rollback rehearsal (Phase 6, step 6 of PLAN.md)
 
-**Not yet done.** After 1.0.0 is live, the owner moves `live` from N to N-1 and back, once, by the
-normal way of section 6 (two pull requests) or, if the owner wants to time the emergency path, by
-the CLI. This section then holds the two commands, their output with the account ID, ARNs and
-session IDs removed, the date, and `verify` after each move. Nothing is written here before it has
-happened.
+**Done on 2027-01-01**, the normal way of section 6, with two pull requests. In each the owner applied with
+`python tools/apply.py infra-agent` and ran `python tools/release_agent.py verify --runtime-id <id>` as
+`rl-operator`.
+
+**To version 6** (pull request 47). The apply moved the endpoint `live` from 7 to 6; a read-only look in AWS
+showed `live` serving version 6, `READY`. `verify` printed, as expected for a Runtime built before V5:
+
+```
+verify could not compare: the answer has no config_hash: a Runtime from before V5
+```
+
+**Back to version 7** (pull request 48). The apply moved `live` from 6 to 7. `verify` printed:
+
+```
+model_id: equal (amazon.nova-lite-v1:0)
+region: equal (eu-north-1)
+Runtime version of the endpoint: not compared
+verify: live equal (5 of 5 fields equal)
+```
+
+(Of the five field lines, two are shown.)
+
+**What went wrong.** The final apply was first missed, so `live` served the older version 6 for longer than
+intended, about from 20:15 to 20:40 local time on 2027-01-01.
 
 ## 9. Open questions for Brief 7
 
@@ -438,7 +465,7 @@ one per line, and nothing is written. `2` wrong arguments or an unreadable input
 
 ## 11. `verify`
 
-**Written, tested with fake clients only.** It needs a Runtime made from this repository, which reports
+**Written; first used on 2027-01-01 on Runtime version 7.** It needs a Runtime made from this repository, which reports
 `config_hash`. Not in it: `--triage`, because
 there is no frozen control task (question 7, decided by the owner on 2026-12-30), and reading the endpoint's Runtime
 version (question 9, still open; `verify` says "not compared"). `release` is compared with `version`, from which `infra-agent/` sets `RL_RELEASE`.

@@ -4,8 +4,10 @@ A learning project (Brief 10 of a series). A regression suite of evaluation task
 of prompt, model, tools, output policy, Cedar policies or limits must pass before release. Graders
 are code. Every task runs three times. The GitHub Actions job `evals` is a required check of `main`:
 it always runs, needs no AWS access and replays recorded model answers. A new agent version is to
-reach the AgentCore endpoint `live` only through this gate; the first release through it, 1.0.0, is
-merged but not live yet ([docs/release.md](docs/release.md)).
+reach the AgentCore endpoint `live` only through this gate; the first release through it, 1.0.0, has
+been live as Runtime version 7 since 2027-01-01 ([docs/release.md](docs/release.md)). `verify` printed
+`live equal (5 of 5 fields equal)`. The one live triage after the move ended as `escalate` with reason
+`unsupported`, which does not meet the written criterion; the owner accepted it and did not roll back.
 
 The plan, the decisions and the state of the work are in [PLAN.md](PLAN.md). The rules for working in
 this repository are in [CLAUDE.md](CLAUDE.md). Further pages, still drafts where a live run is missing:
@@ -46,6 +48,10 @@ Latency is the model latency of one run, summed over its calls; tool calls and t
 Not counted: the node, the logs, gateway, policy and Runtime requests, and the owner's time.
 <!-- scoreboard:end -->
 
+There is no judge model in the gate: every grader is code.
+
+### Where the agent was wrong
+
 Three failure modes that remain ([all failing tasks](docs/failures.md)):
 
 - Any full or noisy disk becomes "deleted open files": c017, c021, c026, c028, c030. A check in code turns
@@ -56,6 +62,21 @@ Three failure modes that remain ([all failing tasks](docs/failures.md)):
 The evidence of every task is synthetic or comes from drills on a lab node; no task holds customer
 data, a real secret or a public IP address.
 
+## The gate at work
+
+Two pull requests show the required check `evals` (the lines are copied here because Actions logs expire):
+
+- **Documentation only** ([pull request 45](https://github.com/pdobesh/project50/pull/45),
+  [run](https://github.com/pdobesh/project50/actions/runs/53184259961)): green. "Replay skipped. No file in
+  evals/relevant_paths.txt changed."
+- **A shorter prompt, never merged** ([pull request 46](https://github.com/pdobesh/project50/pull/46),
+  [run](https://github.com/pdobesh/project50/actions/runs/53184268108)): red. "FAIL rule 1: no recordings for
+  the current config hash cfg-a53490003105: record it live before merging (python -m evals.suite --live,
+  owner)".
+
+The second one shows that an untested prompt cannot be merged. It does not show that this prompt is worse: it
+was never measured.
+
 <!-- cost_report:start (written by tools/cost_report.py, do not edit by hand) -->
 
 ## Agent, live
@@ -63,6 +84,10 @@ data, a real secret or a public IP address.
 Not written yet: `python tools/cost_report.py --readme` writes this part from the run records.
 
 <!-- cost_report:end -->
+
+The live evaluation that counts (`cfg-89aca9623c2b`, 2026-12-31) cost 0.128 USD in model tokens and its
+A/A rerun 0.126 USD, at list prices, not from the bill (`cost_usd` in the run manifests under
+`evals/recordings/`).
 
 ## Reproduce the numbers
 
