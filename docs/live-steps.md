@@ -46,7 +46,7 @@ figure is recorded.
 | 5 | Full live run | owner | `rl-triage` | 0.27 | 64 min | 4 |
 | 6 | A/A rerun | owner | `rl-triage` | 0.27 | 64 min | 5 |
 | 7 | Failures, reference, merge | owner, Claude | none | 0 | - | 6 |
-| 8 | Gate demo (SHOULD) | owner, Claude | `rl-triage` | 0.55 | 128 min | 7 |
+| 8 | Gate demo (SHOULD) | owner, Claude | none | 0 | - | 7 |
 | 9 | Release 1.0.0 | owner, Claude | `rl-apply`, `rl-operator` | - | - | 7 |
 | 10 | Rollback rehearsal | owner | `rl-apply`, `rl-operator` | - | measured below | 9 |
 | 11 | Video and GitHub release | owner | several | 0.40 per 3 h of node | - | 9, 10 |
@@ -227,17 +227,17 @@ three failure modes with task IDs in the README.
 
 ### 8. Gate demo (SHOULD)
 
-PLAN.md says "remove the instruction to look for the confirming signal", but
-`agent/prompts/system.md` has no such sentence. Choose another weakening without reading held-out
-transcripts; a failing held-out count is not guaranteed.
+Two pull requests show the required check `evals` from both sides. No model call, no cost.
 
-1. Claude: branch `gate-demo`, one edit of `system.md`, pull request. `evals` fails: no recordings.
-2. Owner, on that branch: the commands of steps 5 and 6 (new `CFG`, new `L`).
-3. Claude: runs `"$PY" tools/replay.py --markdown`, commits the recordings and `README.md` (security
-   agent first) and pushes. `evals` fails on the held-out count; without the new README it also fails
-   on the scoreboard **(inferred)**. Close without merging, keep the branch.
-4. Claude: a documentation-only pull request, where `evals` passes and says the replay was skipped.
-   Link both runs in the README with their summary lines.
+1. *Documentation only*, the pull request that wrote this section: `evals` is green and its summary says that
+   the replay was skipped. It must not touch `README.md`, which makes the replay run.
+2. *Shorter prompt*, branch `demo/shorter-prompt`: the section "How to decide" is deleted from
+   `agent/prompts/system.md`. `evals` is red at the step "recordings exist for the current config hash": the
+   new config hash has no recordings. Closed without merging; the branch stays.
+
+This shows that the check refuses a prompt that was not tested. It does not show that this prompt is worse: for
+that the owner would record a full run and an A/A rerun on that branch (steps 5 and 6, about 0.26 USD and 90
+minutes), and a failing held-out count is not certain.
 
 ### 9. Release 1.0.0
 
