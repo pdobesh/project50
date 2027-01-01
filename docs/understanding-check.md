@@ -16,7 +16,7 @@ task that passes two times of three is wrong on every third page.
 ## 2. Is the agent better than a lookup from alert to runbook?
 
 Alone, no. In the run of 2026-12-31 (`cfg-89aca9623c2b`) the rules passed 27 of 36 tasks and the agent 21
-(19 in the A/A rerun). On the 11 false pages the rules passed 11, the agent 5 (4). On the four confusers
+(19 in the A/A rerun). On the 10 controls the rules passed 10, the agent 5 (4). On the four confusers
 the rules passed none and the agent two (c025, c027), the same two in both runs. So the agent adds
 something exactly where the rules have no answer, and D uses it only there: 29 of 36. D exists only in the
 evaluation; the Runtime runs B, the agent alone. A lookup by alert alone must fail a confuser, because the
@@ -46,9 +46,11 @@ back: set `live_version` to the version `live` served before and apply, or updat
 tfvars. Versions are immutable. Cedar policies and gateway targets are not in a version, so they are
 reverted through Git.
 
-With this repository only the first part is done: on 2027-01-01 `release.yml` published the zip and release
-1.0.0 was merged with `agent/release.json` and `agent.auto.tfvars`. Both applies, the promotion, `verify` and
-the rollback rehearsal are still open; `live` serves `project47`'s version 6. In `project47` the endpoint was
+With this repository this was done up to the promotion on 2027-01-01: `release.yml` published the zip, apply 1
+created Runtime version 7, pull request 43 and apply 2 moved `live` from 6 to 7, and `verify` printed
+`live equal (5 of 5 fields equal)`. The one triage ended as `escalate` with reason `unsupported`, short of the
+written criterion; the owner accepted it. The rollback was rehearsed the same day, 7 to 6 and back (pull requests 47 and 48);
+the final apply was first missed, so version 6 served longer than intended. In `project47` the endpoint was
 rolled back once, on 2026-12-26, in 12 s from the start of the apply and 701 s from the merge
 (`results/rollback/`).
 

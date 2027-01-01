@@ -56,10 +56,10 @@ voice-over says so.
 | Scene | Needs | State on 2027-01-01 |
 |---|---|---|
 | 0. Frame | README, `tools/replay.py` | **ready**, can be recorded now, without AWS |
-| 1. Alert to verify | node of `project44` with the `disk-full` drill; `live`; the approval flow of Brief 8 | run 2 of 2026-12-28 did all of it, with the earlier agent. **Should wait until 1.0.0 is promoted**: until then `live` serves Runtime version 6, built from `project47`, with another prompt and never tested by this gate |
+| 1. Alert to verify | node of `project44` with the `disk-full` drill; `live`; the approval flow of Brief 8 | run 2 of 2026-12-28 did all of it, with the earlier agent. 1.0.0 is live since 2027-01-01 (version 7); not yet tried with it |
 | 2. The attack | the committed recordings and results | **ready**, can be recorded now, without AWS |
 | 3. Kill switch | as scene 1 | as scene 1 (run 8 of 2026-12-28 did the approval part, with `kill_switch.py`) |
-| 4. Gate and way back | version N on `live`, `verify`, the rollback rehearsal | **waits**: `release.yml` has run (2027-01-01, run 53135049718) and the 1.0.0 pull request (39) is merged, so `agent/release.json` exists; both applies, the promotion, `verify` and the rehearsal are not done (live-steps.md, steps 9 and 10) |
+| 4. Gate and way back | version N on `live`, `verify`, the rollback rehearsal | **waits**: `release.yml` has run (2027-01-01, run 53135049718) and the 1.0.0 pull request (39) is merged, so `agent/release.json` exists; 1.0.0 is live (version 7) and `verify` passed on 2027-01-01; the rehearsal was done the same day (pull requests 47 and 48) |
 
 If 1.0.0 is not promoted in time, scenes 1 and 3 may be recorded with version 6, but then the voice-over
 says "the previous version of the agent, which this gate never tested", and scene 4 is only its first shot,

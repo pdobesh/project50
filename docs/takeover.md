@@ -65,7 +65,7 @@ Rows 1 to 4, 8 and 10 were looked at again on 2026-12-30, when the owner decided
 | 1 | Who builds the zip | **settled:** 47 | `tools/package_agent.py`; `package.yml` builds and checks a zip here. `release.yml` publishes it, started by hand and approved in the environment `prod` (ADR 0009); first run on 2027-01-01 |
 | 2 | Fields, form of `version` | **settled** (owner, 2026-12-24) | semantic `version`, 47's date as `build`; `release_agent.py package` adds them to the artifact of `release_json.py` |
 | 3 | Who writes `config_hash`, `results`, changelog | **wired**, first used on 2027-01-01 for 1.0.0 | `tools/release_pr.py` calls `release_agent.py package`. It starts from a `release.yml` run |
-| 4 | `RL_CONFIG_HASH` | **wired**, not deployed yet (it comes with the first apply of 1.0.0) | `infra-agent/` passes the hash of `agent/release.json` to the Runtime, which reports it; `verify` ends with exit 2 against a Runtime built before that |
+| 4 | `RL_CONFIG_HASH` | **wired**, deployed with 1.0.0 on 2027-01-01 | `infra-agent/` passes the hash of `agent/release.json` to the Runtime, which reports it; `verify` ends with exit 2 against a Runtime built before that |
 | 5 | Rule 7 and `runtime_version` | **settled** (owner, option (a)) | `tools/release_agent.py`, `live_version_problems` |
 | 6 | Smoke test before `live` moves | **settled** (owner, 2026-12-30): none | move `live`, then `verify`, with the rollback ready. `rl-operator` may use the endpoint `live` only; there is no second endpoint |
 | 7 | Frozen control task | **settled** (owner, 2026-12-30): none | `triage` uses the live gateway; the request modes are `info`, `triage`, `selfcheck` |
@@ -101,7 +101,7 @@ From the dry runs; the counts and causes hold for the 49 commits they read (`880
 5. **Merge 49. Done** (`43f87f6`).
 6. **Put the evaluator on the new core. Done** (pull request 22), ahead of step 5.
 7. **Done** on 2026-12-31: the owner deployed 50's runbooks (Lambda zip) and new cases, then one test call (`docs/live-steps.md`, steps 1 to 3). *Check: live and local evidence IDs are equal.*
-8. **Done except the applies, the promotion and `verify`:** live evaluation and reference on 2026-12-31 (pull request 38); the release pull request of 1.0.0 (39) merged on 2027-01-01. *Check: `release_agent.py check --release` passes.*
+8. **Done:** live evaluation and reference on 2026-12-31 (pull request 38); the release pull request of 1.0.0 (39) merged, both applies, the promotion (43) and `verify` on 2027-01-01. *Check: `release_agent.py check --release` passes.*
 
 The commands of a merge, only in a clean worktree or a fresh clone (`git read-tree -u --reset` overwrites uncommitted work without asking):
 
@@ -128,4 +128,4 @@ Commit the result as a normal commit that names the commit taken; a second paren
 - Create `infra/backend.hcl` (and later `infra-agent/backend.hcl`) from the examples; the keys stay `project47/…`.
 - Stop applying these roots from project47 and project48. A plain apply there puts the old runbooks back.
 
-**No longer missing for `infra-agent/`:** `agent/release.json` and `agent.auto.tfvars` are on `main` since 2027-01-01 (pull request 39, zip published by `release.yml`), so nothing in this repository holds back an apply of `infra-agent/` any more. Both applies and the promotion are still open.
+**No longer missing for `infra-agent/`:** `agent/release.json` and `agent.auto.tfvars` are on `main` since 2027-01-01 (pull request 39, zip published by `release.yml`), so nothing in this repository holds back an apply of `infra-agent/` any more. Both applies and the promotion were done later on 2027-01-01.
