@@ -3,9 +3,10 @@
 For the owner of the lab. The agent only reads and proposes, so nothing on a node depends on it: when in
 doubt, switch it off first (step 1) and look for the cause afterwards.
 
-Run every command in WSL bash, from the root of the checkout that you use for live runs. Its `.venv` is needed, and
-its file `results/agent/sessions.jsonl` knows the sessions to stop. The tools choose their own AWS profile
-(`rl-operator`). The runtime ID below is from 2026-12-21; a new runtime has a new one. Read it with the read-only
+Run every command in WSL bash, from the root of the checkout that you use for live runs: its file
+`results/agent/sessions.jsonl` knows the sessions to stop. `PY` is the interpreter of `project47`, because this
+repository's `.venv` lacks boto3 (`PY=/mnt/c/pokusy/project47/.venv/Scripts/python.exe`). The tools choose their
+own AWS profile (`rl-operator`). The runtime ID below is from 2026-12-21; a new runtime has a new one. Read it with the read-only
 profile. The folder must have been initialised once: make `infra-agent/backend.hcl` from `backend.hcl.example` and run
 the command below with `init -backend-config=backend.hcl` in place of `output -raw runtime_id`.
 
@@ -16,7 +17,7 @@ WSLENV=AWS_PROFILE AWS_PROFILE=default terraform.exe -chdir=infra-agent output -
 ## 1. Switch off
 
 ```bash
-.venv/Scripts/python.exe tools/agent_switch.py off
+"$PY" tools/agent_switch.py off
 ```
 
 It must print `/rl/agent/enabled = false` and `the live tool is off`. The tool sees the change within 10 seconds.
@@ -27,7 +28,7 @@ If it fails, write the same switch with the other role that may (`rl-apply`), or
 `/rl/agent/enabled` to `false` in the AWS console (Systems Manager, Parameter Store, `eu-north-1`):
 
 ```bash
-.venv/Scripts/python.exe tools/kill_switch.py off
+"$PY" tools/kill_switch.py off
 ```
 
 | The switch stops | The switch does not stop |
@@ -50,7 +51,7 @@ If `killswitch_test.py` is running, stop it too, then repeat step 1: **it switch
 Then, or from a second window without waiting:
 
 ```bash
-.venv/Scripts/python.exe tools/stop_sessions.py --runtime-id rl_agent-JwXDrG2BM9
+"$PY" tools/stop_sessions.py --runtime-id rl_agent-JwXDrG2BM9
 ```
 
 It must end with `0 still open` or say `no open session in the ledger`. A session that is not in this checkout's file
@@ -62,7 +63,7 @@ Wait 10 seconds, then make one run. It costs a few model tokens. **If the prompt
 prompt again. Use `--selfcheck` as described below, which needs no model.
 
 ```bash
-.venv/Scripts/python.exe tools/triage.py --alert NodeFilesystemAlmostFull --runtime-id rl_agent-JwXDrG2BM9
+"$PY" tools/triage.py --alert NodeFilesystemAlmostFull --runtime-id rl_agent-JwXDrG2BM9
 ```
 
 The output must contain `"reason": "agent_disabled"`. With `"tool_calls": 0` the run proves nothing: repeat it.
@@ -125,7 +126,7 @@ The rule script gives a second opinion. It needs all five files `<profile>.txt` 
 and the full Windows path:
 
 ```bash
-.venv/Scripts/python.exe -m evals.baseline_rules --case C:/<folder>
+"$PY" -m evals.baseline_rules --case C:/<folder>
 ```
 
 It was written for the recorded cases. On a real node trust it only for `disk_full_deleted_open` and `oom_kill`. It does
@@ -142,14 +143,20 @@ the old version answering, of which 672 s passed before the `apply` job started 
 1. Choose the version. **Never 1 or 2:** version 1 cannot use the gateway, version 2 writes prompts and evidence to the
    logs. The oldest version to go back to is 3 (release `2026.12.23-6`, prompt hash `fa204a1d…`). If `live` serves
    version 3, there is no older good version: leave the agent off and release a fix.
-2. Open a pull request that changes only `live_version` in `infra-agent/agent.auto.tfvars`. Its plan comment must show a
-   change of the endpoint `live` and nothing else.
-3. Merge it with rebase, then approve the `apply` job of `terraform.yml` in the environment `prod`.
+2. Open a pull request that sets `live_version` in `infra-agent/agent.auto.tfvars` and `runtime_version` in
+   `agent/release.json` to the same number, and nothing else. After the commit,
+   `"$PY" -I tools/release_agent.py check --release --base origin/main` must pass (`docs/release.md`, section 6).
+3. Merge it with rebase. This repository's `terraform.yml` has no `apply` job: on a clean, pulled `main` run
+   `"$PY" tools/apply.py infra-agent` and type `apply` only when the summary shows an update of the endpoint `live`
+   and nothing else.
 4. Check the version. `release` and `prompt_hash` must be those of the old release (Git history of `agent/release.json`):
 
 ```bash
-.venv/Scripts/python.exe tools/triage.py --info --runtime-id rl_agent-JwXDrG2BM9
+"$PY" tools/triage.py --info --runtime-id rl_agent-JwXDrG2BM9
 ```
+
+Sections 2 and 3 of this runbook write to the tracked session ledger, and `check` and `apply.py` refuse a dirty tree:
+set the run files aside around them (`docs/live-steps.md`, "The session ledger").
 
 `rollback_test.py` only measures a rollback; it does not make one. A rollback or an apply does not switch the agent on.
 
@@ -158,7 +165,7 @@ the old version answering, of which 672 s passed before the `apply` job started 
 When the cause is known and fixed:
 
 ```bash
-.venv/Scripts/python.exe tools/agent_switch.py on
+"$PY" tools/agent_switch.py on
 ```
 
 It must print `the live tool is on`. Wait 10 seconds and repeat the run of step 3. The reason must be `null`. Without a

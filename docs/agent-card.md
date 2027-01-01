@@ -148,7 +148,7 @@ edited by hand, and only the request hash guards a changed request, not a change
   through the tools: the live tool, the proposal function and the workflow read it, the last again after
   an approval. Measured on 2026-12-24: 13 s from `off` confirmed to the end of the first refused run; the
   resolution is one run plus a 10 s cache (`results/killswitch/`).
-- **Go back** (PLAN.md V3): set `live_version` to N-1 in `infra-agent/agent.auto.tfvars` by pull request
+- **Go back** (PLAN.md V3): set `live_version` to the version `live` served before (`docs/release.md`, section 6) in `infra-agent/agent.auto.tfvars` by pull request
   and apply. Emergency: `update-agent-runtime-endpoint`, then fix the file the same day. In `project47` the
   rollback test took 12 s from the start of the apply and 701 s from the merge (`results/rollback/`). The
   rehearsal for 1.0.0: waits (`docs/release.md`, section 8).

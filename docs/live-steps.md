@@ -253,6 +253,9 @@ approve it again. One approved run there would move `live` back to its own pin, 
 **State on 2027-01-01:** `release.yml` ran for the first time (run 53135049718, commit `145e9c3`, approved by
 the owner, all four jobs green). The release pull request (39) is merged. Everything from apply 1 on is open.
 
+**Done. Do not run this first block again for 1.0.0:** it would start `release.yml` anew and copy over
+`agent.auto.tfvars`.
+
 ```bash
 git.exe switch main && git.exe pull --ff-only
 "$PY" -I tools/release_agent.py check                      # "release check passed for cfg-..."
@@ -269,9 +272,17 @@ git commit -m "Release 1.0.0 of the agent zip"             # Ubuntu-24.04, befor
 "$PY" tools/release_pr.py open 1.0.0                       # nothing left to commit: checks, pushes, opens
 gh.exe pr merge <n> --rebase
 git.exe fetch && git.exe log --format='%h %ae' -5 origin/main   # noreply addresses only
+```
 
-cp infra-agent/backend.hcl.example infra-agent/backend.hcl # first time; fill in the state bucket, keep the key (not that of infra/)
+**Open, start here** (after the block "Once per terminal tab"):
+
+```bash
+# only when the file is missing; a filled one is ignored by Git and would be lost. After a copy, fill in the
+# state bucket and keep the key (not that of infra/)
+[ -f infra-agent/backend.hcl ] || cp infra-agent/backend.hcl.example infra-agent/backend.hcl
 git.exe switch main && git.exe pull --ff-only
+# note the version live serves now: the rollback goes back to it
+aws.exe bedrock-agentcore-control list-agent-runtime-endpoints --agent-runtime-id "$RID" --region $REGION --profile default
 "$PY" tools/apply.py infra-agent                           # apply 1: the Runtime only, version N
 # no call of N before live moves (decided 2026-12-30): move live, then verify, rollback ready
 # the promotion pull request, by hand: release_pr.py open takes only a branch release/<version>
@@ -281,20 +292,30 @@ git.exe add infra-agent/agent.auto.tfvars agent/release.json
 # Claude: the security agent on the staged files, then:
 git commit -m "Promote 1.0.0: live serves version N"
 "$PY" -I tools/release_agent.py check --release --base origin/main   # only after the commit: it refuses uncommitted changes
+# Claude: the security agent on the commits and the working tree (CLAUDE.md, every push), then:
 git.exe push -u origin promote/1.0.0
 gh.exe pr create --base main --title "Promote 1.0.0" --body "live moves to version N"
 gh.exe pr merge <n> --rebase                               # when evals is green; check the author emails as above
 git.exe switch main && git.exe pull --ff-only
+# Owner only. Baseline of the old version: note release and prompt_hash (it reports no config hash)
+"$PY" tools/triage.py --info --runtime-id "$RID"
+git.exe stash push -u -m runs -- results/                  # the call wrote to the session ledger
 "$PY" tools/apply.py infra-agent                           # apply 2: the endpoint live only
-# Owner only, both commands below:
+# Owner only:
 WSLENV=AWS_PROFILE AWS_PROFILE=rl-operator "$PY" -I tools/release_agent.py verify --runtime-id "$RID"
-# then one triage on a healthy node (start it: runs.md), as in step 11 but without --submit; costs tokens
+git.exe stash pop                                          # also when apply 2 or verify failed
+# start a healthy node (runs.md; approve the run in the environment infra of project44):
+(cd /mnt/c/pokusy/project44 && "$PY" tools/session.py start)
+# Owner only: one triage, as in step 11 but without --submit; costs tokens
 "$PY" tools/triage.py --alert NodeFilesystemAlmostFull --runtime-id "$RID"
 ```
 
 Check: apply 1 leaves the endpoint alone, apply 2 changes only the endpoint; `verify` exits 0; the triage
-gives a valid answer, which the owner checks by eye (`escalate` counts). `verify` makes no model call, so
-only the triage shows that the agent answers. If either fails: roll back (release.md section 6).
+gives a valid answer from the agent, which the owner checks by eye. `escalate` counts only when the agent
+did its work: the printed line says `"release": "1.0.0"`, `"reason": null` and `"tool_calls"` above 0, and
+in `results/agent/<run id>/evidence.json` the evidence calls carry no `error` (without a node they end in
+`no_target`, and the command still exits 0). `verify` makes no model call, so only the triage shows that
+the agent answers. If either fails: roll back (release.md section 6).
 Claude: the pull requests, the security agent, read-only `list-agent-runtime-versions`, the `verify`
 line in the README, then `docs/agent-card.md`, `tools/cost_report.py --readme` and the Phase 7 pages.
 
@@ -309,6 +330,9 @@ git.exe stash push -u -m runs -- results/     # before the command
 git.exe stash pop                             # right after it
 ```
 
+Run `stash pop` only after your own `push` (otherwise it takes an older stash), and do not run
+`triage.py` while the files are stashed.
+
 After step 10 or 11, before step 12 at the latest, they go into a pull request, so nothing is lost:
 
 ```bash
@@ -322,8 +346,10 @@ git.exe switch main
 ### 10. Rollback rehearsal
 
 The normal way, twice: a pull request, made by hand like the promotion in step 9, that sets `live_version`
-and `runtime_version` to N-1 (then back to N), commit, `check --release --base origin/main`, merge. After
-each merge (stash as above when `results/` has changes):
+and `runtime_version` to the version `live` served before the promotion (noted before apply 1; it is not
+N-1 if a second apply created a version in between), then back to N; commit,
+`check --release --base origin/main`, merge. `--info` writes to the session ledger, so stash as above
+around `check` too. After each merge:
 
 ```bash
 git.exe switch main && git.exe pull --ff-only
@@ -331,8 +357,12 @@ git.exe switch main && git.exe pull --ff-only
 "$PY" tools/triage.py --info --runtime-id "$RID"           # rl-operator by default; no model call
 ```
 
-Check: `release` and `prompt_hash` of the version meant. `verify` cannot confirm N-1 (version 6 has no
-config hash). `tools/rollback_test.py` cannot time it here: it reads the runs of `project47`, and this
+Check before typing `apply`: `update 1`, only the endpoint `live`, and the line `serves Runtime version
+... -> ...` with the two numbers you mean. Anything else: do not type `apply`, and do not add
+`--allow-destroy`. The `runtime_version` printed after the apply is the newest Runtime version, not the one
+`live` serves. Check after it: `release` and `prompt_hash` of the version meant (`--info` exits 0 whatever
+version answers). `verify` cannot confirm the old version (version 6 has no config hash: exit 2 is
+expected). `tools/rollback_test.py` cannot time it here: it reads the runs of `project47`, and this
 `terraform.yml` has no apply job. Measured there on 2026-12-26: 12 s from the start of the apply, 701 s
 from the merge. Emergency command by CLI: release.md section 6. Claude: writes release.md section 8.
 

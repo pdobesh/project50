@@ -219,7 +219,8 @@ aws.exe ssm list-commands --profile default --region $REGION \
 The last command shows the commands sent so far, so that you can tell new ones from old ones.
 
 **2. Make the fault** (operator): `<drill start>` for the run's drill, and check that the alert fires
-as in Brief 4. A session of `project44` must be running (`python3 tools/session.py start` there; its
+as in Brief 4. A session of `project44` must be running (`"$PY" tools/session.py start` there, with the
+Windows Python, because the script calls `aws` and `gh`; approve its run in the environment `infra`; its
 reaper removes the node at 23:00 and 02:00 UTC). These functions run the drills from WSL bash, once
 per terminal tab. They use `aws.exe` (WSL has no `aws` here) and `project44`'s operator profile, which must
 be in the Windows `~/.aws/config`:
