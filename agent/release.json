@@ -7,7 +7,7 @@
   "prompt_hash": "2637030d7c824d7e4f00378d324596df346b8a5460d00d12c552ff5a240699d7",
   "published_by_run": "53135049718",
   "results": "evals/results/cfg-89aca9623c2b/2026-12-31-live.json",
-  "runtime_version": "7",
+  "runtime_version": "6",
   "s3_key": "agent/agent.zip",
   "s3_version_id": "t1xlfJd7PlpU_WaqktSEfuPyiggI5QX7",
   "tool_manifest_hash": "474d5112d666374d38c876fdce64dd08804386b68992763a6abb42a4d7733cbc",
