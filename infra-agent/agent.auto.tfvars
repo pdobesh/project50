@@ -5,4 +5,4 @@
 platform_version = "V1"
 
 # live_version is the runtime version the endpoint live serves.
-live_version = "7"
+live_version = "6"
